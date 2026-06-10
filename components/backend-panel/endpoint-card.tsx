@@ -1,0 +1,127 @@
+"use client";
+
+import { useState } from "react";
+import { ChevronDown, Pencil, Play, Trash2 } from "lucide-react";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import {
+  useEndpointsStore,
+  type EndpointConfig,
+} from "@/lib/stores/endpoints-store";
+import { cn } from "@/lib/utils";
+import { useEndpointPlay } from "./hooks/use-endpoint-play";
+import { EndpointFormDialog } from "./endpoint-form";
+import { ResponseTree } from "./response-tree";
+
+export function EndpointCard({ endpoint }: { endpoint: EndpointConfig }) {
+  const response = useEndpointsStore((s) => s.responses[endpoint.id]);
+  const removeEndpoint = useEndpointsStore((s) => s.removeEndpoint);
+  const { play, isPlaying } = useEndpointPlay(endpoint);
+  const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(true);
+
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border bg-card p-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <Badge variant="outline" className="shrink-0 font-mono text-[10px]">
+            {endpoint.method}
+          </Badge>
+          <span className="truncate text-sm font-medium">{endpoint.name}</span>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Edit ${endpoint.name}`}
+            className="text-muted-foreground"
+            onClick={() => setEditing(true)}
+          >
+            <Pencil />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Remove ${endpoint.name}`}
+            className="text-muted-foreground hover:text-destructive"
+            onClick={() => removeEndpoint(endpoint.id)}
+          >
+            <Trash2 />
+          </Button>
+          <Button
+            size="sm"
+            disabled={isPlaying}
+            onClick={() => play()}
+            aria-label={`Play ${endpoint.name}`}
+          >
+            {isPlaying ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <Play data-icon="inline-start" />
+            )}
+            Play
+          </Button>
+        </div>
+      </div>
+
+      <p className="truncate font-mono text-[11px] text-muted-foreground">
+        {endpoint.url}
+      </p>
+
+      {response ? (
+        <Collapsible open={open} onOpenChange={setOpen}>
+          <div className="flex items-center justify-between">
+            <Badge
+              variant={response.ok ? "secondary" : "destructive"}
+              className={cn(
+                response.ok && "border-success/40 bg-success/10 text-success"
+              )}
+            >
+              {response.status === 0 ? "network error" : response.status}
+            </Badge>
+            <CollapsibleTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Toggle response"
+                className="text-muted-foreground"
+              >
+                <ChevronDown
+                  className={cn(
+                    "transition-transform duration-200",
+                    open && "rotate-180"
+                  )}
+                />
+              </Button>
+            </CollapsibleTrigger>
+          </div>
+          <CollapsibleContent className="pt-2">
+            {response.ok ? (
+              <ResponseTree endpointId={endpoint.id} data={response.data} />
+            ) : (
+              <p className="font-mono text-xs break-all text-destructive">
+                {typeof response.data === "string"
+                  ? response.data
+                  : JSON.stringify(response.data)}
+              </p>
+            )}
+          </CollapsibleContent>
+        </Collapsible>
+      ) : null}
+
+      {editing ? (
+        <EndpointFormDialog
+          open={editing}
+          onOpenChange={setEditing}
+          endpoint={endpoint}
+        />
+      ) : null}
+    </div>
+  );
+}
