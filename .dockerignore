@@ -1,0 +1,10 @@
+node_modules
+.next
+.git
+.claude
+*.md
+design-system
+.env*
+Dockerfile
+docker-compose.yml
+tsconfig.tsbuildinfo

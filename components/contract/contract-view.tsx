@@ -23,7 +23,7 @@ import { useContractFns } from "./hooks/use-contract-fns";
 import { useDragMapping } from "./hooks/use-drag-mapping";
 import { ReadSection } from "./read-section";
 import { WriteSection } from "./write-section";
-import type { SavedContract } from "@/components/landing/types";
+import type { SavedContract } from "@/components/dashboard/types";
 
 export function ContractView({ id }: { id: string }) {
   const hydrated = useHydrated();
@@ -56,7 +56,7 @@ export function ContractView({ id }: { id: string }) {
             </EmptyDescription>
           </EmptyHeader>
           <Button asChild variant="outline">
-            <Link href="/">
+            <Link href="/dashboard">
               <ArrowLeft data-icon="inline-start" />
               Back to registry
             </Link>
@@ -83,7 +83,7 @@ function LoadedContractView({ contract }: { contract: SavedContract }) {
         <div className="flex items-start justify-between gap-6 border-b pb-6">
           <div className="flex flex-col gap-2">
             <Link
-              href="/"
+              href="/dashboard"
               className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="size-3" />

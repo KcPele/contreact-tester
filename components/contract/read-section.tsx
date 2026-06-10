@@ -16,7 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { SavedContract } from "@/components/landing/types";
+import type { SavedContract } from "@/components/dashboard/types";
 import { useAutoReads } from "./hooks/use-auto-reads";
 import { FunctionCard } from "./function-card";
 import { formatCallError, formatResult } from "./utils/format-result";

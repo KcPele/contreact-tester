@@ -15,7 +15,7 @@ import { AddContractDialog } from "./add-contract-dialog";
 import { ContractCard } from "./contract-card";
 import { MAX_CONTRACTS } from "./types";
 
-export function LandingView() {
+export function DashboardView() {
   const hydrated = useHydrated();
   const contracts = useContractsStore((s) => s.contracts);
   const removeContract = useContractsStore((s) => s.removeContract);

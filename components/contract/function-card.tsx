@@ -1,12 +1,13 @@
 "use client";
 
-import { BookOpen, PenLine } from "lucide-react";
+import { BookOpen, Fuel, PenLine } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import type { SavedContract } from "@/components/landing/types";
+import type { SavedContract } from "@/components/dashboard/types";
+import { useGasEstimate } from "./hooks/use-gas-estimate";
 import { useInputState } from "./hooks/use-input-state";
 import { useReadCall } from "./hooks/use-read-call";
 import { useWriteCall } from "./hooks/use-write-call";
@@ -104,6 +105,12 @@ function WriteAction({
     contract.chainId,
     meta
   );
+  const gas = useGasEstimate(
+    contract.address,
+    contract.abi,
+    contract.chainId,
+    meta
+  );
   const pending =
     call.status === "switching" ||
     call.status === "simulating" ||
@@ -112,14 +119,57 @@ function WriteAction({
 
   return (
     <div className="flex flex-col gap-3">
-      <Button
-        className="self-start"
-        disabled={!state.allValid || pending}
-        onClick={() => call.write(state.buildArgs(), state.buildNativeValue())}
-      >
-        {pending ? <Spinner data-icon="inline-start" /> : null}
-        {call.isConnected ? "Write" : "Connect wallet to write"}
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button
+          disabled={!state.allValid || pending}
+          onClick={() =>
+            call.write(state.buildArgs(), state.buildNativeValue())
+          }
+        >
+          {pending ? <Spinner data-icon="inline-start" /> : null}
+          {call.isConnected ? "Write" : "Connect wallet to write"}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!state.allValid || gas.isLoading}
+          onClick={() =>
+            gas.estimate({
+              args: state.buildArgs(),
+              value: state.buildNativeValue(),
+            })
+          }
+        >
+          {gas.isLoading ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <Fuel data-icon="inline-start" />
+          )}
+          Estimate gas
+        </Button>
+      </div>
+      {gas.result ? (
+        <dl className="flex items-center gap-4 rounded-md bg-muted px-3 py-2 font-mono text-xs">
+          <div className="flex items-baseline gap-1.5">
+            <dt className="text-muted-foreground">gas</dt>
+            <dd>{gas.result.gas.toLocaleString()}</dd>
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <dt className="text-muted-foreground">price</dt>
+            <dd>{gas.result.gasPriceGwei} gwei</dd>
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <dt className="text-muted-foreground">≈ cost</dt>
+            <dd className="text-brass">
+              {gas.result.cost} {gas.result.symbol}
+            </dd>
+          </div>
+        </dl>
+      ) : null}
+      {gas.error ? (
+        <p className="font-mono text-xs break-all text-destructive">
+          Gas estimate failed: {gas.error}
+        </p>
+      ) : null}
       <WriteResult
         status={call.status}
         hash={call.outcome.hash}

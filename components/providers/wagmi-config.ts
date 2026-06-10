@@ -1,19 +1,20 @@
 import { createConfig, http } from "wagmi";
 import { bsc, baseSepolia } from "wagmi/chains";
-import { getDefaultConfig } from "connectkit";
+import { injected } from "wagmi/connectors";
 
-export const wagmiConfig = createConfig(
-  getDefaultConfig({
-    appName: "Contract Tester",
-    appDescription:
-      "Test backend-generated signatures against smart contracts.",
-    chains: [bsc, baseSepolia],
-    transports: {
-      [bsc.id]: http(),
-      [baseSepolia.id]: http(),
-    },
-    walletConnectProjectId:
-      process.env.NEXT_PUBLIC_WC_PROJECT_ID ?? "",
-    ssr: true,
-  })
-);
+/**
+ * Injected wallets only (MetaMask, Rabby, …) — no WalletConnect, it caused
+ * socket errors and the team doesn't use it. EIP-6963 discovery picks up
+ * every installed browser wallet automatically, which also enables
+ * connecting several wallets side by side.
+ */
+export const wagmiConfig = createConfig({
+  chains: [bsc, baseSepolia],
+  connectors: [injected({ shimDisconnect: true })],
+  multiInjectedProviderDiscovery: true,
+  ssr: true,
+  transports: {
+    [bsc.id]: http(),
+    [baseSepolia.id]: http(),
+  },
+});

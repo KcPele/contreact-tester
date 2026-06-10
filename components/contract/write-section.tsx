@@ -14,7 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { SavedContract } from "@/components/landing/types";
+import type { SavedContract } from "@/components/dashboard/types";
 import { FunctionCard } from "./function-card";
 import type { FunctionMeta } from "./types";
 

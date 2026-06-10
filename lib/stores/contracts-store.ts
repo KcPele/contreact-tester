@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { SavedContract } from "@/components/landing/types";
-import { MAX_CONTRACTS } from "@/components/landing/types";
+import type { SavedContract } from "@/components/dashboard/types";
+import { MAX_CONTRACTS } from "@/components/dashboard/types";
 
 type ContractsState = {
   contracts: SavedContract[];
