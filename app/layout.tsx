@@ -23,6 +23,10 @@ export const metadata: Metadata = {
   title: "Contract Tester",
   description:
     "Test backend-generated signatures against smart contracts — dynamic ABI-driven contract UI.",
+  icons: {
+    icon: "/favicon.ico",
+    apple: "/favicon-512.png",
+  },
 };
 
 export default function RootLayout({
