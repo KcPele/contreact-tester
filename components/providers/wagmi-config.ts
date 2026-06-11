@@ -1,6 +1,7 @@
-import { createConfig, http } from "wagmi";
+import { createConfig, http, type Config } from "wagmi";
 import { bsc, baseSepolia } from "wagmi/chains";
 import { injected } from "wagmi/connectors";
+import type { SupportedChainId } from "@/lib/chains";
 
 /**
  * Injected wallets only (MetaMask, Rabby, …) — no WalletConnect, it caused
@@ -8,13 +9,19 @@ import { injected } from "wagmi/connectors";
  * every installed browser wallet automatically, which also enables
  * connecting several wallets side by side.
  */
-export const wagmiConfig = createConfig({
-  chains: [bsc, baseSepolia],
-  connectors: [injected({ shimDisconnect: true })],
-  multiInjectedProviderDiscovery: true,
-  ssr: true,
-  transports: {
-    [bsc.id]: http(),
-    [baseSepolia.id]: http(),
-  },
-});
+export function makeWagmiConfig(
+  rpcUrls: Partial<Record<SupportedChainId, string>> = {}
+): Config {
+  return createConfig({
+    chains: [bsc, baseSepolia],
+    connectors: [injected({ shimDisconnect: true })],
+    multiInjectedProviderDiscovery: true,
+    ssr: true,
+    transports: {
+      [bsc.id]: http(rpcUrls[bsc.id] || undefined),
+      [baseSepolia.id]: http(rpcUrls[baseSepolia.id] || undefined),
+    },
+  });
+}
+
+export const wagmiConfig = makeWagmiConfig();

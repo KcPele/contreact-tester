@@ -1,0 +1,85 @@
+"use client";
+
+import { Anchor } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { BackendPanel } from "@/components/backend-panel/backend-panel";
+import { useContractsStore } from "@/lib/stores/contracts-store";
+import { usePanelsStore } from "@/lib/stores/panels-store";
+import { ContractPanel } from "./contract-panel";
+import { FloatingPanel } from "./floating-panel";
+import { PanelTaskbar } from "./panel-taskbar";
+import { SectionPanel } from "./section-panel";
+
+/**
+ * Renders every open floating panel + the minimized-panel taskbar. Must sit
+ * inside the page's DndContext so cross-panel value drags work.
+ */
+export function PanelHost() {
+  const panels = usePanelsStore((s) => s.panels);
+  const setBackendDocked = usePanelsStore((s) => s.setBackendDocked);
+  const contracts = useContractsStore((s) => s.contracts);
+
+  return (
+    <>
+      {Object.values(panels)
+        .filter((p) => p.open && !p.minimized)
+        .map((panel) => {
+          if (panel.kind === "backend") {
+            if (panel.docked) return null;
+            return (
+              <FloatingPanel
+                key={panel.id}
+                panel={panel}
+                title="Backend"
+                headerActions={
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label="Dock backend panel"
+                    className="text-muted-foreground"
+                    onClick={() => setBackendDocked(true)}
+                  >
+                    <Anchor />
+                  </Button>
+                }
+              >
+                <BackendPanel floating />
+              </FloatingPanel>
+            );
+          }
+
+          const contract = contracts.find((c) => c.id === panel.contractId);
+          if (!contract) return null;
+
+          if (
+            panel.kind === "state" ||
+            panel.kind === "read" ||
+            panel.kind === "write"
+          ) {
+            const sectionLabel =
+              panel.kind === "state"
+                ? "State"
+                : panel.kind === "read"
+                  ? "Read"
+                  : "Write";
+            return (
+              <FloatingPanel
+                key={panel.id}
+                panel={panel}
+                title={`${contract.name} — ${sectionLabel}`}
+              >
+                <SectionPanel contract={contract} kind={panel.kind} />
+              </FloatingPanel>
+            );
+          }
+
+          return (
+            <FloatingPanel key={panel.id} panel={panel} title={contract.name}>
+              <ContractPanel contract={contract} />
+            </FloatingPanel>
+          );
+        })}
+      <PanelTaskbar />
+    </>
+  );
+}

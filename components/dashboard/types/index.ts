@@ -9,5 +9,3 @@ export type SavedContract = {
   abi: Abi;
   createdAt: number;
 };
-
-export const MAX_CONTRACTS = 4;

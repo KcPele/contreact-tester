@@ -124,6 +124,8 @@ export function validateLeaf(
   value: string
 ): string | null {
   const v = value.trim();
+  // Empty string is a legitimate value for string params.
+  if (descriptor.base === "string") return null;
   if (v === "") return "Required";
 
   switch (descriptor.base) {
@@ -153,8 +155,6 @@ export function validateLeaf(
       }
       return v.length % 2 === 0 ? null : "Hex must have an even length";
     }
-    case "string":
-      return null;
     case "json": {
       try {
         JSON.parse(v);

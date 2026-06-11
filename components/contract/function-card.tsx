@@ -1,6 +1,8 @@
 "use client";
 
-import { BookOpen, Fuel, PenLine } from "lucide-react";
+import { BookOpen, ClipboardCopy, Fuel, PenLine } from "lucide-react";
+import { toast } from "sonner";
+import { encodeFunctionData, type Abi } from "viem";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldError } from "@/components/ui/field";
@@ -76,7 +78,13 @@ function ReadAction({
   meta,
   state,
 }: FunctionCardProps & { state: ReturnType<typeof useInputState> }) {
-  const call = useReadCall(contract.address, contract.abi, contract.chainId, meta);
+  const call = useReadCall(
+    contract.id,
+    contract.address,
+    contract.abi,
+    contract.chainId,
+    meta
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -89,7 +97,11 @@ function ReadAction({
         {call.isLoading ? <Spinner data-icon="inline-start" /> : null}
         Query
       </Button>
-      <ReadResult result={call.result} error={call.error} />
+      <ReadResult
+        result={call.result}
+        error={call.error}
+        resultKey={call.resultKey}
+      />
     </div>
   );
 }
@@ -100,6 +112,7 @@ function WriteAction({
   state,
 }: FunctionCardProps & { state: ReturnType<typeof useInputState> }) {
   const call = useWriteCall(
+    contract.id,
     contract.address,
     contract.abi,
     contract.chainId,
@@ -117,9 +130,23 @@ function WriteAction({
     call.status === "signing" ||
     call.status === "confirming";
 
+  async function copyCalldata() {
+    try {
+      const data = encodeFunctionData({
+        abi: contract.abi as Abi,
+        functionName: meta.fn.name,
+        args: state.buildArgs(),
+      });
+      await navigator.clipboard.writeText(data);
+      toast.success("Calldata copied to clipboard.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error));
+    }
+  }
+
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           disabled={!state.allValid || pending}
           onClick={() =>
@@ -145,6 +172,14 @@ function WriteAction({
             <Fuel data-icon="inline-start" />
           )}
           Estimate gas
+        </Button>
+        <Button
+          variant="ghost"
+          disabled={!state.allValid}
+          onClick={copyCalldata}
+        >
+          <ClipboardCopy data-icon="inline-start" />
+          Copy calldata
         </Button>
       </div>
       {gas.result ? (
@@ -174,8 +209,10 @@ function WriteAction({
         status={call.status}
         hash={call.outcome.hash}
         receiptStatus={call.outcome.receiptStatus}
+        events={call.outcome.events}
         error={call.outcome.error}
         chainId={contract.chainId}
+        resultKey={`${contract.id}:${meta.signature}`}
       />
     </div>
   );

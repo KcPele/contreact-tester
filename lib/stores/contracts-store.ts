@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { SavedContract } from "@/components/dashboard/types";
-import { MAX_CONTRACTS } from "@/components/dashboard/types";
+import { safeJSONStorage } from "./safe-storage";
 
 type ContractsState = {
   contracts: SavedContract[];
@@ -17,12 +17,6 @@ export const useContractsStore = create<ContractsState>()(
     (set, get) => ({
       contracts: [],
       addContract: (contract) => {
-        if (get().contracts.length >= MAX_CONTRACTS) {
-          return {
-            ok: false,
-            error: `You can register up to ${MAX_CONTRACTS} contracts. Remove one first.`,
-          };
-        }
         const id = crypto.randomUUID();
         set((state) => ({
           contracts: [
@@ -38,6 +32,6 @@ export const useContractsStore = create<ContractsState>()(
         })),
       getById: (id) => get().contracts.find((c) => c.id === id),
     }),
-    { name: "ct-contracts" }
+    { name: "ct-contracts", storage: safeJSONStorage() }
   )
 );

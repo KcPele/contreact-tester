@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { SupportedChainId } from "@/lib/chains";
 
 type SettingsState = {
   /**
@@ -9,6 +10,10 @@ type SettingsState = {
    */
   multiWallet: boolean;
   setMultiWallet: (enabled: boolean) => void;
+  /** Custom RPC URL per chain — empty/undefined uses the chain default. */
+  rpcUrls: Partial<Record<SupportedChainId, string>>;
+  setRpcUrl: (chainId: SupportedChainId, url: string) => void;
+  setRpcUrls: (urls: Partial<Record<SupportedChainId, string>>) => void;
 };
 
 export const useSettingsStore = create<SettingsState>()(
@@ -16,6 +21,12 @@ export const useSettingsStore = create<SettingsState>()(
     (set) => ({
       multiWallet: false,
       setMultiWallet: (multiWallet) => set({ multiWallet }),
+      rpcUrls: {},
+      setRpcUrl: (chainId, url) =>
+        set((s) => ({
+          rpcUrls: { ...s.rpcUrls, [chainId]: url.trim() },
+        })),
+      setRpcUrls: (rpcUrls) => set({ rpcUrls }),
     }),
     { name: "ct-settings" }
   )

@@ -2,46 +2,68 @@
 
 import { useCallback, useState } from "react";
 import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
-import { useBindingsStore } from "@/lib/stores/bindings-store";
+import { toast } from "sonner";
+import {
+  useBindingsStore,
+  parseBodyTargetKey,
+} from "@/lib/stores/bindings-store";
+import { useEndpointsStore } from "@/lib/stores/endpoints-store";
+import { stringifyBoundValue } from "@/lib/bindings/sources";
+import { fillSubtree } from "@/lib/bindings/fill-subtree";
+import type { DragPayload, DropData } from "@/components/shared/dnd-wrappers";
 
-export type DragPayload = {
-  endpointId: string;
-  responsePath: string;
-  value: unknown;
-};
-
+/**
+ * The app-wide drop router: contract inputs, endpoint body leaves, and
+ * array fieldsets all resolve here with one payload shape.
+ */
 export function useDragMapping() {
   const setValue = useBindingsStore((s) => s.setValue);
   const setBinding = useBindingsStore((s) => s.setBinding);
+  const setBodyValue = useEndpointsStore((s) => s.setBodyValue);
   const [activeDrag, setActiveDrag] = useState<DragPayload | null>(null);
 
   const onDragStart = useCallback((event: DragStartEvent) => {
-    const data = event.active.data.current as DragPayload | undefined;
-    setActiveDrag(data ?? null);
+    setActiveDrag((event.active.data.current as DragPayload | undefined) ?? null);
   }, []);
 
   const onDragEnd = useCallback(
     (event: DragEndEvent) => {
       setActiveDrag(null);
-      const source = event.active.data.current as DragPayload | undefined;
-      const target = event.over?.data.current as
-        | { inputKey: string }
-        | undefined;
-      if (!source || !target) return;
+      const payload = event.active.data.current as DragPayload | undefined;
+      const target = event.over?.data.current as DropData | undefined;
+      if (!payload || !target) return;
+      const { source, value } = payload;
 
-      const { value } = source;
-      setValue(
-        target.inputKey,
-        typeof value === "object" && value !== null
-          ? JSON.stringify(value)
-          : String(value)
-      );
-      setBinding(target.inputKey, {
-        endpointId: source.endpointId,
-        responsePath: source.responsePath,
-      });
+      // Whole-array drop onto an array fieldset.
+      if (target.arrayTarget) {
+        if (!Array.isArray(value)) {
+          toast.error("Drop an array onto an array parameter.");
+          return;
+        }
+        const { keyPrefix, path } = target.arrayTarget;
+        const descriptor = target.arrayTarget.descriptor;
+        fillSubtree(keyPrefix, descriptor, value);
+        setBinding(`${keyPrefix}:${path}`, source);
+        return;
+      }
+
+      // Endpoint body leaf.
+      const bodyTarget = parseBodyTargetKey(target.targetKey);
+      if (bodyTarget) {
+        setBodyValue(
+          bodyTarget.endpointId,
+          bodyTarget.jsonPath,
+          stringifyBoundValue(value)
+        );
+        setBinding(target.targetKey, source);
+        return;
+      }
+
+      // Contract input leaf.
+      setValue(target.targetKey, stringifyBoundValue(value));
+      setBinding(target.targetKey, source);
     },
-    [setValue, setBinding]
+    [setValue, setBinding, setBodyValue]
   );
 
   return { activeDrag, onDragStart, onDragEnd };

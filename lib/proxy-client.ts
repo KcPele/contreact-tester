@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+import { parseJsonPreserving } from "@/lib/json";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import type { HttpMethod } from "@/lib/stores/endpoints-store";
 import { getPath } from "@/lib/utils";
@@ -21,14 +23,17 @@ export async function proxyFetch({
   method = "POST",
   body,
   auth = true,
+  headers: extraHeaders,
 }: {
   url: string;
   method?: HttpMethod;
   body?: unknown;
   auth?: boolean;
+  /** Extra headers forwarded upstream (authorization, x-*, accept). */
+  headers?: Record<string, string>;
 }): Promise<ProxyResult> {
   const { baseUrl, token } = useAuthStore.getState();
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...extraHeaders };
   if (auth && token) headers.authorization = `Bearer ${token}`;
 
   const response = await fetch("/api/proxy", {
@@ -47,7 +52,28 @@ export async function proxyFetch({
     }),
   });
 
-  return (await response.json()) as ProxyResult;
+  const envelope = (await response.json()) as
+    | { ok: boolean; status: number; bodyText: string }
+    | { ok: false; status: 0; error: string };
+
+  if ("error" in envelope) return envelope;
+
+  // Lossless parse: numbers above 2^53 become exact digit strings.
+  let data: unknown = envelope.bodyText;
+  try {
+    data = parseJsonPreserving(envelope.bodyText);
+  } catch {
+    // keep raw text
+  }
+
+  if (auth && token && envelope.status === 401) {
+    useAuthStore.getState().markExpired();
+    toast.error("Session expired — re-authenticate in the backend panel.", {
+      id: "ct-token-expired",
+    });
+  }
+
+  return { ok: envelope.ok, status: envelope.status, data };
 }
 
 /**

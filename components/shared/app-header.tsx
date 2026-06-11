@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FlaskConical } from "lucide-react";
+import { ToolsMenu } from "./tools-menu";
 import { WalletManager } from "./wallet-manager";
 
 export function AppHeader() {
@@ -22,9 +23,18 @@ export function AppHeader() {
             >
               Workbench
             </Link>
+            <Link
+              href="/docs"
+              className="transition-colors duration-150 hover:text-foreground"
+            >
+              Docs
+            </Link>
           </nav>
         </div>
-        <WalletManager />
+        <div className="flex items-center gap-2">
+          <ToolsMenu />
+          <WalletManager />
+        </div>
       </div>
     </header>
   );

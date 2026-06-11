@@ -87,6 +87,8 @@ export function useInputState(contractId: string, meta: FunctionMeta) {
 
   return {
     descriptors,
+    /** `${contractId}:${signature}` — prefix for building leaf keys. */
+    keyPrefix: `${contractId}:${signature}`,
     keyFor,
     getValue,
     setValue,

@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { useCredentialsAuth } from "./hooks/use-auth-flow";
-import { ResponseTree } from "./response-tree";
+import { ValueTree } from "@/components/shared/value-tree";
 
 export function CredentialsAuthForm() {
   const credentials = useAuthStore((s) => s.credentials);
@@ -117,9 +117,10 @@ export function CredentialsAuthForm() {
           <p className="text-xs text-muted-foreground">
             Login response — click the token field to set the path:
           </p>
-          <ResponseTree
-            endpointId="__auth"
+          <ValueTree
+            source={{ kind: "endpoint", sourceId: "__auth" }}
             data={lastResponse}
+            includeBranches={false}
             onLeafClick={(leaf) => {
               if (typeof leaf.value === "string") {
                 setCredentials({ tokenPath: leaf.path });

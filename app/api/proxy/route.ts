@@ -44,15 +44,15 @@ export async function POST(request: Request) {
       signal: AbortSignal.timeout(30_000),
     });
 
-    const text = await upstream.text();
-    let data: unknown = text;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      // keep raw text
-    }
-
-    return NextResponse.json({ ok: upstream.ok, status: upstream.status, data });
+    // Return the raw body text — the client parses it losslessly so
+    // uint256-sized numbers keep full precision (JSON.parse would corrupt
+    // anything above 2^53).
+    const bodyText = await upstream.text();
+    return NextResponse.json({
+      ok: upstream.ok,
+      status: upstream.status,
+      bodyText,
+    });
   } catch (error) {
     const isTimeout = error instanceof Error && error.name === "TimeoutError";
     return NextResponse.json({

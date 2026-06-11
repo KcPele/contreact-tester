@@ -1,21 +1,22 @@
 "use client";
 
-import { useState } from "react";
 import { Plus, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
 import { EndpointCard } from "./endpoint-card";
-import { EndpointFormDialog } from "./endpoint-form";
+import { EndpointFormPanel } from "./endpoint-form";
 
 export function EndpointList() {
   const endpoints = useEndpointsStore((s) => s.endpoints);
-  const [adding, setAdding] = useState(false);
+  const formOpen = useEndpointsStore((s) => s.formOpen);
+  const editingId = useEndpointsStore((s) => s.editingId);
+  const openForm = useEndpointsStore((s) => s.openForm);
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
         <h3 className="font-heading text-base font-semibold">Endpoints</h3>
-        <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
+        <Button variant="outline" size="sm" onClick={() => openForm()}>
           <Plus data-icon="inline-start" />
           Add
         </Button>
@@ -35,7 +36,8 @@ export function EndpointList() {
         ))
       )}
 
-      <EndpointFormDialog open={adding} onOpenChange={setAdding} />
+      {/* keyed so switching between add/edit resets the form state */}
+      {formOpen ? <EndpointFormPanel key={editingId ?? "new"} /> : null}
     </div>
   );
 }

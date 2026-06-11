@@ -1,0 +1,84 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DOC_SECTIONS } from "./content";
+
+export function DocsView() {
+  return (
+    <div className="mx-auto max-w-screen-xl px-8 py-12">
+      <div className="flex flex-col gap-3 border-b pb-8">
+        <p className="text-xs font-medium tracking-[0.25em] text-brass uppercase">
+          Documentation
+        </p>
+        <h1 className="font-heading text-5xl font-semibold">
+          How the workbench works
+        </h1>
+        <p className="max-w-2xl text-muted-foreground">
+          From pasting an ABI to a confirmed signature-gated write — every
+          feature, in the order you&apos;ll use it.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-[14rem_1fr] gap-12 pt-10">
+        <nav className="sticky top-24 flex h-fit flex-col gap-2 text-sm">
+          {DOC_SECTIONS.map((section) => (
+            <a
+              key={section.id}
+              href={`#${section.id}`}
+              className="text-muted-foreground transition-colors duration-150 hover:text-foreground"
+            >
+              {section.title}
+            </a>
+          ))}
+          <Button asChild className="mt-4 self-start">
+            <Link href="/dashboard">
+              Open the workbench
+              <ArrowRight data-icon="inline-end" />
+            </Link>
+          </Button>
+        </nav>
+
+        <div className="flex max-w-3xl flex-col gap-12 pb-16">
+          {DOC_SECTIONS.map((section) => (
+            <section
+              key={section.id}
+              id={section.id}
+              className="flex scroll-mt-24 flex-col gap-4"
+            >
+              <h2 className="font-heading text-2xl font-semibold">
+                {section.title}
+              </h2>
+              {section.paragraphs.map((paragraph, i) => (
+                <p
+                  key={i}
+                  className="leading-relaxed text-muted-foreground"
+                >
+                  {paragraph}
+                </p>
+              ))}
+              {section.bullets ? (
+                <dl className="flex flex-col gap-2.5 border-l-2 border-brass/30 pl-4">
+                  {section.bullets.map((bullet) => (
+                    <div key={bullet.term} className="flex flex-col gap-0.5">
+                      <dt className="font-mono text-sm font-medium">
+                        {bullet.term}
+                      </dt>
+                      <dd className="text-sm leading-relaxed text-muted-foreground">
+                        {bullet.text}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+              {section.code ? (
+                <pre className="overflow-x-auto rounded-md bg-muted px-4 py-3 font-mono text-xs leading-relaxed">
+                  {section.code}
+                </pre>
+              ) : null}
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

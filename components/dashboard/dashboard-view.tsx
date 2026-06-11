@@ -13,7 +13,6 @@ import { useContractsStore } from "@/lib/stores/contracts-store";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { AddContractDialog } from "./add-contract-dialog";
 import { ContractCard } from "./contract-card";
-import { MAX_CONTRACTS } from "./types";
 
 export function DashboardView() {
   const hydrated = useHydrated();
@@ -37,11 +36,10 @@ export function DashboardView() {
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
-          <AddContractDialog
-            disabled={hydrated && contracts.length >= MAX_CONTRACTS}
-          />
+          <AddContractDialog disabled={false} />
           <span className="text-xs text-muted-foreground">
-            {hydrated ? contracts.length : 0} of {MAX_CONTRACTS} contracts
+            {hydrated ? contracts.length : 0} contract
+            {hydrated && contracts.length === 1 ? "" : "s"} registered
           </span>
         </div>
       </div>

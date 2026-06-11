@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { WagmiProvider } from "wagmi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ConnectKitProvider } from "connectkit";
 import { Toaster } from "@/components/ui/sonner";
-import { wagmiConfig } from "./wagmi-config";
+import { useSettingsStore } from "@/lib/stores/settings-store";
+import { useHydrated } from "@/lib/hooks/use-hydrated";
+import { makeWagmiConfig, wagmiConfig } from "./wagmi-config";
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -16,9 +18,18 @@ export function AppProviders({ children }: { children: ReactNode }) {
         },
       })
   );
+  const hydrated = useHydrated();
+  const rpcUrls = useSettingsStore((s) => s.rpcUrls);
+
+  // Custom RPCs come from persisted settings — only swap the config in
+  // after hydration so SSR markup matches.
+  const config = useMemo(
+    () => (hydrated ? makeWagmiConfig(rpcUrls) : wagmiConfig),
+    [hydrated, rpcUrls]
+  );
 
   return (
-    <WagmiProvider config={wagmiConfig}>
+    <WagmiProvider config={config}>
       <QueryClientProvider client={queryClient}>
         <ConnectKitProvider theme="soft">
           {children}

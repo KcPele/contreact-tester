@@ -16,14 +16,14 @@ import {
 } from "@/lib/stores/endpoints-store";
 import { cn } from "@/lib/utils";
 import { useEndpointPlay } from "./hooks/use-endpoint-play";
-import { EndpointFormDialog } from "./endpoint-form";
-import { ResponseTree } from "./response-tree";
+import { BodyTree } from "./body-tree";
+import { ValueTree } from "@/components/shared/value-tree";
 
 export function EndpointCard({ endpoint }: { endpoint: EndpointConfig }) {
   const response = useEndpointsStore((s) => s.responses[endpoint.id]);
   const removeEndpoint = useEndpointsStore((s) => s.removeEndpoint);
+  const openForm = useEndpointsStore((s) => s.openForm);
   const { play, isPlaying } = useEndpointPlay(endpoint);
-  const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(true);
 
   return (
@@ -41,7 +41,7 @@ export function EndpointCard({ endpoint }: { endpoint: EndpointConfig }) {
             size="icon-sm"
             aria-label={`Edit ${endpoint.name}`}
             className="text-muted-foreground"
-            onClick={() => setEditing(true)}
+            onClick={() => openForm(endpoint.id)}
           >
             <Pencil />
           </Button>
@@ -74,6 +74,15 @@ export function EndpointCard({ endpoint }: { endpoint: EndpointConfig }) {
         {endpoint.url}
       </p>
 
+      {endpoint.method !== "GET" ? (
+        <div className="flex flex-col gap-1.5 rounded-md border border-dashed p-2">
+          <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+            Body — drop values onto fields
+          </span>
+          <BodyTree endpointId={endpoint.id} body={endpoint.body} />
+        </div>
+      ) : null}
+
       {response ? (
         <Collapsible open={open} onOpenChange={setOpen}>
           <div className="flex items-center justify-between">
@@ -103,7 +112,10 @@ export function EndpointCard({ endpoint }: { endpoint: EndpointConfig }) {
           </div>
           <CollapsibleContent className="pt-2">
             {response.ok ? (
-              <ResponseTree endpointId={endpoint.id} data={response.data} />
+              <ValueTree
+                source={{ kind: "endpoint", sourceId: endpoint.id }}
+                data={response.data}
+              />
             ) : (
               <p className="font-mono text-xs break-all text-destructive">
                 {typeof response.data === "string"
@@ -113,14 +125,6 @@ export function EndpointCard({ endpoint }: { endpoint: EndpointConfig }) {
             )}
           </CollapsibleContent>
         </Collapsible>
-      ) : null}
-
-      {editing ? (
-        <EndpointFormDialog
-          open={editing}
-          onOpenChange={setEditing}
-          endpoint={endpoint}
-        />
       ) : null}
     </div>
   );

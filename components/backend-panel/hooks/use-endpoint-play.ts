@@ -8,27 +8,58 @@ import {
   useEndpointsStore,
   type EndpointConfig,
 } from "@/lib/stores/endpoints-store";
-import { getPath } from "@/lib/utils";
+import {
+  applySource,
+  resolveSource,
+  stringifyBoundValue,
+} from "@/lib/bindings/sources";
+import { logActivity } from "@/lib/stores/activity-store";
+import { setBodyPath } from "@/lib/json-tree";
+
+const BODY_PREFIX = (id: string) => `body:${id}:`;
 
 export function useEndpointPlay(endpoint: EndpointConfig) {
   const setResponse = useEndpointsStore((s) => s.setResponse);
-  const applyEndpointResponse = useBindingsStore(
-    (s) => s.applyEndpointResponse
-  );
+  const updateEndpoint = useEndpointsStore((s) => s.updateEndpoint);
 
   const mutation = useMutation({
     mutationFn: async () => {
-      let body: unknown;
-      if (endpoint.method !== "GET" && endpoint.body.trim()) {
+      // Refresh body fields bound to contract results / other responses
+      // before sending, so the request always carries the latest values.
+      let body = endpoint.body;
+      if (endpoint.method !== "GET" && body.trim()) {
+        const { bindings } = useBindingsStore.getState();
+        const prefix = BODY_PREFIX(endpoint.id);
+        for (const [targetKey, source] of Object.entries(bindings)) {
+          if (!targetKey.startsWith(prefix)) continue;
+          const value = resolveSource(source);
+          if (value === undefined || value === null) continue;
+          const jsonPath = targetKey.slice(prefix.length);
+          try {
+            body = setBodyPath(body, jsonPath, stringifyBoundValue(value));
+          } catch {
+            // path no longer exists in the body — skip
+          }
+        }
+        if (body !== endpoint.body) {
+          updateEndpoint(endpoint.id, { ...endpoint, body });
+        }
         try {
-          body = JSON.parse(endpoint.body);
+          JSON.parse(body);
         } catch {
           throw new Error("Request body is not valid JSON.");
         }
       }
-      return proxyFetch({ url: endpoint.url, method: endpoint.method, body });
+
+      const started = performance.now();
+      const result = await proxyFetch({
+        url: endpoint.url,
+        method: endpoint.method,
+        body: endpoint.method === "GET" ? undefined : body || undefined,
+      });
+      return { result, durationMs: Math.round(performance.now() - started) };
     },
-    onSuccess: (result) => {
+    onSuccess: ({ result, durationMs }) => {
       if ("error" in result) {
         setResponse(endpoint.id, {
           ok: false,
@@ -36,15 +67,26 @@ export function useEndpointPlay(endpoint: EndpointConfig) {
           data: result.error,
           at: Date.now(),
         });
+        logActivity({
+          kind: "play",
+          label: endpoint.name,
+          detail: result.error,
+          ok: false,
+          durationMs,
+        });
         toast.error(result.error);
         return;
       }
       setResponse(endpoint.id, { ...result, at: Date.now() });
+      logActivity({
+        kind: "play",
+        label: `${endpoint.method} ${endpoint.name}`,
+        detail: { status: result.status, data: result.data },
+        ok: result.ok,
+        durationMs,
+      });
       if (result.ok) {
-        // Refresh every input bound to this endpoint with the fresh values.
-        applyEndpointResponse(endpoint.id, (path) =>
-          getPath(result.data, path)
-        );
+        applySource("endpoint", endpoint.id);
         toast.success(`${endpoint.name} — ${result.status}`);
       } else {
         toast.error(`${endpoint.name} responded ${result.status}`);
