@@ -59,14 +59,19 @@ function BodyLeaf({
   }
 
   return (
-    <li className="flex items-center gap-2">
-      <span
-        className="w-28 shrink-0 truncate font-mono text-[11px] text-brass"
-        title={node.jsonPath}
-      >
-        {node.jsonPath}
-      </span>
-      <DropTarget targetKey={targetKey} className="min-w-0 flex-1">
+    <li className="flex flex-col gap-1">
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <span
+          className="shrink-0 truncate font-mono text-[11px] text-brass"
+          title={node.jsonPath}
+        >
+          {node.jsonPath}
+        </span>
+        <div className="flex min-w-0 justify-end">
+          <BindingChip targetKey={targetKey} />
+        </div>
+      </div>
+      <DropTarget targetKey={targetKey}>
         <Input
           value={draft ?? node.raw}
           data-no-drag
@@ -80,7 +85,6 @@ function BodyLeaf({
           aria-label={`Body field ${node.jsonPath}`}
         />
       </DropTarget>
-      <BindingChip targetKey={targetKey} />
     </li>
   );
 }
