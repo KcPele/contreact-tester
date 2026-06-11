@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -19,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { LocalPanel } from "@/components/panels/local-panel";
+import { parseJsonLossless, stringifyJsonLossless } from "@/lib/json";
 import {
   useEndpointsStore,
   type HttpMethod,
@@ -28,11 +29,27 @@ import {
 const METHODS: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
 /**
- * Add/edit endpoint — a portaled draggable panel whose open/editing state
- * lives in the endpoints store, so it survives backend dock/float toggles
- * and moves independently of every other panel.
+ * Tolerant JSON repair for hand-typed bodies: quotes bare keys, converts
+ * single-quoted strings, strips trailing commas. Returns null if it still
+ * doesn't parse.
  */
-export function EndpointFormPanel() {
+function repairJson(text: string): string | null {
+  const repaired = text
+    // 'string' -> "string"
+    .replace(/'([^'\\]*(?:\\.[^'\\]*)*)'/g, '"$1"')
+    // {key: -> {"key":
+    .replace(/([{,]\s*)([A-Za-z_$][\w$]*)(\s*:)/g, '$1"$2"$3')
+    // trailing commas
+    .replace(/,(\s*[}\]])/g, "$1");
+  try {
+    return stringifyJsonLossless(parseJsonLossless(repaired));
+  } catch {
+    return null;
+  }
+}
+
+/** Endpoint form fields — rendered inside a floating panel by PanelHost. */
+export function EndpointFormFields() {
   const editingId = useEndpointsStore((s) => s.editingId);
   const endpoint = useEndpointsStore((s) =>
     s.editingId ? s.endpoints.find((e) => e.id === s.editingId) : undefined
@@ -47,17 +64,39 @@ export function EndpointFormPanel() {
   const [body, setBody] = useState(endpoint?.body ?? "");
   const [error, setError] = useState<string | null>(null);
 
+  function formatBody() {
+    if (!body.trim()) return;
+    try {
+      setBody(stringifyJsonLossless(parseJsonLossless(body)));
+      setError(null);
+    } catch {
+      const repaired = repairJson(body);
+      if (repaired !== null) {
+        setBody(repaired);
+        setError(null);
+      } else {
+        setError("Couldn't auto-fix this JSON — check the syntax.");
+      }
+    }
+  }
+
   function save() {
     if (!name.trim()) return setError("Give the endpoint a name.");
     if (!url.trim()) return setError("Enter a URL or /path.");
+    let finalBody = body;
     if (method !== "GET" && body.trim()) {
       try {
         JSON.parse(body);
       } catch {
-        return setError("Body must be valid JSON.");
+        const repaired = repairJson(body);
+        if (repaired === null) {
+          return setError("Body must be valid JSON — try the Format button.");
+        }
+        finalBody = repaired;
+        setBody(repaired);
       }
     }
-    const config = { name: name.trim(), method, url: url.trim(), body };
+    const config = { name: name.trim(), method, url: url.trim(), body: finalBody };
     if (editingId && endpoint) {
       updateEndpoint(editingId, config);
     } else {
@@ -67,89 +106,94 @@ export function EndpointFormPanel() {
   }
 
   return (
-    <LocalPanel
-      title={endpoint ? `Edit — ${endpoint.name}` : "Add endpoint"}
-      onClose={closeForm}
-      defaultWidth={480}
-      defaultHeight={560}
-    >
-      <FieldGroup>
-        <FieldDescription>
-          Relative paths are resolved against the backend base URL.
-        </FieldDescription>
+    <FieldGroup>
+      <FieldDescription>
+        Relative paths are resolved against the backend base URL.
+      </FieldDescription>
+      <Field>
+        <FieldLabel htmlFor="ep-name">Name</FieldLabel>
+        <Input
+          id="ep-name"
+          placeholder="Generate deposit signature"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </Field>
+
+      <div className="grid grid-cols-[7rem_1fr] gap-3">
         <Field>
-          <FieldLabel htmlFor="ep-name">Name</FieldLabel>
+          <FieldLabel htmlFor="ep-method">Method</FieldLabel>
+          <Select
+            value={method}
+            onValueChange={(v) => setMethod(v as HttpMethod)}
+          >
+            <SelectTrigger id="ep-method" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {METHODS.map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {m}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="ep-url">URL or path</FieldLabel>
           <Input
-            id="ep-name"
-            placeholder="Generate deposit signature"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            id="ep-url"
+            placeholder="/treasury/signature/generate"
+            className="font-mono text-xs"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
           />
         </Field>
+      </div>
 
-        <div className="grid grid-cols-[7rem_1fr] gap-3">
-          <Field>
-            <FieldLabel htmlFor="ep-method">Method</FieldLabel>
-            <Select
-              value={method}
-              onValueChange={(v) => setMethod(v as HttpMethod)}
-            >
-              <SelectTrigger id="ep-method" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {METHODS.map((m) => (
-                    <SelectItem key={m} value={m}>
-                      {m}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="ep-url">URL or path</FieldLabel>
-            <Input
-              id="ep-url"
-              placeholder="/treasury/signature/generate"
-              className="font-mono text-xs"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-            />
-          </Field>
-        </div>
-
-        {method !== "GET" ? (
-          <Field>
+      {method !== "GET" ? (
+        <Field>
+          <div className="flex items-center justify-between">
             <FieldLabel htmlFor="ep-body">JSON body</FieldLabel>
-            <Textarea
-              id="ep-body"
-              placeholder='{"chainId": 84532, "amount": "1000"}'
-              className="min-h-32 font-mono text-xs"
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-            />
-            <FieldDescription>
-              After saving, the body renders as droppable fields on the
-              endpoint card.
-            </FieldDescription>
-          </Field>
-        ) : null}
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="text-muted-foreground"
+              onClick={formatBody}
+            >
+              <WandSparkles data-icon="inline-start" />
+              Format
+            </Button>
+          </div>
+          <Textarea
+            id="ep-body"
+            placeholder='{"chainId": 84532, "amount": "1000"}'
+            className="min-h-32 font-mono text-xs"
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+          />
+          <FieldDescription>
+            Format also fixes unquoted keys and trailing commas. After saving,
+            the body renders as droppable fields on the endpoint card.
+          </FieldDescription>
+        </Field>
+      ) : null}
 
-        {error ? (
-          <Field data-invalid>
-            <FieldError>{error}</FieldError>
-          </Field>
-        ) : null}
+      {error ? (
+        <Field data-invalid>
+          <FieldError>{error}</FieldError>
+        </Field>
+      ) : null}
 
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={closeForm}>
-            Cancel
-          </Button>
-          <Button onClick={save}>{endpoint ? "Save" : "Add endpoint"}</Button>
-        </div>
-      </FieldGroup>
-    </LocalPanel>
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" onClick={closeForm}>
+          Cancel
+        </Button>
+        <Button onClick={save}>{endpoint ? "Save" : "Add endpoint"}</Button>
+      </div>
+    </FieldGroup>
   );
 }

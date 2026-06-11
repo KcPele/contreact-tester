@@ -16,12 +16,15 @@ export function FloatingPanel({
   title,
   titleExtra,
   headerActions,
+  onClose,
   children,
 }: {
   panel: PanelState;
   title: string;
   titleExtra?: ReactNode;
   headerActions?: ReactNode;
+  /** Extra cleanup when the panel is closed via its X button. */
+  onClose?: () => void;
   children: ReactNode;
 }) {
   const setRect = usePanelsStore((s) => s.setRect);
@@ -77,7 +80,10 @@ export function FloatingPanel({
                 size="icon-xs"
                 aria-label={`Close ${title}`}
                 className="text-muted-foreground hover:text-destructive"
-                onClick={() => closePanel(panel.id)}
+                onClick={() => {
+                  closePanel(panel.id);
+                  onClose?.();
+                }}
               >
                 <X />
               </Button>

@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { setBodyPath } from "@/lib/json-tree";
 import { safeJSONStorage } from "./safe-storage";
+import { usePanelsStore } from "./panels-store";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -66,9 +67,20 @@ export const useEndpointsStore = create<EndpointsState>()(
         set((s) => ({ responses: { ...s.responses, [id]: response } })),
       formOpen: false,
       editingId: null,
-      openForm: (editingId) =>
-        set({ formOpen: true, editingId: editingId ?? null }),
-      closeForm: () => set({ formOpen: false, editingId: null }),
+      openForm: (editingId) => {
+        set({ formOpen: true, editingId: editingId ?? null });
+        // The form renders as a regular floating panel so it layers and
+        // click-to-fronts like every other panel.
+        usePanelsStore.getState().openPanel("endpoint-form", {
+          kind: "endpoint-form",
+          w: 480,
+          h: 560,
+        });
+      },
+      closeForm: () => {
+        set({ formOpen: false, editingId: null });
+        usePanelsStore.getState().closePanel("endpoint-form");
+      },
       setBodyValue: (id, jsonPath, raw) =>
         set((s) => ({
           endpoints: s.endpoints.map((e) => {

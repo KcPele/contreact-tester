@@ -5,11 +5,16 @@ import { toast } from "sonner";
 import { useAccount, useChainId, useSignMessage } from "wagmi";
 import { useModal } from "connectkit";
 import { proxyFetch, unwrap } from "@/lib/proxy-client";
-import { useAuthStore } from "@/lib/stores/auth-store";
+import { useAuthStore, type AuthType } from "@/lib/stores/auth-store";
 import { logActivity } from "@/lib/stores/activity-store";
 import { getPath } from "@/lib/utils";
 
-function failureMessage(result: { ok: boolean; status: number; data?: unknown } | { ok: false; status: 0; error: string }, fallback: string) {
+function failureMessage(
+  result:
+    | { ok: boolean; status: number; data?: unknown }
+    | { ok: false; status: 0; error: string },
+  fallback: string
+) {
   if ("error" in result) return result.error;
   const message = unwrap(result.data, "message");
   return typeof message === "string" ? message : `${fallback} (${result.status})`;
@@ -50,64 +55,74 @@ function substitute(value: string, ctx: PlaceholderContext): string | number {
   });
 }
 
-function buildBody(
+function buildRecord(
   template: Record<string, string>,
-  ctx: PlaceholderContext
-): Record<string, unknown> {
+  ctx: PlaceholderContext,
+  stringly: false
+): Record<string, unknown>;
+function buildRecord(
+  template: Record<string, string>,
+  ctx: PlaceholderContext,
+  stringly: true
+): Record<string, string>;
+function buildRecord(
+  template: Record<string, string>,
+  ctx: PlaceholderContext,
+  stringly: boolean
+) {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(template)) {
-    out[key] = substitute(value, ctx);
+    const substituted = substitute(value, ctx);
+    out[key] = stringly ? String(substituted) : substituted;
   }
   return out;
 }
 
-function buildHeaders(
-  template: Record<string, string>,
-  ctx: PlaceholderContext
-): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [key, value] of Object.entries(template)) {
-    out[key] = String(substitute(value, ctx));
-  }
-  return out;
-}
-
-export function useSiweAuth() {
+/**
+ * Runs an auth flow's step chain: each step POSTs its placeholder-substituted
+ * body, optionally requests a wallet signature of a message from its
+ * response, and the token is read from the last response.
+ */
+export function useAuthChain(flow: AuthType) {
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
   const { signMessageAsync } = useSignMessage();
   const { setOpen } = useModal();
-  const siwe = useAuthStore((s) => s.siwe);
+  const config = useAuthStore((s) => s.flows[flow]);
   const fingerprint = useAuthStore((s) => s.fingerprint);
   const setToken = useAuthStore((s) => s.setToken);
   const setStepResponse = useAuthStore((s) => s.setStepResponse);
   /** Progress label while signing in, null when idle. */
   const [status, setStatus] = useState<string | null>(null);
 
+  const needsWallet = flow === "siwe" || config.steps.some((s) => s.sign);
+
   async function signIn() {
-    if (!isConnected || !address) {
+    if (needsWallet && (!isConnected || !address)) {
       setOpen(true);
       return;
     }
-    if (siwe.steps.length === 0) {
+    if (config.steps.length === 0) {
       toast.error("Add at least one auth step.");
       return;
     }
+    const label = flow === "siwe" ? "Wallet sign-in" : "Credentials sign-in";
     try {
       const ctx: PlaceholderContext = {
-        scalars: { wallet: address, chainId, fingerprint },
+        scalars: { fingerprint, chainId },
         stepResponses: [],
       };
+      if (address) ctx.scalars.wallet = address;
 
       let lastResponse: unknown;
-      for (let i = 0; i < siwe.steps.length; i++) {
-        const step = siwe.steps[i];
-        setStatus(`Step ${i + 1}/${siwe.steps.length}: ${step.name}…`);
+      for (let i = 0; i < config.steps.length; i++) {
+        const step = config.steps[i];
+        setStatus(`Step ${i + 1}/${config.steps.length}: ${step.name}…`);
         const result = await proxyFetch({
           url: step.path,
           method: "POST",
-          body: buildBody(step.body, ctx),
-          headers: buildHeaders(siwe.headers, ctx),
+          body: buildRecord(step.body, ctx, false),
+          headers: buildRecord(config.headers, ctx, true),
           auth: false,
         });
         if ("error" in result || !result.ok) {
@@ -124,73 +139,36 @@ export function useSiweAuth() {
               `No message found at "${step.messagePath}" in the ${step.name} response.`
             );
           }
-          setStatus(`Sign in your wallet…`);
+          setStatus("Sign in your wallet…");
           const signature = await signMessageAsync({ message });
           ctx.scalars.signature = signature;
           ctx.scalars.message = message;
         }
       }
 
-      const token = unwrap(lastResponse, siwe.tokenPath);
+      const token = unwrap(lastResponse, config.tokenPath);
       if (typeof token !== "string") {
         throw new Error(
-          `No token found at "${siwe.tokenPath}" in the final response.`
+          `No token found at "${config.tokenPath}" in the final response.`
         );
       }
 
       setToken(token);
-      logActivity({ kind: "auth", label: "Wallet sign-in", detail: { address, steps: siwe.steps.length }, ok: true });
+      logActivity({
+        kind: "auth",
+        label,
+        detail: { steps: config.steps.length, address },
+        ok: true,
+      });
       toast.success("Signed in — token saved.");
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      logActivity({ kind: "auth", label: "Wallet sign-in", detail: message, ok: false });
+      logActivity({ kind: "auth", label, detail: message, ok: false });
       toast.error(message);
     } finally {
       setStatus(null);
     }
   }
 
-  return { signIn, status, isConnected };
-}
-
-export function useCredentialsAuth() {
-  const credentials = useAuthStore((s) => s.credentials);
-  const setToken = useAuthStore((s) => s.setToken);
-  const [isLoading, setIsLoading] = useState(false);
-  const [lastResponse, setLastResponse] = useState<unknown>(undefined);
-
-  async function signIn() {
-    setIsLoading(true);
-    setLastResponse(undefined);
-    try {
-      const result = await proxyFetch({
-        url: credentials.path,
-        method: "POST",
-        body: credentials.fields,
-        auth: false,
-      });
-      if ("error" in result) throw new Error(result.error);
-      setLastResponse(result.data);
-      if (!result.ok) {
-        throw new Error(failureMessage(result, "Login failed"));
-      }
-      const token = getPath(result.data, credentials.tokenPath);
-      if (typeof token !== "string") {
-        throw new Error(
-          `No token at "${credentials.tokenPath}" — click the token field in the response below to set the path.`
-        );
-      }
-      setToken(token);
-      logActivity({ kind: "auth", label: "Credentials sign-in", detail: { path: credentials.path }, ok: true });
-      toast.success("Signed in — token saved.");
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      logActivity({ kind: "auth", label: "Credentials sign-in", detail: message, ok: false });
-      toast.error(message);
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
-  return { signIn, isLoading, lastResponse };
+  return { signIn, status, isConnected, needsWallet };
 }

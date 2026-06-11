@@ -3,7 +3,9 @@
 import { Anchor } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BackendPanel } from "@/components/backend-panel/backend-panel";
+import { EndpointFormFields } from "@/components/backend-panel/endpoint-form";
 import { useContractsStore } from "@/lib/stores/contracts-store";
+import { useEndpointsStore } from "@/lib/stores/endpoints-store";
 import { usePanelsStore } from "@/lib/stores/panels-store";
 import { ContractPanel } from "./contract-panel";
 import { FloatingPanel } from "./floating-panel";
@@ -18,12 +20,30 @@ export function PanelHost() {
   const panels = usePanelsStore((s) => s.panels);
   const setBackendDocked = usePanelsStore((s) => s.setBackendDocked);
   const contracts = useContractsStore((s) => s.contracts);
+  const formOpen = useEndpointsStore((s) => s.formOpen);
+  const editingId = useEndpointsStore((s) => s.editingId);
+  const closeForm = useEndpointsStore((s) => s.closeForm);
 
   return (
     <>
       {Object.values(panels)
         .filter((p) => p.open && !p.minimized)
         .map((panel) => {
+          if (panel.kind === "endpoint-form") {
+            if (!formOpen) return null;
+            return (
+              <FloatingPanel
+                key={panel.id}
+                panel={panel}
+                title={editingId ? "Edit endpoint" : "Add endpoint"}
+                onClose={closeForm}
+              >
+                {/* keyed so switching add/edit targets resets the fields */}
+                <EndpointFormFields key={editingId ?? "new"} />
+              </FloatingPanel>
+            );
+          }
+
           if (panel.kind === "backend") {
             if (panel.docked) return null;
             return (

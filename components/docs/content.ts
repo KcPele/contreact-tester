@@ -79,7 +79,7 @@ export const DOC_SECTIONS: DocSection[] = [
       },
       {
         term: "Email / password",
-        text: "configurable login path and body fields; after signing in, click the token field in the response to set the token path.",
+        text: "uses the exact same step-chain editor — add OTP or refresh steps, reference earlier responses, and click the token in the last step's response to set the token path.",
       },
     ],
   },
@@ -87,7 +87,7 @@ export const DOC_SECTIONS: DocSection[] = [
     id: "endpoints",
     title: "Endpoints & Play",
     paragraphs: [
-      "Add an endpoint with a method, URL or path, and a JSON body. The body renders on the card as editable fields — each one is also a drop target. Hitting Play refreshes every bound body field from its source, sends the request, and flattens the JSON response into a draggable field tree.",
+      "Add an endpoint with a method, URL or path, and a JSON body — the form opens as a floating panel you can move anywhere, and its Format button pretty-prints the body (it even fixes unquoted keys and trailing commas). The saved body renders on the card as editable fields — each one is also a drop target. Hitting Play refreshes every bound body field from its source, sends the request, and flattens the JSON response into a draggable field tree.",
       "Big numbers are safe end to end: responses are parsed losslessly, so a uint256 amount or deadline keeps every digit when you drag it.",
     ],
   },

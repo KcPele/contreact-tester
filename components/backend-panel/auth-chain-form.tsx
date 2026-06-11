@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowUp,
   ChevronDown,
+  KeyRound,
   PenLine,
   Plus,
   RotateCcw,
@@ -27,15 +28,23 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { KeyValueEditor } from "@/components/shared/key-value-editor";
 import { ValueTree } from "@/components/shared/value-tree";
-import { useAuthStore, type AuthStep } from "@/lib/stores/auth-store";
-import { useSiweAuth } from "./hooks/use-auth-flow";
+import {
+  useAuthStore,
+  type AuthStep,
+  type AuthType,
+} from "@/lib/stores/auth-store";
+import { useAuthChain } from "./hooks/use-auth-flow";
 
-export function SiweAuthForm() {
-  const siwe = useAuthStore((s) => s.siwe);
-  const setSiwe = useAuthStore((s) => s.setSiwe);
-  const resetSiwe = useAuthStore((s) => s.resetSiwe);
+/**
+ * Editable auth chain (used for both wallet/SIWE and email-password flows):
+ * ordered steps with placeholder-aware bodies, shared headers, token path.
+ */
+export function AuthChainForm({ flow }: { flow: AuthType }) {
+  const config = useAuthStore((s) => s.flows[flow]);
+  const setFlow = useAuthStore((s) => s.setFlow);
+  const resetFlow = useAuthStore((s) => s.resetFlow);
   const addStep = useAuthStore((s) => s.addStep);
-  const { signIn, status, isConnected } = useSiweAuth();
+  const { signIn, status, isConnected, needsWallet } = useAuthChain(flow);
   const busy = status !== null;
 
   return (
@@ -45,24 +54,24 @@ export function SiweAuthForm() {
         <code className="font-mono">
           {"{{wallet}} {{signature}} {{chainId}} {{fingerprint}}"}
         </code>{" "}
-        and{" "}
-        <code className="font-mono">{"{{step1.data.nonce}}"}</code> — any field
-        from an earlier step&apos;s response, by step order.
+        and <code className="font-mono">{"{{step1.data.nonce}}"}</code> — any
+        field from an earlier step&apos;s response, by step order.
       </FieldDescription>
 
       <div className="flex flex-col gap-3">
-        {siwe.steps.map((step, i) => (
+        {config.steps.map((step, i) => (
           <StepEditor
             key={step.id}
+            flow={flow}
             step={step}
             index={i}
-            total={siwe.steps.length}
+            total={config.steps.length}
           />
         ))}
       </div>
 
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="sm" onClick={addStep}>
+        <Button variant="outline" size="sm" onClick={() => addStep(flow)}>
           <Plus data-icon="inline-start" />
           Add step
         </Button>
@@ -70,7 +79,7 @@ export function SiweAuthForm() {
           variant="ghost"
           size="sm"
           className="text-muted-foreground"
-          onClick={resetSiwe}
+          onClick={() => resetFlow(flow)}
         >
           <RotateCcw data-icon="inline-start" />
           Reset to defaults
@@ -79,44 +88,54 @@ export function SiweAuthForm() {
 
       <KeyValueEditor
         label="Headers (all steps)"
-        entries={siwe.headers}
-        onChange={(headers) => setSiwe({ headers })}
+        entries={config.headers}
+        onChange={(headers) => setFlow(flow, { headers })}
         addPlaceholder="x-header-name"
       />
 
       <Field>
-        <FieldLabel htmlFor="siwe-token-path">
+        <FieldLabel htmlFor={`token-path-${flow}`}>
           Token path (last step&apos;s response)
         </FieldLabel>
         <Input
-          id="siwe-token-path"
+          id={`token-path-${flow}`}
           className="font-mono text-xs"
-          value={siwe.tokenPath}
-          onChange={(e) => setSiwe({ tokenPath: e.target.value })}
+          value={config.tokenPath}
+          onChange={(e) => setFlow(flow, { tokenPath: e.target.value })}
         />
+        <FieldDescription>
+          Or click the token in the last step&apos;s response after signing
+          in.
+        </FieldDescription>
       </Field>
 
       <Button onClick={signIn} disabled={busy} className="self-start">
         {busy ? (
           <Spinner data-icon="inline-start" />
-        ) : (
+        ) : flow === "siwe" ? (
           <PenLine data-icon="inline-start" />
+        ) : (
+          <KeyRound data-icon="inline-start" />
         )}
         {busy
           ? status
-          : isConnected
-            ? "Sign in with wallet"
-            : "Connect wallet to sign in"}
+          : needsWallet && !isConnected
+            ? "Connect wallet to sign in"
+            : flow === "siwe"
+              ? "Sign in with wallet"
+              : "Sign in"}
       </Button>
     </FieldGroup>
   );
 }
 
 function StepEditor({
+  flow,
   step,
   index,
   total,
 }: {
+  flow: AuthType;
   step: AuthStep;
   index: number;
   total: number;
@@ -124,9 +143,11 @@ function StepEditor({
   const updateStep = useAuthStore((s) => s.updateStep);
   const removeStep = useAuthStore((s) => s.removeStep);
   const moveStep = useAuthStore((s) => s.moveStep);
+  const setFlow = useAuthStore((s) => s.setFlow);
   // The step's last response follows the step around (keyed by id), so
   // reordering steps reorders the shown responses too.
   const response = useAuthStore((s) => s.stepResponses[step.id]);
+  const isLast = index === total - 1;
 
   return (
     <Collapsible className="rounded-md border">
@@ -153,7 +174,7 @@ function StepEditor({
             aria-label="Move step up"
             className="text-muted-foreground"
             disabled={index === 0}
-            onClick={() => moveStep(step.id, -1)}
+            onClick={() => moveStep(flow, step.id, -1)}
           >
             <ArrowUp />
           </Button>
@@ -162,8 +183,8 @@ function StepEditor({
             size="icon-xs"
             aria-label="Move step down"
             className="text-muted-foreground"
-            disabled={index === total - 1}
-            onClick={() => moveStep(step.id, 1)}
+            disabled={isLast}
+            onClick={() => moveStep(flow, step.id, 1)}
           >
             <ArrowDown />
           </Button>
@@ -172,7 +193,7 @@ function StepEditor({
             size="icon-xs"
             aria-label={`Remove step ${step.name}`}
             className="text-muted-foreground hover:text-destructive"
-            onClick={() => removeStep(step.id)}
+            onClick={() => removeStep(flow, step.id)}
           >
             <Trash2 />
           </Button>
@@ -186,7 +207,9 @@ function StepEditor({
             <Input
               id={`step-name-${step.id}`}
               value={step.name}
-              onChange={(e) => updateStep(step.id, { name: e.target.value })}
+              onChange={(e) =>
+                updateStep(flow, step.id, { name: e.target.value })
+              }
             />
           </Field>
           <Field>
@@ -195,7 +218,9 @@ function StepEditor({
               id={`step-path-${step.id}`}
               className="font-mono text-xs"
               value={step.path}
-              onChange={(e) => updateStep(step.id, { path: e.target.value })}
+              onChange={(e) =>
+                updateStep(flow, step.id, { path: e.target.value })
+              }
             />
           </Field>
         </div>
@@ -203,7 +228,7 @@ function StepEditor({
         <KeyValueEditor
           label="Request body"
           entries={step.body}
-          onChange={(body) => updateStep(step.id, { body })}
+          onChange={(body) => updateStep(flow, step.id, { body })}
           addPlaceholder="field name"
         />
 
@@ -217,7 +242,7 @@ function StepEditor({
           <Switch
             id={`step-sign-${step.id}`}
             checked={step.sign}
-            onCheckedChange={(sign) => updateStep(step.id, { sign })}
+            onCheckedChange={(sign) => updateStep(flow, step.id, { sign })}
           />
         </div>
         {step.sign ? (
@@ -231,7 +256,7 @@ function StepEditor({
               placeholder="data.messageToSign"
               value={step.messagePath}
               onChange={(e) =>
-                updateStep(step.id, { messagePath: e.target.value })
+                updateStep(flow, step.id, { messagePath: e.target.value })
               }
             />
           </Field>
@@ -242,12 +267,21 @@ function StepEditor({
             <p className="text-xs text-muted-foreground">
               Last response — reference fields as{" "}
               <code className="font-mono">{`{{step${index + 1}.<path>}}`}</code>
-              :
+              {isLast ? "; click a value to set the token path" : ""}:
             </p>
             <ValueTree
               source={{ kind: "endpoint", sourceId: `__auth-step-${step.id}` }}
               data={response}
               includeBranches={false}
+              onLeafClick={
+                isLast
+                  ? (leaf) => {
+                      if (typeof leaf.value === "string") {
+                        setFlow(flow, { tokenPath: leaf.path });
+                      }
+                    }
+                  : undefined
+              }
             />
           </div>
         ) : null}

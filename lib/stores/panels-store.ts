@@ -3,11 +3,12 @@ import { persist } from "zustand/middleware";
 import { safeJSONStorage } from "./safe-storage";
 
 export type PanelId = string;
-// `contract:${id}` | `state:${id}` | `read:${id}` | `write:${id}` | "backend"
+// `contract:${id}` | `state:${id}` | `read:${id}` | `write:${id}`
+// | "backend" | "endpoint-form"
 
 export type PanelState = {
   id: PanelId;
-  kind: "contract" | "backend" | "state" | "read" | "write";
+  kind: "contract" | "backend" | "state" | "read" | "write" | "endpoint-form";
   contractId?: string;
   x: number;
   y: number;

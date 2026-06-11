@@ -13,6 +13,21 @@ const chainIdSchema = z
     SUPPORTED_CHAIN_IDS.includes(id as SupportedChainId)
   );
 
+const authChainSchema = z.object({
+  steps: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      path: z.string(),
+      body: z.record(z.string(), z.string()),
+      sign: z.boolean(),
+      messagePath: z.string(),
+    })
+  ),
+  headers: z.record(z.string(), z.string()),
+  tokenPath: z.string(),
+});
+
 const workspaceSchema = z.object({
   version: z.literal(1),
   exportedAt: z.string(),
@@ -38,24 +53,9 @@ const workspaceSchema = z.object({
   auth: z.object({
     baseUrl: z.string(),
     authType: z.enum(["siwe", "credentials"]),
-    siwe: z.object({
-      steps: z.array(
-        z.object({
-          id: z.string(),
-          name: z.string(),
-          path: z.string(),
-          body: z.record(z.string(), z.string()),
-          sign: z.boolean(),
-          messagePath: z.string(),
-        })
-      ),
-      headers: z.record(z.string(), z.string()),
-      tokenPath: z.string(),
-    }),
-    credentials: z.object({
-      path: z.string(),
-      fields: z.record(z.string(), z.string()),
-      tokenPath: z.string(),
+    flows: z.object({
+      siwe: authChainSchema,
+      credentials: authChainSchema,
     }),
   }),
   settings: z.object({
@@ -80,8 +80,7 @@ export function exportWorkspace(): Workspace {
     auth: {
       baseUrl: auth.baseUrl,
       authType: auth.authType,
-      siwe: auth.siwe,
-      credentials: auth.credentials,
+      flows: auth.flows,
     },
     settings: {
       rpcUrls: settings.rpcUrls,
@@ -174,8 +173,8 @@ export function importWorkspace(
   if (mode === "replace" || workspace.auth.baseUrl) {
     authStore.setBaseUrl(workspace.auth.baseUrl);
     authStore.setAuthType(workspace.auth.authType);
-    authStore.setSiwe(workspace.auth.siwe);
-    authStore.setCredentials(workspace.auth.credentials);
+    authStore.setFlow("siwe", workspace.auth.flows.siwe);
+    authStore.setFlow("credentials", workspace.auth.flows.credentials);
   }
   if (workspace.settings.rpcUrls) {
     settingsStore.setRpcUrls(

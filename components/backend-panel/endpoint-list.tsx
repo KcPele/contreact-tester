@@ -4,12 +4,9 @@ import { Plus, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
 import { EndpointCard } from "./endpoint-card";
-import { EndpointFormPanel } from "./endpoint-form";
 
 export function EndpointList() {
   const endpoints = useEndpointsStore((s) => s.endpoints);
-  const formOpen = useEndpointsStore((s) => s.formOpen);
-  const editingId = useEndpointsStore((s) => s.editingId);
   const openForm = useEndpointsStore((s) => s.openForm);
 
   return (
@@ -35,9 +32,6 @@ export function EndpointList() {
           <EndpointCard key={endpoint.id} endpoint={endpoint} />
         ))
       )}
-
-      {/* keyed so switching between add/edit resets the form state */}
-      {formOpen ? <EndpointFormPanel key={editingId ?? "new"} /> : null}
     </div>
   );
 }

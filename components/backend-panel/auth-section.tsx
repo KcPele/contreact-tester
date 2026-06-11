@@ -8,8 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CopyButton } from "@/components/shared/copy-button";
 import { useAuthStore, type AuthType } from "@/lib/stores/auth-store";
 import { cn } from "@/lib/utils";
-import { SiweAuthForm } from "./siwe-auth-form";
-import { CredentialsAuthForm } from "./credentials-auth-form";
+import { AuthChainForm } from "./auth-chain-form";
 
 export function AuthSection() {
   const baseUrl = useAuthStore((s) => s.baseUrl);
@@ -79,10 +78,10 @@ export function AuthSection() {
           </TabsTrigger>
         </TabsList>
         <TabsContent value="siwe" className="pt-3">
-          <SiweAuthForm />
+          <AuthChainForm flow="siwe" />
         </TabsContent>
         <TabsContent value="credentials" className="pt-3">
-          <CredentialsAuthForm />
+          <AuthChainForm flow="credentials" />
         </TabsContent>
       </Tabs>
     </div>
