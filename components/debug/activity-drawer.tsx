@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Download, Trash2, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ChevronDown, ChevronRight, Download, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { FloatingPanel } from "@/components/panels/floating-panel";
+import { usePanelsStore } from "@/lib/stores/panels-store";
 import {
   useActivityStore,
   type ActivityEntry,
@@ -21,10 +22,17 @@ const KIND_STYLE: Record<ActivityEntry["kind"], string> = {
   estimate: "bg-muted text-muted-foreground",
 };
 
-/** Chronological log of every read / write / play / auth action. */
-export function ActivityDrawer({ onClose }: { onClose: () => void }) {
+/**
+ * Chronological log of every read / write / play / auth action — a regular
+ * floating panel (panels-store z ordering, click-to-front, persisted rect),
+ * portaled to <body> because the header trigger has backdrop-blur.
+ */
+export function ActivityDrawer() {
+  const panel = usePanelsStore((s) => s.panels.activity);
   const entries = useActivityStore((s) => s.entries);
   const clear = useActivityStore((s) => s.clear);
+
+  if (!panel) return null;
 
   function exportJson() {
     const blob = new Blob([stringifyResult(entries)], {
@@ -38,63 +46,49 @@ export function ActivityDrawer({ onClose }: { onClose: () => void }) {
     URL.revokeObjectURL(url);
   }
 
-  return (
-    <Card className="fixed right-6 bottom-6 z-[250] flex max-h-[60vh] w-[420px] flex-col gap-0 py-0 shadow-xl">
-      <CardHeader className="shrink-0 border-b !py-3">
-        <div className="flex items-center justify-between">
-          <CardTitle className="font-heading text-base">
-            Activity log
-          </CardTitle>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Export activity log"
-              className="text-muted-foreground"
-              onClick={exportJson}
-              disabled={entries.length === 0}
-            >
-              <Download />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Clear activity log"
-              className="text-muted-foreground"
-              onClick={clear}
-              disabled={entries.length === 0}
-            >
-              <Trash2 />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Close activity log"
-              className="text-muted-foreground"
-              onClick={onClose}
-            >
-              <X />
-            </Button>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="min-h-0 flex-1 overflow-hidden !p-0">
-        {entries.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">
-            Nothing yet — reads, writes, endpoint plays and auth events land
-            here.
-          </p>
-        ) : (
-          <ScrollArea className="h-full max-h-[48vh]">
-            <ul className="flex flex-col">
-              {entries.map((entry) => (
-                <ActivityRow key={entry.id} entry={entry} />
-              ))}
-            </ul>
-          </ScrollArea>
-        )}
-      </CardContent>
-    </Card>
+  return createPortal(
+    <FloatingPanel
+      panel={panel}
+      title="Activity log"
+      headerActions={
+        <>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label="Export activity log"
+            className="text-muted-foreground"
+            onClick={exportJson}
+            disabled={entries.length === 0}
+          >
+            <Download />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label="Clear activity log"
+            className="text-muted-foreground"
+            onClick={clear}
+            disabled={entries.length === 0}
+          >
+            <Trash2 />
+          </Button>
+        </>
+      }
+    >
+      {entries.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Nothing yet — reads, writes, endpoint plays and auth events land
+          here.
+        </p>
+      ) : (
+        <ul className="-m-4 flex flex-col">
+          {entries.map((entry) => (
+            <ActivityRow key={entry.id} entry={entry} />
+          ))}
+        </ul>
+      )}
+    </FloatingPanel>,
+    document.body
   );
 }
 

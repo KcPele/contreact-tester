@@ -54,6 +54,7 @@ export function EndpointFormFields() {
   const endpoint = useEndpointsStore((s) =>
     s.editingId ? s.endpoints.find((e) => e.id === s.editingId) : undefined
   );
+  const formBackendId = useEndpointsStore((s) => s.formBackendId);
   const closeForm = useEndpointsStore((s) => s.closeForm);
   const addEndpoint = useEndpointsStore((s) => s.addEndpoint);
   const updateEndpoint = useEndpointsStore((s) => s.updateEndpoint);
@@ -96,7 +97,15 @@ export function EndpointFormFields() {
         setBody(repaired);
       }
     }
-    const config = { name: name.trim(), method, url: url.trim(), body: finalBody };
+    const config = {
+      name: name.trim(),
+      method,
+      url: url.trim(),
+      body: finalBody,
+      // Editing keeps the endpoint's profile; new endpoints join the
+      // profile whose panel opened the form.
+      backendId: endpoint?.backendId ?? formBackendId ?? undefined,
+    };
     if (editingId && endpoint) {
       updateEndpoint(editingId, config);
     } else {

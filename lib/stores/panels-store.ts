@@ -15,7 +15,8 @@ export type PanelState = {
     | "read"
     | "write"
     | "endpoint"
-    | "endpoint-form";
+    | "endpoint-form"
+    | "activity";
   contractId?: string;
   endpointId?: string;
   x: number;

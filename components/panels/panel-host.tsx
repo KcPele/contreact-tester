@@ -17,7 +17,7 @@ import { SectionPanel } from "./section-panel";
  * Renders every open floating panel + the minimized-panel taskbar. Must sit
  * inside the page's DndContext so cross-panel value drags work.
  */
-export function PanelHost() {
+export function PanelHost({ contractId }: { contractId?: string }) {
   const panels = usePanelsStore((s) => s.panels);
   const setBackendDocked = usePanelsStore((s) => s.setBackendDocked);
   const contracts = useContractsStore((s) => s.contracts);
@@ -79,7 +79,7 @@ export function PanelHost() {
                   </Button>
                 }
               >
-                <BackendPanel floating />
+                <BackendPanel contractId={contractId} floating />
               </FloatingPanel>
             );
           }

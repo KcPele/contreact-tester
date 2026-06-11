@@ -48,15 +48,26 @@ const workspaceSchema = z.object({
       method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
       url: z.string(),
       body: z.string(),
+      backendId: z.string().optional(),
     })
   ),
   auth: z.object({
-    baseUrl: z.string(),
-    authType: z.enum(["siwe", "credentials"]),
-    flows: z.object({
-      siwe: authChainSchema,
-      credentials: authChainSchema,
-    }),
+    // Tokens are deliberately excluded from profiles on export.
+    profiles: z.record(
+      z.string(),
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        baseUrl: z.string(),
+        authType: z.enum(["siwe", "credentials"]),
+        flows: z.object({
+          siwe: authChainSchema,
+          credentials: authChainSchema,
+        }),
+      })
+    ),
+    defaultProfileId: z.string(),
+    assignments: z.record(z.string(), z.string()),
   }),
   settings: z.object({
     rpcUrls: z.record(z.string(), z.string()).optional(),
@@ -78,9 +89,20 @@ export function exportWorkspace(): Workspace {
     contracts,
     endpoints,
     auth: {
-      baseUrl: auth.baseUrl,
-      authType: auth.authType,
-      flows: auth.flows,
+      profiles: Object.fromEntries(
+        Object.values(auth.profiles).map((p) => [
+          p.id,
+          {
+            id: p.id,
+            name: p.name,
+            baseUrl: p.baseUrl,
+            authType: p.authType,
+            flows: p.flows,
+          },
+        ])
+      ),
+      defaultProfileId: auth.defaultProfileId,
+      assignments: auth.assignments,
     },
     settings: {
       rpcUrls: settings.rpcUrls,
@@ -135,7 +157,6 @@ export function importWorkspace(
 ): void {
   const contractsStore = useContractsStore.getState();
   const endpointsStore = useEndpointsStore.getState();
-  const authStore = useAuthStore.getState();
   const settingsStore = useSettingsStore.getState();
 
   const incomingContracts = workspace.contracts.map((c) => ({
@@ -170,11 +191,33 @@ export function importWorkspace(
     useEndpointsStore.setState({ endpoints: mergedEndpoints });
   }
 
-  if (mode === "replace" || workspace.auth.baseUrl) {
-    authStore.setBaseUrl(workspace.auth.baseUrl);
-    authStore.setAuthType(workspace.auth.authType);
-    authStore.setFlow("siwe", workspace.auth.flows.siwe);
-    authStore.setFlow("credentials", workspace.auth.flows.credentials);
+  {
+    // Merge profiles by id (replace overwrites everything); imported
+    // profiles arrive without tokens.
+    const current = useAuthStore.getState();
+    const imported = Object.fromEntries(
+      Object.values(workspace.auth.profiles).map((p) => [
+        p.id,
+        {
+          ...p,
+          token: current.profiles[p.id]?.token ?? null,
+          tokenSetAt: current.profiles[p.id]?.tokenSetAt ?? null,
+          tokenExpired: false,
+        },
+      ])
+    );
+    useAuthStore.setState({
+      profiles:
+        mode === "replace" ? imported : { ...current.profiles, ...imported },
+      defaultProfileId:
+        mode === "replace"
+          ? workspace.auth.defaultProfileId
+          : current.defaultProfileId,
+      assignments: {
+        ...(mode === "replace" ? {} : current.assignments),
+        ...workspace.auth.assignments,
+      },
+    });
   }
   if (workspace.settings.rpcUrls) {
     settingsStore.setRpcUrls(

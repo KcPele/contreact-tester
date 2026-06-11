@@ -9,8 +9,6 @@ export type AuthType = "siwe" | "credentials";
  *   {{wallet}} {{signature}} {{chainId}} {{fingerprint}} {{message}}
  *   {{step1.<dot.path>}} {{step2.<dot.path>}} … — a field from an EARLIER
  *   step's response, by current step order.
- * A value that is exactly one placeholder keeps its type (e.g. {{chainId}}
- * is sent as a number).
  */
 export type AuthStep = {
   id: string;
@@ -28,6 +26,21 @@ export type AuthChainConfig = {
   headers: Record<string, string>;
   /** Dot path to the token in the LAST step's response. */
   tokenPath: string;
+};
+
+/**
+ * A backend profile: everything needed to talk to one backend. Contracts
+ * are assigned a profile — share one across contracts or give each its own.
+ */
+export type BackendProfile = {
+  id: string;
+  name: string;
+  baseUrl: string;
+  authType: AuthType;
+  flows: Record<AuthType, AuthChainConfig>;
+  token: string | null;
+  tokenSetAt: number | null;
+  tokenExpired: boolean;
 };
 
 function defaultSiwe(): AuthChainConfig {
@@ -77,155 +90,270 @@ function defaultCredentials(): AuthChainConfig {
   };
 }
 
+function makeProfile(name: string): BackendProfile {
+  return {
+    id: crypto.randomUUID(),
+    name,
+    baseUrl: "",
+    authType: "siwe",
+    flows: { siwe: defaultSiwe(), credentials: defaultCredentials() },
+    token: null,
+    tokenSetAt: null,
+    tokenExpired: false,
+  };
+}
+
 type AuthState = {
-  baseUrl: string;
-  authType: AuthType;
-  /** Both auth flows are editable step chains. */
-  flows: Record<AuthType, AuthChainConfig>;
+  profiles: Record<string, BackendProfile>;
+  /** Profile used when a contract has no explicit assignment. */
+  defaultProfileId: string;
+  /** contractId → profileId */
+  assignments: Record<string, string>;
   /** Stable per-browser device id, available as {{fingerprint}}. */
   fingerprint: string;
   /** Last response per auth step this session (keyed by step id). */
   stepResponses: Record<string, unknown>;
-  token: string | null;
-  tokenSetAt: number | null;
-  tokenExpired: boolean;
-  markExpired: () => void;
-  setBaseUrl: (url: string) => void;
-  setAuthType: (type: AuthType) => void;
-  setFlow: (flow: AuthType, config: Partial<AuthChainConfig>) => void;
-  resetFlow: (flow: AuthType) => void;
-  addStep: (flow: AuthType) => void;
-  removeStep: (flow: AuthType, id: string) => void;
+  /** Resolve the profile id a contract uses. */
+  profileIdFor: (contractId: string | undefined) => string;
+  assignBackend: (contractId: string, profileId: string) => void;
+  /** Create a profile — blank, or a copy of `sourceId` (fresh step ids). */
+  createProfile: (name: string, sourceId?: string) => string;
+  renameProfile: (id: string, name: string) => void;
+  removeProfile: (id: string) => void;
+  updateProfile: (
+    id: string,
+    patch: Partial<Pick<BackendProfile, "baseUrl" | "authType">>
+  ) => void;
+  setFlow: (
+    profileId: string,
+    flow: AuthType,
+    config: Partial<AuthChainConfig>
+  ) => void;
+  resetFlow: (profileId: string, flow: AuthType) => void;
+  addStep: (profileId: string, flow: AuthType) => void;
+  removeStep: (profileId: string, flow: AuthType, id: string) => void;
   updateStep: (
+    profileId: string,
     flow: AuthType,
     id: string,
     patch: Partial<Omit<AuthStep, "id">>
   ) => void;
-  /** Move a step up/down — its saved response moves with it (keyed by id). */
-  moveStep: (flow: AuthType, id: string, direction: -1 | 1) => void;
+  moveStep: (
+    profileId: string,
+    flow: AuthType,
+    id: string,
+    direction: -1 | 1
+  ) => void;
   setStepResponse: (id: string, response: unknown) => void;
-  setToken: (token: string) => void;
-  clearToken: () => void;
+  setToken: (profileId: string, token: string) => void;
+  clearToken: (profileId: string) => void;
+  markExpired: (profileId: string) => void;
 };
+
+function patchProfile(
+  s: { profiles: Record<string, BackendProfile> },
+  id: string,
+  patch: (profile: BackendProfile) => Partial<BackendProfile>
+) {
+  const profile = s.profiles[id];
+  if (!profile) return s.profiles;
+  return { ...s.profiles, [id]: { ...profile, ...patch(profile) } };
+}
+
+function patchFlow(
+  s: { profiles: Record<string, BackendProfile> },
+  profileId: string,
+  flow: AuthType,
+  patch: (config: AuthChainConfig) => Partial<AuthChainConfig>
+) {
+  return patchProfile(s, profileId, (profile) => ({
+    flows: {
+      ...profile.flows,
+      [flow]: { ...profile.flows[flow], ...patch(profile.flows[flow]) },
+    },
+  }));
+}
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
-      baseUrl: "",
-      authType: "siwe",
-      flows: { siwe: defaultSiwe(), credentials: defaultCredentials() },
-      fingerprint:
-        typeof crypto !== "undefined" ? crypto.randomUUID() : "ct-device",
-      stepResponses: {},
-      token: null,
-      tokenSetAt: null,
-      tokenExpired: false,
-      markExpired: () => set({ tokenExpired: true }),
-      setBaseUrl: (baseUrl) => set({ baseUrl: baseUrl.trim() }),
-      setAuthType: (authType) => set({ authType }),
-      setFlow: (flow, config) =>
-        set((s) => ({
-          flows: { ...s.flows, [flow]: { ...s.flows[flow], ...config } },
-        })),
-      resetFlow: (flow) =>
-        set((s) => ({
-          flows: {
-            ...s.flows,
-            [flow]: flow === "siwe" ? defaultSiwe() : defaultCredentials(),
-          },
-          stepResponses: {},
-        })),
-      addStep: (flow) =>
-        set((s) => ({
-          flows: {
-            ...s.flows,
-            [flow]: {
-              ...s.flows[flow],
+    (set, get) => {
+      const initial = makeProfile("Default");
+      return {
+        profiles: { [initial.id]: initial },
+        defaultProfileId: initial.id,
+        assignments: {},
+        fingerprint:
+          typeof crypto !== "undefined" ? crypto.randomUUID() : "ct-device",
+        stepResponses: {},
+        profileIdFor: (contractId) => {
+          const { assignments, defaultProfileId, profiles } = get();
+          const assigned = contractId ? assignments[contractId] : undefined;
+          return assigned && profiles[assigned] ? assigned : defaultProfileId;
+        },
+        assignBackend: (contractId, profileId) =>
+          set((s) => ({
+            assignments: { ...s.assignments, [contractId]: profileId },
+          })),
+        createProfile: (name, sourceId) => {
+          const source = sourceId ? get().profiles[sourceId] : undefined;
+          const profile = source
+            ? {
+                ...makeProfile(name),
+                baseUrl: source.baseUrl,
+                authType: source.authType,
+                // Deep-copy flows with fresh step ids so the copy's step
+                // responses/bindings never collide with the original.
+                flows: Object.fromEntries(
+                  Object.entries(source.flows).map(([flow, config]) => [
+                    flow,
+                    {
+                      ...config,
+                      headers: { ...config.headers },
+                      steps: config.steps.map((step) => ({
+                        ...step,
+                        id: crypto.randomUUID(),
+                        body: { ...step.body },
+                      })),
+                    },
+                  ])
+                ) as Record<AuthType, AuthChainConfig>,
+              }
+            : makeProfile(name);
+          set((s) => ({
+            profiles: { ...s.profiles, [profile.id]: profile },
+          }));
+          return profile.id;
+        },
+        renameProfile: (id, name) =>
+          set((s) => ({ profiles: patchProfile(s, id, () => ({ name })) })),
+        removeProfile: (id) =>
+          set((s) => {
+            if (Object.keys(s.profiles).length <= 1) return s;
+            const profiles = { ...s.profiles };
+            delete profiles[id];
+            const fallback =
+              s.defaultProfileId === id
+                ? Object.keys(profiles)[0]
+                : s.defaultProfileId;
+            const assignments = Object.fromEntries(
+              Object.entries(s.assignments).filter(([, p]) => p !== id)
+            );
+            return { profiles, defaultProfileId: fallback, assignments };
+          }),
+        updateProfile: (id, patch) =>
+          set((s) => ({ profiles: patchProfile(s, id, () => patch) })),
+        setFlow: (profileId, flow, config) =>
+          set((s) => ({
+            profiles: patchFlow(s, profileId, flow, () => config),
+          })),
+        resetFlow: (profileId, flow) =>
+          set((s) => ({
+            profiles: patchFlow(s, profileId, flow, () =>
+              flow === "siwe" ? defaultSiwe() : defaultCredentials()
+            ),
+            stepResponses: {},
+          })),
+        addStep: (profileId, flow) =>
+          set((s) => ({
+            profiles: patchFlow(s, profileId, flow, (config) => ({
               steps: [
-                ...s.flows[flow].steps,
+                ...config.steps,
                 {
                   id: crypto.randomUUID(),
-                  name: `Step ${s.flows[flow].steps.length + 1}`,
+                  name: `Step ${config.steps.length + 1}`,
                   path: "/",
                   body: {},
                   sign: false,
                   messagePath: "",
                 },
               ],
-            },
-          },
-        })),
-      removeStep: (flow, id) =>
-        set((s) => ({
-          flows: {
-            ...s.flows,
-            [flow]: {
-              ...s.flows[flow],
-              steps: s.flows[flow].steps.filter((step) => step.id !== id),
-            },
-          },
-        })),
-      updateStep: (flow, id, patch) =>
-        set((s) => ({
-          flows: {
-            ...s.flows,
-            [flow]: {
-              ...s.flows[flow],
-              steps: s.flows[flow].steps.map((step) =>
+            })),
+          })),
+        removeStep: (profileId, flow, id) =>
+          set((s) => ({
+            profiles: patchFlow(s, profileId, flow, (config) => ({
+              steps: config.steps.filter((step) => step.id !== id),
+            })),
+          })),
+        updateStep: (profileId, flow, id, patch) =>
+          set((s) => ({
+            profiles: patchFlow(s, profileId, flow, (config) => ({
+              steps: config.steps.map((step) =>
                 step.id === id ? { ...step, ...patch } : step
               ),
-            },
-          },
-        })),
-      moveStep: (flow, id, direction) =>
-        set((s) => {
-          const steps = [...s.flows[flow].steps];
-          const index = steps.findIndex((step) => step.id === id);
-          const target = index + direction;
-          if (index === -1 || target < 0 || target >= steps.length) return s;
-          [steps[index], steps[target]] = [steps[target], steps[index]];
-          return {
-            flows: { ...s.flows, [flow]: { ...s.flows[flow], steps } },
-          };
-        }),
-      setStepResponse: (id, response) =>
-        set((s) => ({
-          stepResponses: { ...s.stepResponses, [id]: response },
-        })),
-      setToken: (token) =>
-        set({ token, tokenSetAt: Date.now(), tokenExpired: false }),
-      clearToken: () =>
-        set({ token: null, tokenSetAt: null, tokenExpired: false }),
-    }),
+            })),
+          })),
+        moveStep: (profileId, flow, id, direction) =>
+          set((s) => ({
+            profiles: patchFlow(s, profileId, flow, (config) => {
+              const steps = [...config.steps];
+              const index = steps.findIndex((step) => step.id === id);
+              const target = index + direction;
+              if (index === -1 || target < 0 || target >= steps.length) {
+                return {};
+              }
+              [steps[index], steps[target]] = [steps[target], steps[index]];
+              return { steps };
+            }),
+          })),
+        setStepResponse: (id, response) =>
+          set((s) => ({
+            stepResponses: { ...s.stepResponses, [id]: response },
+          })),
+        setToken: (profileId, token) =>
+          set((s) => ({
+            profiles: patchProfile(s, profileId, () => ({
+              token,
+              tokenSetAt: Date.now(),
+              tokenExpired: false,
+            })),
+          })),
+        clearToken: (profileId) =>
+          set((s) => ({
+            profiles: patchProfile(s, profileId, () => ({
+              token: null,
+              tokenSetAt: null,
+              tokenExpired: false,
+            })),
+          })),
+        markExpired: (profileId) =>
+          set((s) => ({
+            profiles: patchProfile(s, profileId, () => ({
+              tokenExpired: true,
+            })),
+          })),
+      };
+    },
     {
       name: "ct-auth",
-      version: 4,
+      version: 5,
       partialize: (state) => ({
-        baseUrl: state.baseUrl,
-        authType: state.authType,
-        flows: state.flows,
+        profiles: state.profiles,
+        defaultProfileId: state.defaultProfileId,
+        assignments: state.assignments,
         fingerprint: state.fingerprint,
-        token: state.token,
-        tokenSetAt: state.tokenSetAt,
       }),
+      // Older versions stored ONE backend config — wrap it into a "Default"
+      // profile so existing setups keep working unchanged.
       migrate: (persisted, version) => {
         type Persisted = Pick<
           AuthState,
-          | "baseUrl"
-          | "authType"
-          | "flows"
-          | "fingerprint"
-          | "token"
-          | "tokenSetAt"
+          "profiles" | "defaultProfileId" | "assignments" | "fingerprint"
         >;
-        if (version >= 4) return persisted as Persisted;
+        if (version >= 5) return persisted as Persisted;
 
         const state = (persisted ?? {}) as {
+          baseUrl?: string;
+          authType?: AuthType;
+          flows?: Record<AuthType, AuthChainConfig>;
+          token?: string | null;
+          tokenSetAt?: number | null;
+          fingerprint?: string;
+          // pre-v4 shapes
           siwe?: {
             steps?: AuthStep[];
             headers?: Record<string, string>;
             tokenPath?: string;
-            // pre-v3 fields
             initiatePath?: string;
             completePath?: string;
             appName?: string;
@@ -238,53 +366,70 @@ export const useAuthStore = create<AuthState>()(
             fields?: Record<string, string>;
             tokenPath?: string;
           };
-          fingerprint?: string;
         };
 
-        // SIWE: v3 already had steps; older versions get rebuilt.
-        let siwe = defaultSiwe();
-        const old = state.siwe;
-        if (old?.steps) {
-          siwe = {
-            steps: old.steps,
-            headers: old.headers ?? siwe.headers,
-            tokenPath: old.tokenPath ?? siwe.tokenPath,
-          };
-        } else if (old) {
-          if (old.initiatePath && old.initiatePath !== "/auth/initiate") {
-            siwe.steps[0].path = old.initiatePath;
-          }
-          if (old.completePath && old.completePath !== "/auth/complete") {
-            siwe.steps[1].path = old.completePath;
-          }
-          if (old.initiateBody) siwe.steps[0].body = old.initiateBody;
-          else if (old.appName && old.appName !== "contract-tester") {
-            siwe.steps[0].body.appName = old.appName;
-          }
-          if (old.completeBody) siwe.steps[1].body = old.completeBody;
-          if (old.headers) siwe.headers = old.headers;
-          if (old.messagePath) siwe.steps[0].messagePath = old.messagePath;
-          if (old.tokenPath) siwe.tokenPath = old.tokenPath;
-        }
+        const profile = makeProfile("Default");
+        profile.baseUrl = state.baseUrl ?? "";
+        profile.authType = state.authType ?? "siwe";
+        profile.token = state.token ?? null;
+        profile.tokenSetAt = state.tokenSetAt ?? null;
 
-        // Credentials: single login call becomes a one-step chain.
-        const credentials = defaultCredentials();
-        if (state.credentials?.path) {
-          credentials.steps[0].path = state.credentials.path;
-        }
-        if (state.credentials?.fields) {
-          credentials.steps[0].body = state.credentials.fields;
-        }
-        if (state.credentials?.tokenPath) {
-          credentials.tokenPath = state.credentials.tokenPath;
+        if (state.flows) {
+          profile.flows = state.flows;
+        } else {
+          // v0–v3 shapes
+          const old = state.siwe;
+          if (old?.steps) {
+            profile.flows.siwe = {
+              steps: old.steps,
+              headers: old.headers ?? profile.flows.siwe.headers,
+              tokenPath: old.tokenPath ?? profile.flows.siwe.tokenPath,
+            };
+          } else if (old) {
+            const siwe = profile.flows.siwe;
+            if (old.initiatePath && old.initiatePath !== "/auth/initiate") {
+              siwe.steps[0].path = old.initiatePath;
+            }
+            if (old.completePath && old.completePath !== "/auth/complete") {
+              siwe.steps[1].path = old.completePath;
+            }
+            if (old.initiateBody) siwe.steps[0].body = old.initiateBody;
+            else if (old.appName && old.appName !== "contract-tester") {
+              siwe.steps[0].body.appName = old.appName;
+            }
+            if (old.completeBody) siwe.steps[1].body = old.completeBody;
+            if (old.headers) siwe.headers = old.headers;
+            if (old.messagePath) siwe.steps[0].messagePath = old.messagePath;
+            if (old.tokenPath) siwe.tokenPath = old.tokenPath;
+          }
+          if (state.credentials?.path) {
+            profile.flows.credentials.steps[0].path = state.credentials.path;
+          }
+          if (state.credentials?.fields) {
+            profile.flows.credentials.steps[0].body = state.credentials.fields;
+          }
+          if (state.credentials?.tokenPath) {
+            profile.flows.credentials.tokenPath = state.credentials.tokenPath;
+          }
         }
 
         return {
-          ...(persisted as object),
-          flows: { siwe, credentials },
+          profiles: { [profile.id]: profile },
+          defaultProfileId: profile.id,
+          assignments: {},
           fingerprint: state.fingerprint ?? crypto.randomUUID(),
-        } as Persisted;
+        };
       },
     }
   )
 );
+
+/** Subscribe to the profile a contract uses (assignment ?? default). */
+export function useBackendProfile(contractId: string | undefined) {
+  return useAuthStore((s) => {
+    const assigned = contractId ? s.assignments[contractId] : undefined;
+    const id =
+      assigned && s.profiles[assigned] ? assigned : s.defaultProfileId;
+    return s.profiles[id];
+  });
+}

@@ -185,11 +185,11 @@ function LoadedContractView({ contract }: { contract: SavedContract }) {
             </TabsContent>
           </Tabs>
 
-          {showDockedBackend ? <BackendPanel /> : null}
+          {showDockedBackend ? <BackendPanel contractId={contract.id} /> : null}
         </div>
       </div>
 
-      <PanelHost />
+      <PanelHost contractId={contract.id} />
 
       <DragOverlay dropAnimation={null}>
         {drag.activeDrag ? (

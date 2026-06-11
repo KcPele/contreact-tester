@@ -25,8 +25,10 @@ export function PanelTaskbar() {
         const label =
           panel.kind === "backend"
             ? "Backend"
-            : panel.kind === "endpoint-form"
-              ? "Endpoint form"
+            : panel.kind === "activity"
+              ? "Activity log"
+              : panel.kind === "endpoint-form"
+                ? "Endpoint form"
               : panel.kind === "endpoint"
                 ? "Endpoint"
                 : panel.kind === "state"

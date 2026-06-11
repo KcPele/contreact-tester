@@ -4,6 +4,7 @@ import { Minus, PictureInPicture2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { usePanelsStore } from "@/lib/stores/panels-store";
+import { useBackendProfile } from "@/lib/stores/auth-store";
 import { AuthSection } from "./auth-section";
 import { EndpointList } from "./endpoint-list";
 
@@ -12,16 +13,23 @@ import { EndpointList } from "./endpoint-list";
  * default; the same subtree also renders inside a FloatingPanel when
  * undocked, so drag wiring is identical in both modes.
  */
-export function BackendPanel({ floating = false }: { floating?: boolean }) {
+export function BackendPanel({
+  contractId,
+  floating = false,
+}: {
+  contractId?: string;
+  floating?: boolean;
+}) {
+  const profile = useBackendProfile(contractId);
   const setBackendDocked = usePanelsStore((s) => s.setBackendDocked);
   const setMinimized = usePanelsStore((s) => s.setMinimized);
   const openPanel = usePanelsStore((s) => s.openPanel);
 
   const content = (
     <>
-      <AuthSection />
+      <AuthSection contractId={contractId} />
       <Separator />
-      <EndpointList />
+      <EndpointList profileId={profile.id} />
     </>
   );
 

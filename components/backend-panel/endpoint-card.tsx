@@ -74,7 +74,7 @@ export function EndpointCard({
             size="icon-sm"
             aria-label={`Edit ${endpoint.name}`}
             className="text-muted-foreground"
-            onClick={() => openForm(endpoint.id)}
+            onClick={() => openForm({ editingId: endpoint.id })}
           >
             <Pencil />
           </Button>

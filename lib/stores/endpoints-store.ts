@@ -10,10 +10,12 @@ export type EndpointConfig = {
   id: string;
   name: string;
   method: HttpMethod;
-  /** Absolute URL, or a "/path" resolved against the auth base URL. */
+  /** Absolute URL, or a "/path" resolved against the profile's base URL. */
   url: string;
   /** Raw JSON body text — empty for GET. */
   body: string;
+  /** Backend profile this endpoint belongs to (legacy: default profile). */
+  backendId?: string;
 };
 
 export type EndpointResponse = {
@@ -33,7 +35,9 @@ type EndpointsState = {
    */
   formOpen: boolean;
   editingId: string | null;
-  openForm: (editingId?: string) => void;
+  /** Profile new endpoints are created under. */
+  formBackendId: string | null;
+  openForm: (options?: { editingId?: string; backendId?: string }) => void;
   closeForm: () => void;
   addEndpoint: (config: Omit<EndpointConfig, "id">) => string;
   updateEndpoint: (id: string, config: Omit<EndpointConfig, "id">) => void;
@@ -67,8 +71,13 @@ export const useEndpointsStore = create<EndpointsState>()(
         set((s) => ({ responses: { ...s.responses, [id]: response } })),
       formOpen: false,
       editingId: null,
-      openForm: (editingId) => {
-        set({ formOpen: true, editingId: editingId ?? null });
+      formBackendId: null,
+      openForm: (options) => {
+        set({
+          formOpen: true,
+          editingId: options?.editingId ?? null,
+          formBackendId: options?.backendId ?? null,
+        });
         // The form renders as a regular floating panel so it layers and
         // click-to-fronts like every other panel.
         usePanelsStore.getState().openPanel("endpoint-form", {
@@ -78,7 +87,7 @@ export const useEndpointsStore = create<EndpointsState>()(
         });
       },
       closeForm: () => {
-        set({ formOpen: false, editingId: null });
+        set({ formOpen: false, editingId: null, formBackendId: null });
         usePanelsStore.getState().closePanel("endpoint-form");
       },
       setBodyValue: (id, jsonPath, raw) =>

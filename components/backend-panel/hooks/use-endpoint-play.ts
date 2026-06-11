@@ -27,24 +27,26 @@ const BODY_PREFIX = (id: string) => `body:${id}:`;
 
 /**
  * Placeholders usable in endpoint bodies: {{wallet}} {{chainId}}
- * {{fingerprint}} {{token}} and {{stepN.<path>}} — the active auth flow's
- * step N response. Substituted at send time; the saved body keeps the
- * template so every Play re-resolves.
+ * {{fingerprint}} {{token}} and {{stepN.<path>}} — the endpoint's backend
+ * profile's active auth flow, step N response. Substituted at send time;
+ * the saved body keeps the template so every Play re-resolves.
  */
 function buildEndpointContext(
   wallet: string | undefined,
-  chainId: number
+  chainId: number,
+  profileId: string
 ): PlaceholderContext {
   const auth = useAuthStore.getState();
+  const profile = auth.profiles[profileId] ?? auth.profiles[auth.defaultProfileId];
   const scalars: Record<string, string | number> = {
     chainId,
     fingerprint: auth.fingerprint,
   };
   if (wallet) scalars.wallet = wallet;
-  if (auth.token) scalars.token = auth.token;
+  if (profile.token) scalars.token = profile.token;
   return {
     scalars,
-    stepResponses: auth.flows[auth.authType].steps.map(
+    stepResponses: profile.flows[profile.authType].steps.map(
       (step) => auth.stepResponses[step.id]
     ),
   };
@@ -55,6 +57,9 @@ export function useEndpointPlay(endpoint: EndpointConfig) {
   const updateEndpoint = useEndpointsStore((s) => s.updateEndpoint);
   const { address } = useAccount();
   const chainId = useChainId();
+  const profileId = useAuthStore(
+    (s) => endpoint.backendId ?? s.defaultProfileId
+  );
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -81,7 +86,7 @@ export function useEndpointPlay(endpoint: EndpointConfig) {
         // Substitute {{placeholders}} at send time only — the saved body
         // keeps the template so the next Play re-resolves fresh values.
         try {
-          const ctx = buildEndpointContext(address, chainId);
+          const ctx = buildEndpointContext(address, chainId, profileId);
           body = stringifyJsonLossless(
             substituteJsonValues(parseJsonLossless(body), ctx)
           );
@@ -95,6 +100,7 @@ export function useEndpointPlay(endpoint: EndpointConfig) {
         url: endpoint.url,
         method: endpoint.method,
         body: endpoint.method === "GET" ? undefined : body || undefined,
+        profileId,
       });
       return { result, durationMs: Math.round(performance.now() - started) };
     },

@@ -32,7 +32,7 @@ export function CalldataDecoder({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">
             Calldata decoder
@@ -48,7 +48,7 @@ export function CalldataDecoder({
           <Textarea
             id="calldata-input"
             placeholder="0x…"
-            className="min-h-24 font-mono text-xs break-all"
+            className="max-h-48 min-h-24 w-full resize-y font-mono text-xs break-all"
             value={data}
             onChange={(e) => setData(e.target.value)}
           />
@@ -69,7 +69,7 @@ export function CalldataDecoder({
               {result.matches.map((match, i) => (
                 <div
                   key={i}
-                  className="flex flex-col gap-2 rounded-md border bg-muted p-3"
+                  className="flex min-w-0 flex-col gap-2 overflow-hidden rounded-md border bg-muted p-3"
                 >
                   <div className="flex items-center gap-2">
                     <span className="font-medium">{match.contractName}</span>

@@ -16,6 +16,12 @@ function failureMessage(
   fallback: string
 ) {
   if ("error" in result) return result.error;
+  // Validation errors usually carry the specifics at error.message[].
+  const detail = unwrap(result.data, "error.message");
+  if (Array.isArray(detail) && detail.length > 0) {
+    return detail.map(String).join("; ");
+  }
+  if (typeof detail === "string" && detail) return detail;
   const message = unwrap(result.data, "message");
   return typeof message === "string" ? message : `${fallback} (${result.status})`;
 }
@@ -25,12 +31,12 @@ function failureMessage(
  * body, optionally requests a wallet signature of a message from its
  * response, and the token is read from the last response.
  */
-export function useAuthChain(flow: AuthType) {
+export function useAuthChain(profileId: string, flow: AuthType) {
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
   const { signMessageAsync } = useSignMessage();
   const { setOpen } = useModal();
-  const config = useAuthStore((s) => s.flows[flow]);
+  const config = useAuthStore((s) => s.profiles[profileId].flows[flow]);
   const fingerprint = useAuthStore((s) => s.fingerprint);
   const setToken = useAuthStore((s) => s.setToken);
   const setStepResponse = useAuthStore((s) => s.setStepResponse);
@@ -66,8 +72,11 @@ export function useAuthChain(flow: AuthType) {
           body: buildRecord(step.body, ctx, false),
           headers: buildRecord(config.headers, ctx, true),
           auth: false,
+          profileId,
         });
         if ("error" in result || !result.ok) {
+          // Keep the failed response visible under the step for debugging.
+          if (!("error" in result)) setStepResponse(step.id, result.data);
           throw new Error(failureMessage(result, `${step.name} failed`));
         }
         ctx.stepResponses[i] = result.data;
@@ -95,7 +104,7 @@ export function useAuthChain(flow: AuthType) {
         );
       }
 
-      setToken(token);
+      setToken(profileId, token);
       logActivity({
         kind: "auth",
         label,

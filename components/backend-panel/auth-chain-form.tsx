@@ -1,5 +1,6 @@
 "use client";
 
+import { useAccount } from "wagmi";
 import {
   ArrowDown,
   ArrowUp,
@@ -39,12 +40,21 @@ import { useAuthChain } from "./hooks/use-auth-flow";
  * Editable auth chain (used for both wallet/SIWE and email-password flows):
  * ordered steps with placeholder-aware bodies, shared headers, token path.
  */
-export function AuthChainForm({ flow }: { flow: AuthType }) {
-  const config = useAuthStore((s) => s.flows[flow]);
+export function AuthChainForm({
+  profileId,
+  flow,
+}: {
+  profileId: string;
+  flow: AuthType;
+}) {
+  const config = useAuthStore((s) => s.profiles[profileId].flows[flow]);
   const setFlow = useAuthStore((s) => s.setFlow);
   const resetFlow = useAuthStore((s) => s.resetFlow);
   const addStep = useAuthStore((s) => s.addStep);
-  const { signIn, status, isConnected, needsWallet } = useAuthChain(flow);
+  const { signIn, status, isConnected, needsWallet } = useAuthChain(
+    profileId,
+    flow
+  );
   const busy = status !== null;
 
   return (
@@ -62,6 +72,7 @@ export function AuthChainForm({ flow }: { flow: AuthType }) {
         {config.steps.map((step, i) => (
           <StepEditor
             key={step.id}
+            profileId={profileId}
             flow={flow}
             step={step}
             index={i}
@@ -71,7 +82,7 @@ export function AuthChainForm({ flow }: { flow: AuthType }) {
       </div>
 
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="sm" onClick={() => addStep(flow)}>
+        <Button variant="outline" size="sm" onClick={() => addStep(profileId, flow)}>
           <Plus data-icon="inline-start" />
           Add step
         </Button>
@@ -79,7 +90,7 @@ export function AuthChainForm({ flow }: { flow: AuthType }) {
           variant="ghost"
           size="sm"
           className="text-muted-foreground"
-          onClick={() => resetFlow(flow)}
+          onClick={() => resetFlow(profileId, flow)}
         >
           <RotateCcw data-icon="inline-start" />
           Reset to defaults
@@ -89,7 +100,7 @@ export function AuthChainForm({ flow }: { flow: AuthType }) {
       <KeyValueEditor
         label="Headers (all steps)"
         entries={config.headers}
-        onChange={(headers) => setFlow(flow, { headers })}
+        onChange={(headers) => setFlow(profileId, flow, { headers })}
         addPlaceholder="x-header-name"
       />
 
@@ -101,7 +112,9 @@ export function AuthChainForm({ flow }: { flow: AuthType }) {
           id={`token-path-${flow}`}
           className="font-mono text-xs"
           value={config.tokenPath}
-          onChange={(e) => setFlow(flow, { tokenPath: e.target.value })}
+          onChange={(e) =>
+            setFlow(profileId, flow, { tokenPath: e.target.value })
+          }
         />
         <FieldDescription>
           Or click the token in the last step&apos;s response after signing
@@ -109,32 +122,50 @@ export function AuthChainForm({ flow }: { flow: AuthType }) {
         </FieldDescription>
       </Field>
 
-      <Button onClick={signIn} disabled={busy} className="self-start">
-        {busy ? (
-          <Spinner data-icon="inline-start" />
-        ) : flow === "siwe" ? (
-          <PenLine data-icon="inline-start" />
-        ) : (
-          <KeyRound data-icon="inline-start" />
-        )}
-        {busy
-          ? status
-          : needsWallet && !isConnected
-            ? "Connect wallet to sign in"
-            : flow === "siwe"
-              ? "Sign in with wallet"
-              : "Sign in"}
-      </Button>
+      <div className="flex flex-col gap-1.5">
+        <Button onClick={signIn} disabled={busy} className="self-start">
+          {busy ? (
+            <Spinner data-icon="inline-start" />
+          ) : flow === "siwe" ? (
+            <PenLine data-icon="inline-start" />
+          ) : (
+            <KeyRound data-icon="inline-start" />
+          )}
+          {busy
+            ? status
+            : needsWallet && !isConnected
+              ? "Connect wallet to sign in"
+              : flow === "siwe"
+                ? "Sign in with wallet"
+                : "Sign in"}
+        </Button>
+        {needsWallet && isConnected ? <SigningIdentity /> : null}
+      </div>
     </FieldGroup>
   );
 }
 
+/** Which wallet + chain the signature will come from — mismatches with the
+ *  backend's expected chain are the top cause of verify failures. */
+function SigningIdentity() {
+  const { address, chain } = useAccount();
+  if (!address) return null;
+  return (
+    <p className="font-mono text-[11px] text-muted-foreground">
+      signing as {address.slice(0, 6)}…{address.slice(-4)} on{" "}
+      {chain?.name ?? "unknown network"} ({chain?.id ?? "?"})
+    </p>
+  );
+}
+
 function StepEditor({
+  profileId,
   flow,
   step,
   index,
   total,
 }: {
+  profileId: string;
   flow: AuthType;
   step: AuthStep;
   index: number;
@@ -174,7 +205,7 @@ function StepEditor({
             aria-label="Move step up"
             className="text-muted-foreground"
             disabled={index === 0}
-            onClick={() => moveStep(flow, step.id, -1)}
+            onClick={() => moveStep(profileId, flow, step.id, -1)}
           >
             <ArrowUp />
           </Button>
@@ -184,7 +215,7 @@ function StepEditor({
             aria-label="Move step down"
             className="text-muted-foreground"
             disabled={isLast}
-            onClick={() => moveStep(flow, step.id, 1)}
+            onClick={() => moveStep(profileId, flow, step.id, 1)}
           >
             <ArrowDown />
           </Button>
@@ -193,7 +224,7 @@ function StepEditor({
             size="icon-xs"
             aria-label={`Remove step ${step.name}`}
             className="text-muted-foreground hover:text-destructive"
-            onClick={() => removeStep(flow, step.id)}
+            onClick={() => removeStep(profileId, flow, step.id)}
           >
             <Trash2 />
           </Button>
@@ -208,7 +239,7 @@ function StepEditor({
               id={`step-name-${step.id}`}
               value={step.name}
               onChange={(e) =>
-                updateStep(flow, step.id, { name: e.target.value })
+                updateStep(profileId, flow, step.id, { name: e.target.value })
               }
             />
           </Field>
@@ -219,7 +250,7 @@ function StepEditor({
               className="font-mono text-xs"
               value={step.path}
               onChange={(e) =>
-                updateStep(flow, step.id, { path: e.target.value })
+                updateStep(profileId, flow, step.id, { path: e.target.value })
               }
             />
           </Field>
@@ -228,7 +259,7 @@ function StepEditor({
         <KeyValueEditor
           label="Request body"
           entries={step.body}
-          onChange={(body) => updateStep(flow, step.id, { body })}
+          onChange={(body) => updateStep(profileId, flow, step.id, { body })}
           addPlaceholder="field name"
         />
 
@@ -242,7 +273,7 @@ function StepEditor({
           <Switch
             id={`step-sign-${step.id}`}
             checked={step.sign}
-            onCheckedChange={(sign) => updateStep(flow, step.id, { sign })}
+            onCheckedChange={(sign) => updateStep(profileId, flow, step.id, { sign })}
           />
         </div>
         {step.sign ? (
@@ -256,7 +287,7 @@ function StepEditor({
               placeholder="data.messageToSign"
               value={step.messagePath}
               onChange={(e) =>
-                updateStep(flow, step.id, { messagePath: e.target.value })
+                updateStep(profileId, flow, step.id, { messagePath: e.target.value })
               }
             />
           </Field>
@@ -277,7 +308,7 @@ function StepEditor({
                 isLast
                   ? (leaf) => {
                       if (typeof leaf.value === "string") {
-                        setFlow(flow, { tokenPath: leaf.path });
+                        setFlow(profileId, flow, { tokenPath: leaf.path });
                       }
                     }
                   : undefined

@@ -52,7 +52,8 @@ export const DOC_SECTIONS: DocSection[] = [
     id: "backend-auth",
     title: "Backend & authentication",
     paragraphs: [
-      "Set your backend Base URL once; endpoint paths resolve against it. All requests go through a local proxy route, so CORS never gets in the way and your bearer token is attached automatically after sign-in.",
+      "Backends are named profiles — a base URL, its auth flows, its token, and its endpoints. Each contract is assigned a profile: pick an existing one from the selector to reuse everything (including the session token), duplicate it as a starting point for a different backend, or create a fresh one. Editing a profile only affects the contracts assigned to it.",
+      "Endpoint paths resolve against the profile's base URL. All requests go through a local proxy route, so CORS never gets in the way and the profile's bearer token is attached automatically after sign-in.",
       "Wallet sign-in is a fully editable chain of steps. Each step has a path and a key/value request body; add as many steps as your backend needs, reorder them with the arrows (a step's saved response moves with it), and mark any step to request a wallet signature of a message from its response. The token is read from the last step's response at the configurable token path. Defaults match the qrrent backend's two-step flow.",
       "After a sign-in run, each step shows its last response inline — reference any field in a later step's body with an order-based placeholder.",
     ],

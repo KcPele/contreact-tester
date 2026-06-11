@@ -15,8 +15,9 @@ export function resolveUrl(url: string, baseUrl: string): string {
 }
 
 /**
- * Call a backend endpoint through /api/proxy (CORS-free). Attaches the
- * stored bearer token unless `auth: false`.
+ * Call a backend endpoint through /api/proxy (CORS-free). Resolves the base
+ * URL and bearer token from the given backend profile (default profile when
+ * omitted); attaches the token unless `auth: false`.
  */
 export async function proxyFetch({
   url,
@@ -24,6 +25,7 @@ export async function proxyFetch({
   body,
   auth = true,
   headers: extraHeaders,
+  profileId,
 }: {
   url: string;
   method?: HttpMethod;
@@ -31,8 +33,13 @@ export async function proxyFetch({
   auth?: boolean;
   /** Extra headers forwarded upstream (authorization, x-*, accept). */
   headers?: Record<string, string>;
+  /** Backend profile to resolve baseUrl/token from. */
+  profileId?: string;
 }): Promise<ProxyResult> {
-  const { baseUrl, token } = useAuthStore.getState();
+  const store = useAuthStore.getState();
+  const resolvedProfileId =
+    profileId && store.profiles[profileId] ? profileId : store.defaultProfileId;
+  const { baseUrl, token } = store.profiles[resolvedProfileId];
   const headers: Record<string, string> = { ...extraHeaders };
   if (auth && token) headers.authorization = `Bearer ${token}`;
 
@@ -67,7 +74,7 @@ export async function proxyFetch({
   }
 
   if (auth && token && envelope.status === 401) {
-    useAuthStore.getState().markExpired();
+    useAuthStore.getState().markExpired(resolvedProfileId);
     toast.error("Session expired — re-authenticate in the backend panel.", {
       id: "ct-token-expired",
     });
