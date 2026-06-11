@@ -1,13 +1,17 @@
 "use client";
 
-import { Plus, Radio } from "lucide-react";
+import { PictureInPicture2, Plus, Radio } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
+import { usePanelsStore } from "@/lib/stores/panels-store";
 import { EndpointCard } from "./endpoint-card";
 
 export function EndpointList() {
   const endpoints = useEndpointsStore((s) => s.endpoints);
   const openForm = useEndpointsStore((s) => s.openForm);
+  const panels = usePanelsStore((s) => s.panels);
+  const closePanel = usePanelsStore((s) => s.closePanel);
 
   return (
     <div className="flex flex-col gap-3">
@@ -28,9 +32,38 @@ export function EndpointList() {
           </p>
         </div>
       ) : (
-        endpoints.map((endpoint) => (
-          <EndpointCard key={endpoint.id} endpoint={endpoint} />
-        ))
+        endpoints.map((endpoint) => {
+          const floating = panels[`endpoint:${endpoint.id}`]?.open ?? false;
+          if (floating) {
+            return (
+              <div
+                key={endpoint.id}
+                className="flex items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-2"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <PictureInPicture2 className="size-3.5 shrink-0 text-muted-foreground" />
+                  <Badge
+                    variant="outline"
+                    className="shrink-0 font-mono text-[10px]"
+                  >
+                    {endpoint.method}
+                  </Badge>
+                  <span className="truncate text-sm text-muted-foreground">
+                    {endpoint.name} — floating
+                  </span>
+                </div>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  onClick={() => closePanel(`endpoint:${endpoint.id}`)}
+                >
+                  Dock back
+                </Button>
+              </div>
+            );
+          }
+          return <EndpointCard key={endpoint.id} endpoint={endpoint} />;
+        })
       )}
     </div>
   );

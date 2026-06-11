@@ -1,7 +1,6 @@
 "use client";
 
 import { Braces, Brackets, GripVertical } from "lucide-react";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import type { BindingSource } from "@/lib/stores/bindings-store";
 import { cn } from "@/lib/utils";
 import {
@@ -36,7 +35,7 @@ export function ValueTree({
   }
 
   return (
-    <ScrollArea className="max-h-72">
+    <div className="max-h-72 overflow-y-auto">
       <ul className="flex flex-col gap-1 pr-2">
         {leaves.map((leaf) => (
           <li key={leaf.path || "(root)"}>
@@ -71,7 +70,7 @@ export function ValueTree({
           </li>
         ))}
       </ul>
-    </ScrollArea>
+    </div>
   );
 }
 

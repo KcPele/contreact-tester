@@ -27,7 +27,9 @@ export function PanelTaskbar() {
             ? "Backend"
             : panel.kind === "endpoint-form"
               ? "Endpoint form"
-              : panel.kind === "state"
+              : panel.kind === "endpoint"
+                ? "Endpoint"
+                : panel.kind === "state"
               ? `${contractName} — State`
               : panel.kind === "read"
                 ? `${contractName} — Read`

@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, Pencil, Play, Trash2 } from "lucide-react";
+import {
+  ChevronDown,
+  Pencil,
+  PictureInPicture2,
+  Play,
+  Trash2,
+} from "lucide-react";
 import {
   Collapsible,
   CollapsibleContent,
@@ -14,15 +20,24 @@ import {
   useEndpointsStore,
   type EndpointConfig,
 } from "@/lib/stores/endpoints-store";
+import { usePanelsStore } from "@/lib/stores/panels-store";
 import { cn } from "@/lib/utils";
 import { useEndpointPlay } from "./hooks/use-endpoint-play";
 import { BodyTree } from "./body-tree";
 import { ValueTree } from "@/components/shared/value-tree";
 
-export function EndpointCard({ endpoint }: { endpoint: EndpointConfig }) {
+export function EndpointCard({
+  endpoint,
+  floating = false,
+}: {
+  endpoint: EndpointConfig;
+  /** True when rendered inside a floating panel — hides the pop-out button. */
+  floating?: boolean;
+}) {
   const response = useEndpointsStore((s) => s.responses[endpoint.id]);
   const removeEndpoint = useEndpointsStore((s) => s.removeEndpoint);
   const openForm = useEndpointsStore((s) => s.openForm);
+  const openPanel = usePanelsStore((s) => s.openPanel);
   const { play, isPlaying } = useEndpointPlay(endpoint);
   const [open, setOpen] = useState(true);
 
@@ -36,6 +51,24 @@ export function EndpointCard({ endpoint }: { endpoint: EndpointConfig }) {
           <span className="truncate text-sm font-medium">{endpoint.name}</span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {!floating ? (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Float ${endpoint.name}`}
+              className="text-muted-foreground"
+              onClick={() =>
+                openPanel(`endpoint:${endpoint.id}`, {
+                  kind: "endpoint",
+                  endpointId: endpoint.id,
+                  w: 460,
+                  h: 560,
+                })
+              }
+            >
+              <PictureInPicture2 />
+            </Button>
+          ) : null}
           <Button
             variant="ghost"
             size="icon-sm"

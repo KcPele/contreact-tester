@@ -21,8 +21,32 @@ export function formatResult(value: unknown): string {
 /** Extract a readable message from viem/wagmi errors. */
 export function formatCallError(error: unknown): string {
   if (error && typeof error === "object") {
-    const e = error as { shortMessage?: string; message?: string };
-    return e.shortMessage ?? e.message ?? "Call failed";
+    type ViemishError = {
+      shortMessage?: string;
+      message?: string;
+      metaMessages?: string[];
+      cause?: unknown;
+    };
+    const e = error as ViemishError;
+
+    // The deepest cause usually carries the most specific message
+    // (e.g. the revert reason or custom error signature).
+    let best = e.shortMessage ?? e.message ?? "Call failed";
+    let cursor: unknown = e;
+    for (let depth = 0; depth < 6 && cursor && typeof cursor === "object"; depth++) {
+      const c = cursor as ViemishError;
+      if (typeof c.shortMessage === "string") best = c.shortMessage;
+      cursor = c.cause;
+    }
+
+    // Surface a reason/error detail line from metaMessages when present.
+    const detail = (e.metaMessages ?? [])
+      .map((m) => m.trim())
+      .find((m) => /^(error|reason|custom error|0x)/i.test(m));
+    if (detail && !best.includes(detail)) {
+      return `${best} — ${detail}`;
+    }
+    return best;
   }
   return String(error);
 }

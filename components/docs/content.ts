@@ -89,6 +89,7 @@ export const DOC_SECTIONS: DocSection[] = [
     paragraphs: [
       "Add an endpoint with a method, URL or path, and a JSON body — the form opens as a floating panel you can move anywhere, and its Format button pretty-prints the body (it even fixes unquoted keys and trailing commas). The saved body renders on the card as editable fields — each one is also a drop target. Hitting Play refreshes every bound body field from its source, sends the request, and flattens the JSON response into a draggable field tree.",
       "Big numbers are safe end to end: responses are parsed losslessly, so a uint256 amount or deadline keeps every digit when you drag it.",
+      "Endpoint bodies understand the same placeholders as auth chains: {{wallet}}, {{chainId}}, {{fingerprint}}, {{token}}, and {{step2.data.nonce}} — any field from the signed-in auth flow's step responses. They're substituted at send time, so the saved body keeps the template and every Play resolves fresh values. Each endpoint card can also pop out into its own floating panel.",
     ],
   },
   {

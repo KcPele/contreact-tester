@@ -7,7 +7,7 @@ import { useModal } from "connectkit";
 import { proxyFetch, unwrap } from "@/lib/proxy-client";
 import { useAuthStore, type AuthType } from "@/lib/stores/auth-store";
 import { logActivity } from "@/lib/stores/activity-store";
-import { getPath } from "@/lib/utils";
+import { buildRecord, type PlaceholderContext } from "@/lib/placeholders";
 
 function failureMessage(
   result:
@@ -18,64 +18,6 @@ function failureMessage(
   if ("error" in result) return result.error;
   const message = unwrap(result.data, "message");
   return typeof message === "string" ? message : `${fallback} (${result.status})`;
-}
-
-type PlaceholderContext = {
-  scalars: Record<string, string | number>;
-  /** Responses of already-executed steps, in current order (1-based). */
-  stepResponses: unknown[];
-};
-
-function resolvePlaceholder(
-  key: string,
-  ctx: PlaceholderContext
-): string | number | undefined {
-  const stepRef = key.match(/^step(\d+)\.(.+)$/);
-  if (stepRef) {
-    const value = getPath(
-      ctx.stepResponses[Number(stepRef[1]) - 1],
-      stepRef[2]
-    );
-    if (value === undefined || value === null) return undefined;
-    return typeof value === "number" ? value : String(value);
-  }
-  return ctx.scalars[key];
-}
-
-/** Replace {{placeholders}}; a value that IS one placeholder keeps its type. */
-function substitute(value: string, ctx: PlaceholderContext): string | number {
-  const exact = value.match(/^\{\{([\w.]+)\}\}$/);
-  if (exact) {
-    const resolved = resolvePlaceholder(exact[1], ctx);
-    if (resolved !== undefined) return resolved;
-  }
-  return value.replace(/\{\{([\w.]+)\}\}/g, (m, key: string) => {
-    const resolved = resolvePlaceholder(key, ctx);
-    return resolved === undefined ? m : String(resolved);
-  });
-}
-
-function buildRecord(
-  template: Record<string, string>,
-  ctx: PlaceholderContext,
-  stringly: false
-): Record<string, unknown>;
-function buildRecord(
-  template: Record<string, string>,
-  ctx: PlaceholderContext,
-  stringly: true
-): Record<string, string>;
-function buildRecord(
-  template: Record<string, string>,
-  ctx: PlaceholderContext,
-  stringly: boolean
-) {
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(template)) {
-    const substituted = substitute(value, ctx);
-    out[key] = stringly ? String(substituted) : substituted;
-  }
-  return out;
 }
 
 /**

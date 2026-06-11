@@ -4,12 +4,20 @@ import { safeJSONStorage } from "./safe-storage";
 
 export type PanelId = string;
 // `contract:${id}` | `state:${id}` | `read:${id}` | `write:${id}`
-// | "backend" | "endpoint-form"
+// | `endpoint:${id}` | "backend" | "endpoint-form"
 
 export type PanelState = {
   id: PanelId;
-  kind: "contract" | "backend" | "state" | "read" | "write" | "endpoint-form";
+  kind:
+    | "contract"
+    | "backend"
+    | "state"
+    | "read"
+    | "write"
+    | "endpoint"
+    | "endpoint-form";
   contractId?: string;
+  endpointId?: string;
   x: number;
   y: number;
   w: number;

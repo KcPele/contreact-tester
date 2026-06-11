@@ -2,7 +2,9 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useAccount, useChainId } from "wagmi";
 import { proxyFetch } from "@/lib/proxy-client";
+import { useAuthStore } from "@/lib/stores/auth-store";
 import { useBindingsStore } from "@/lib/stores/bindings-store";
 import {
   useEndpointsStore,
@@ -15,12 +17,44 @@ import {
 } from "@/lib/bindings/sources";
 import { logActivity } from "@/lib/stores/activity-store";
 import { setBodyPath } from "@/lib/json-tree";
+import { parseJsonLossless, stringifyJsonLossless } from "@/lib/json";
+import {
+  substituteJsonValues,
+  type PlaceholderContext,
+} from "@/lib/placeholders";
 
 const BODY_PREFIX = (id: string) => `body:${id}:`;
+
+/**
+ * Placeholders usable in endpoint bodies: {{wallet}} {{chainId}}
+ * {{fingerprint}} {{token}} and {{stepN.<path>}} — the active auth flow's
+ * step N response. Substituted at send time; the saved body keeps the
+ * template so every Play re-resolves.
+ */
+function buildEndpointContext(
+  wallet: string | undefined,
+  chainId: number
+): PlaceholderContext {
+  const auth = useAuthStore.getState();
+  const scalars: Record<string, string | number> = {
+    chainId,
+    fingerprint: auth.fingerprint,
+  };
+  if (wallet) scalars.wallet = wallet;
+  if (auth.token) scalars.token = auth.token;
+  return {
+    scalars,
+    stepResponses: auth.flows[auth.authType].steps.map(
+      (step) => auth.stepResponses[step.id]
+    ),
+  };
+}
 
 export function useEndpointPlay(endpoint: EndpointConfig) {
   const setResponse = useEndpointsStore((s) => s.setResponse);
   const updateEndpoint = useEndpointsStore((s) => s.updateEndpoint);
+  const { address } = useAccount();
+  const chainId = useChainId();
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -44,8 +78,13 @@ export function useEndpointPlay(endpoint: EndpointConfig) {
         if (body !== endpoint.body) {
           updateEndpoint(endpoint.id, { ...endpoint, body });
         }
+        // Substitute {{placeholders}} at send time only — the saved body
+        // keeps the template so the next Play re-resolves fresh values.
         try {
-          JSON.parse(body);
+          const ctx = buildEndpointContext(address, chainId);
+          body = stringifyJsonLossless(
+            substituteJsonValues(parseJsonLossless(body), ctx)
+          );
         } catch {
           throw new Error("Request body is not valid JSON.");
         }

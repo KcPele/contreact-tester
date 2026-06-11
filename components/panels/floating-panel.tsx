@@ -34,22 +34,30 @@ export function FloatingPanel({
 
   if (!panel.open || panel.minimized) return null;
 
+  // Panels are position:fixed (viewport-anchored). react-rnd's
+  // bounds="window" miscalculates once the page scrolls, capping upward
+  // drags — so no bounds while dragging, clamp back into view on release.
+  const clamp = (x: number, y: number, w: number) => ({
+    x: Math.min(Math.max(x, 80 - w), window.innerWidth - 80),
+    y: Math.min(Math.max(y, 0), window.innerHeight - 48),
+  });
+
   return (
     <Rnd
       position={{ x: panel.x, y: panel.y }}
       size={{ width: panel.w, height: panel.h }}
-      onDragStop={(_e, d) => setRect(panel.id, { x: d.x, y: d.y })}
+      onDragStop={(_e, d) =>
+        setRect(panel.id, clamp(d.x, d.y, panel.w))
+      }
       onResizeStop={(_e, _dir, ref, _delta, position) =>
         setRect(panel.id, {
           w: ref.offsetWidth,
           h: ref.offsetHeight,
-          x: position.x,
-          y: position.y,
+          ...clamp(position.x, position.y, ref.offsetWidth),
         })
       }
       minWidth={380}
       minHeight={240}
-      bounds="window"
       dragHandleClassName="ct-panel-handle"
       cancel="button, input, textarea, select, [data-no-drag]"
       style={{ position: "fixed", zIndex: 100 + panel.z }}

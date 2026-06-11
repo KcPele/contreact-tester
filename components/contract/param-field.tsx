@@ -1,8 +1,15 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Field,
   FieldDescription,
@@ -122,20 +129,25 @@ function ArrayField({ descriptor, state }: ParamFieldProps) {
 function LeafField({ descriptor, state }: ParamFieldProps) {
   const key = state.keyFor(descriptor.path);
   const value = state.getValue(descriptor.path);
-  const error = state.touched[descriptor.path]
-    ? state.errorFor(descriptor)
-    : null;
+  // Show the error once the field has been touched OR holds a value — so
+  // invalid drag-dropped values explain themselves immediately.
+  const error =
+    state.touched[descriptor.path] || value !== ""
+      ? state.errorFor(descriptor)
+      : null;
 
   return (
     <Field data-invalid={error ? true : undefined}>
       <div className="flex items-center justify-between gap-2">
-        <FieldLabel htmlFor={key}>
+        <FieldLabel htmlFor={key} className="shrink-0">
           {descriptor.label}{" "}
           <Badge variant="outline" className="font-mono text-[10px]">
             {descriptor.abiType}
           </Badge>
         </FieldLabel>
-        <BindingChip targetKey={key} />
+        <div className="flex min-w-0 justify-end">
+          <BindingChip targetKey={key} />
+        </div>
       </div>
       <DropTarget targetKey={key} abiType={descriptor.abiType}>
         {descriptor.base === "bool" ? (
@@ -157,15 +169,57 @@ function LeafField({ descriptor, state }: ParamFieldProps) {
             </SelectContent>
           </Select>
         ) : (
-          <Input
-            id={key}
-            value={value}
-            placeholder={placeholderFor(descriptor)}
-            className={cn(descriptor.base !== "string" && "font-mono text-xs")}
-            onChange={(e) => state.setValue(descriptor.path, e.target.value)}
-            onBlur={() => state.markTouched(descriptor.path)}
-            aria-invalid={error ? true : undefined}
-          />
+          <div className="flex items-center gap-1.5">
+            <Input
+              id={key}
+              value={value}
+              placeholder={placeholderFor(descriptor)}
+              className={cn(
+                "flex-1",
+                descriptor.base !== "string" && "font-mono text-xs"
+              )}
+              onChange={(e) => state.setValue(descriptor.path, e.target.value)}
+              onBlur={() => state.markTouched(descriptor.path)}
+              aria-invalid={error ? true : undefined}
+            />
+            {descriptor.base === "uint" || descriptor.base === "int" ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label={`Scale ${descriptor.label}`}
+                    className="shrink-0 text-muted-foreground"
+                  >
+                    Scale
+                    <ChevronDown data-icon="inline-end" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuGroup>
+                    {SCALE_OPTIONS.map((n) => (
+                      <DropdownMenuItem
+                        key={n}
+                        className="font-mono text-xs"
+                        disabled={!value.trim()}
+                        onClick={() => {
+                          state.setValue(
+                            descriptor.path,
+                            scaleByPow10(value, n)
+                          );
+                          state.markTouched(descriptor.path);
+                        }}
+                      >
+                        ×10
+                        <sup>{n}</sup>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+          </div>
         )}
       </DropTarget>
       {error ? (
@@ -177,6 +231,22 @@ function LeafField({ descriptor, state }: ParamFieldProps) {
       ) : null}
     </Field>
   );
+}
+
+const SCALE_OPTIONS = [6, 8, 9, 12, 15, 18];
+
+/**
+ * Multiply a decimal string by 10^n with string math — token amounts exceed
+ * Number precision, so no float pass. "1.5" ×10^6 → "1500000".
+ */
+function scaleByPow10(value: string, n: number): string {
+  const match = value.trim().match(/^(-?)(\d+)(?:\.(\d+))?$/);
+  if (!match) return value;
+  const [, sign, whole, frac = ""] = match;
+  const digits = whole + frac.padEnd(n, "0").slice(0, n);
+  const rest = frac.slice(n);
+  const shifted = digits.replace(/^0+(?=\d)/, "") + (rest ? `.${rest}` : "");
+  return sign + shifted;
 }
 
 function placeholderFor(descriptor: FieldDescriptor): string {

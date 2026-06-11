@@ -14,10 +14,12 @@ export function BindingChip({ targetKey }: { targetKey: string }) {
     <Badge
       variant="secondary"
       className={cn(
-        "max-w-56 gap-1 border-brass/40 text-brass",
+        // Flexible width: use whatever space the row offers, truncate only
+        // when squeezed.
+        "min-w-0 max-w-full gap-1 border-brass/40 text-brass",
         isStale && "border-dashed text-muted-foreground"
       )}
-      title={isStale ? "Run the source again to refresh this value" : undefined}
+      title={isStale ? "Run the source again to refresh this value" : label}
     >
       <span className="truncate">
         {label}

@@ -3,6 +3,7 @@
 import { Anchor } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BackendPanel } from "@/components/backend-panel/backend-panel";
+import { EndpointCard } from "@/components/backend-panel/endpoint-card";
 import { EndpointFormFields } from "@/components/backend-panel/endpoint-form";
 import { useContractsStore } from "@/lib/stores/contracts-store";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
@@ -23,12 +24,27 @@ export function PanelHost() {
   const formOpen = useEndpointsStore((s) => s.formOpen);
   const editingId = useEndpointsStore((s) => s.editingId);
   const closeForm = useEndpointsStore((s) => s.closeForm);
+  const endpoints = useEndpointsStore((s) => s.endpoints);
 
   return (
     <>
       {Object.values(panels)
         .filter((p) => p.open && !p.minimized)
         .map((panel) => {
+          if (panel.kind === "endpoint") {
+            const endpoint = endpoints.find((e) => e.id === panel.endpointId);
+            if (!endpoint) return null;
+            return (
+              <FloatingPanel
+                key={panel.id}
+                panel={panel}
+                title={endpoint.name}
+              >
+                <EndpointCard endpoint={endpoint} floating />
+              </FloatingPanel>
+            );
+          }
+
           if (panel.kind === "endpoint-form") {
             if (!formOpen) return null;
             return (
