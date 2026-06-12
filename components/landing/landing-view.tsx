@@ -94,9 +94,14 @@ export function LandingView() {
         <span>Contract Tester — internal signature workbench</span>
         <span className="flex items-center gap-1.5">
           To support the project, donate to{" "}
-          <span className="font-medium text-foreground">kcpele.eth</span>
-          <span className="text-muted-foreground">/</span>
-          <span className="font-medium text-foreground">kcpele.base.eth</span>
+          <button
+            type="button"
+            onClick={() => navigator.clipboard.writeText("0xE56D10CCC8671dC2E2De8e84e6D2b1f5Bdd803d0")}
+            className="font-medium text-foreground hover:underline underline-offset-2 cursor-pointer"
+            title="Click to copy address"
+          >
+            kcpele.eth
+          </button>
           <span className="text-muted-foreground">or</span>
           <code className="font-mono text-[11px]">0xE56D…03d0</code>
           <CopyButton value="0xE56D10CCC8671dC2E2De8e84e6D2b1f5Bdd803d0" />
