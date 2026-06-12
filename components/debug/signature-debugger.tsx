@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   isAddress,
   isAddressEqual,
@@ -14,13 +14,6 @@ import { ShieldCheck, ShieldX, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   Field,
   FieldDescription,
   FieldGroup,
@@ -31,18 +24,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Spinner } from "@/components/ui/spinner";
 import { CopyButton } from "@/components/shared/copy-button";
+import { DropTarget } from "@/components/shared/dnd-wrappers";
+import { registerDebugDropHandler } from "@/lib/debug/drop-registry";
+import { stringifyBoundValue } from "@/lib/bindings/sources";
 
-/**
- * Recover the signer from a signature and compare against the expected
- * backend signer — the fastest way to explain "invalid signature" reverts.
- */
-export function SignatureDebugger({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+const PANEL_KIND = "signature-debugger";
+
+/** Panel content: recover signer from a signature and compare. */
+export function SignatureDebuggerContent() {
   const [mode, setMode] = useState<"message" | "digest">("message");
   const [message, setMessage] = useState("");
   const [digest, setDigest] = useState("");
@@ -54,6 +43,35 @@ export function SignatureDebugger({
   const [recovered, setRecovered] = useState<Address | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    return registerDebugDropHandler(PANEL_KIND, (field, value) => {
+      const str = stringifyBoundValue(value);
+      switch (field) {
+        case "message":
+          setMessage(str);
+          break;
+        case "digest":
+          setDigest(str);
+          break;
+        case "signature":
+          setSignature(str);
+          break;
+        case "v":
+          setV(str);
+          break;
+        case "r":
+          setR(str);
+          break;
+        case "s":
+          setS(str);
+          break;
+        case "expected":
+          setExpected(str);
+          break;
+      }
+    });
+  }, []);
 
   function composeSignature(): Hex {
     const sig = signature.trim();
@@ -97,30 +115,25 @@ export function SignatureDebugger({
       : null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle className="font-heading text-xl">
-            Signature debugger
-          </DialogTitle>
-          <DialogDescription>
-            Recover the signer and compare it with the address your contract
-            expects.
-          </DialogDescription>
-        </DialogHeader>
+    <div className="flex flex-col gap-4">
+      <p className="text-xs text-muted-foreground">
+        Recover the signer and compare it with the address your contract expects.
+        Drag values from responses into the fields below.
+      </p>
 
-        <Tabs value={mode} onValueChange={(value) => setMode(value as typeof mode)}>
-          <TabsList className="w-full">
-            <TabsTrigger value="message" className="flex-1">
-              Signed message
-            </TabsTrigger>
-            <TabsTrigger value="digest" className="flex-1">
-              Raw digest
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="message" className="pt-3">
-            <Field>
-              <FieldLabel htmlFor="sig-message">Original message</FieldLabel>
+      <Tabs value={mode} onValueChange={(value) => setMode(value as typeof mode)}>
+        <TabsList className="w-full">
+          <TabsTrigger value="message" className="flex-1">
+            Signed message
+          </TabsTrigger>
+          <TabsTrigger value="digest" className="flex-1">
+            Raw digest
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="message" className="pt-3">
+          <Field>
+            <FieldLabel htmlFor="sig-message">Original message</FieldLabel>
+            <DropTarget targetKey={`debug:${PANEL_KIND}:message`}>
               <Textarea
                 id="sig-message"
                 placeholder="The exact string that was signed (personal_sign)"
@@ -128,11 +141,13 @@ export function SignatureDebugger({
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
               />
-            </Field>
-          </TabsContent>
-          <TabsContent value="digest" className="pt-3">
-            <Field>
-              <FieldLabel htmlFor="sig-digest">32-byte digest</FieldLabel>
+            </DropTarget>
+          </Field>
+        </TabsContent>
+        <TabsContent value="digest" className="pt-3">
+          <Field>
+            <FieldLabel htmlFor="sig-digest">32-byte digest</FieldLabel>
+            <DropTarget targetKey={`debug:${PANEL_KIND}:digest`}>
               <Input
                 id="sig-digest"
                 placeholder="0x… (e.g. an EIP-712 hash)"
@@ -140,17 +155,18 @@ export function SignatureDebugger({
                 value={digest}
                 onChange={(e) => setDigest(e.target.value)}
               />
-              <FieldDescription>
-                For EIP-712 flows, paste the typed-data hash the backend
-                signed.
-              </FieldDescription>
-            </Field>
-          </TabsContent>
-        </Tabs>
+            </DropTarget>
+            <FieldDescription>
+              For EIP-712 flows, paste the typed-data hash the backend signed.
+            </FieldDescription>
+          </Field>
+        </TabsContent>
+      </Tabs>
 
-        <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor="sig-full">Signature (65-byte hex)</FieldLabel>
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="sig-full">Signature (65-byte hex)</FieldLabel>
+          <DropTarget targetKey={`debug:${PANEL_KIND}:signature`}>
             <Input
               id="sig-full"
               placeholder="0x… — or fill v / r / s below"
@@ -158,10 +174,12 @@ export function SignatureDebugger({
               value={signature}
               onChange={(e) => setSignature(e.target.value)}
             />
-          </Field>
-          <div className="grid grid-cols-[5rem_1fr_1fr] gap-2">
-            <Field>
-              <FieldLabel htmlFor="sig-v">v</FieldLabel>
+          </DropTarget>
+        </Field>
+        <div className="grid grid-cols-[5rem_1fr_1fr] gap-2">
+          <Field>
+            <FieldLabel htmlFor="sig-v">v</FieldLabel>
+            <DropTarget targetKey={`debug:${PANEL_KIND}:v`}>
               <Input
                 id="sig-v"
                 placeholder="27"
@@ -169,9 +187,11 @@ export function SignatureDebugger({
                 value={v}
                 onChange={(e) => setV(e.target.value)}
               />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="sig-r">r</FieldLabel>
+            </DropTarget>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="sig-r">r</FieldLabel>
+            <DropTarget targetKey={`debug:${PANEL_KIND}:r`}>
               <Input
                 id="sig-r"
                 placeholder="0x…"
@@ -179,9 +199,11 @@ export function SignatureDebugger({
                 value={r}
                 onChange={(e) => setR(e.target.value)}
               />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="sig-s">s</FieldLabel>
+            </DropTarget>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="sig-s">s</FieldLabel>
+            <DropTarget targetKey={`debug:${PANEL_KIND}:s`}>
               <Input
                 id="sig-s"
                 placeholder="0x…"
@@ -189,12 +211,14 @@ export function SignatureDebugger({
                 value={s}
                 onChange={(e) => setS(e.target.value)}
               />
-            </Field>
-          </div>
-          <Field>
-            <FieldLabel htmlFor="sig-expected">
-              Expected signer (optional)
-            </FieldLabel>
+            </DropTarget>
+          </Field>
+        </div>
+        <Field>
+          <FieldLabel htmlFor="sig-expected">
+            Expected signer (optional)
+          </FieldLabel>
+          <DropTarget targetKey={`debug:${PANEL_KIND}:expected`}>
             <Input
               id="sig-expected"
               placeholder="0x… backend signer address"
@@ -202,41 +226,41 @@ export function SignatureDebugger({
               value={expected}
               onChange={(e) => setExpected(e.target.value)}
             />
-          </Field>
+          </DropTarget>
+        </Field>
 
-          <Button onClick={recover} disabled={busy} className="self-start">
-            {busy ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <Search data-icon="inline-start" />
-            )}
-            Recover signer
-          </Button>
+        <Button onClick={recover} disabled={busy} className="self-start">
+          {busy ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <Search data-icon="inline-start" />
+          )}
+          Recover signer
+        </Button>
 
-          {recovered ? (
-            <div className="flex items-center gap-2 rounded-md border bg-muted px-3 py-2">
-              <span className="flex-1 truncate font-mono text-xs">
-                {recovered}
-              </span>
-              <CopyButton value={recovered} />
-              {matches === true ? (
-                <Badge className="border-success/40 bg-success/10 text-success">
-                  <ShieldCheck className="size-3" /> match
-                </Badge>
-              ) : matches === false ? (
-                <Badge variant="destructive">
-                  <ShieldX className="size-3" /> mismatch
-                </Badge>
-              ) : null}
-            </div>
-          ) : null}
-          {error ? (
-            <p className="font-mono text-xs break-all text-destructive">
-              {error}
-            </p>
-          ) : null}
-        </FieldGroup>
-      </DialogContent>
-    </Dialog>
+        {recovered ? (
+          <div className="flex items-center gap-2 rounded-md border bg-muted px-3 py-2">
+            <span className="flex-1 truncate font-mono text-xs">
+              {recovered}
+            </span>
+            <CopyButton value={recovered} />
+            {matches === true ? (
+              <Badge className="border-success/40 bg-success/10 text-success">
+                <ShieldCheck className="size-3" /> match
+              </Badge>
+            ) : matches === false ? (
+              <Badge variant="destructive">
+                <ShieldX className="size-3" /> mismatch
+              </Badge>
+            ) : null}
+          </div>
+        ) : null}
+        {error ? (
+          <p className="font-mono text-xs break-all text-destructive">
+            {error}
+          </p>
+        ) : null}
+      </FieldGroup>
+    </div>
   );
 }

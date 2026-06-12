@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   Activity,
   FileSearch,
@@ -16,20 +15,29 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SignatureDebugger } from "@/components/debug/signature-debugger";
-import { CalldataDecoder } from "@/components/debug/calldata-decoder";
 import { WorkspaceDialog } from "@/components/debug/workspace-dialog";
 import { ActivityDrawer } from "@/components/debug/activity-drawer";
 import { usePanelsStore } from "@/lib/stores/panels-store";
+import { useState } from "react";
 
 /** Header wrench menu: signature debugger, calldata decoder, workspace, log. */
 export function ToolsMenu() {
-  const [signatureOpen, setSignatureOpen] = useState(false);
-  const [calldataOpen, setCalldataOpen] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
+
   const activityOpen = usePanelsStore(
     (s) => (s.panels.activity?.open ?? false) && !s.panels.activity?.minimized
   );
+  const calldataOpen = usePanelsStore(
+    (s) =>
+      (s.panels["calldata-decoder"]?.open ?? false) &&
+      !s.panels["calldata-decoder"]?.minimized
+  );
+  const signatureOpen = usePanelsStore(
+    (s) =>
+      (s.panels["signature-debugger"]?.open ?? false) &&
+      !s.panels["signature-debugger"]?.minimized
+  );
+
   const openPanel = usePanelsStore((s) => s.openPanel);
   const closePanel = usePanelsStore((s) => s.closePanel);
 
@@ -47,6 +55,34 @@ export function ToolsMenu() {
     }
   }
 
+  function toggleCalldataDecoder() {
+    if (calldataOpen) {
+      closePanel("calldata-decoder");
+    } else {
+      openPanel("calldata-decoder", {
+        kind: "calldata-decoder",
+        w: 480,
+        h: 560,
+        x: Math.max(24, window.innerWidth - 520),
+        y: 110,
+      });
+    }
+  }
+
+  function toggleSignatureDebugger() {
+    if (signatureOpen) {
+      closePanel("signature-debugger");
+    } else {
+      openPanel("signature-debugger", {
+        kind: "signature-debugger",
+        w: 460,
+        h: 600,
+        x: 160,
+        y: 110,
+      });
+    }
+  }
+
   return (
     <>
       <DropdownMenu>
@@ -57,10 +93,10 @@ export function ToolsMenu() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuGroup>
-            <DropdownMenuItem onSelect={() => setSignatureOpen(true)}>
+            <DropdownMenuItem onSelect={toggleSignatureDebugger}>
               <PenTool /> Signature debugger
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setCalldataOpen(true)}>
+            <DropdownMenuItem onSelect={toggleCalldataDecoder}>
               <FileSearch /> Calldata decoder
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={toggleActivity}>
@@ -73,8 +109,6 @@ export function ToolsMenu() {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <SignatureDebugger open={signatureOpen} onOpenChange={setSignatureOpen} />
-      <CalldataDecoder open={calldataOpen} onOpenChange={setCalldataOpen} />
       <WorkspaceDialog open={workspaceOpen} onOpenChange={setWorkspaceOpen} />
       <ActivityDrawer />
     </>

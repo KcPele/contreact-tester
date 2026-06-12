@@ -1,10 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
 import { Anchor } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BackendPanel } from "@/components/backend-panel/backend-panel";
 import { EndpointCard } from "@/components/backend-panel/endpoint-card";
 import { EndpointFormFields } from "@/components/backend-panel/endpoint-form";
+import { CalldataDecoderContent } from "@/components/debug/calldata-decoder";
+import { SignatureDebuggerContent } from "@/components/debug/signature-debugger";
 import { useContractsStore } from "@/lib/stores/contracts-store";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
 import { usePanelsStore } from "@/lib/stores/panels-store";
@@ -20,11 +23,31 @@ import { SectionPanel } from "./section-panel";
 export function PanelHost({ contractId }: { contractId?: string }) {
   const panels = usePanelsStore((s) => s.panels);
   const setBackendDocked = usePanelsStore((s) => s.setBackendDocked);
+  const closeTopPanel = usePanelsStore((s) => s.closeTopPanel);
   const contracts = useContractsStore((s) => s.contracts);
   const formOpen = useEndpointsStore((s) => s.formOpen);
   const editingId = useEndpointsStore((s) => s.editingId);
   const closeForm = useEndpointsStore((s) => s.closeForm);
   const endpoints = useEndpointsStore((s) => s.endpoints);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      const el = e.target as HTMLElement;
+      const tag = el?.tagName;
+      // Don't steal ESC from inputs, textareas, selects, or content-editables.
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        el?.isContentEditable
+      )
+        return;
+      closeTopPanel();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [closeTopPanel]);
 
   return (
     <>
@@ -41,6 +64,30 @@ export function PanelHost({ contractId }: { contractId?: string }) {
                 title={endpoint.name}
               >
                 <EndpointCard endpoint={endpoint} floating />
+              </FloatingPanel>
+            );
+          }
+
+          if (panel.kind === "calldata-decoder") {
+            return (
+              <FloatingPanel
+                key={panel.id}
+                panel={panel}
+                title="Calldata decoder"
+              >
+                <CalldataDecoderContent />
+              </FloatingPanel>
+            );
+          }
+
+          if (panel.kind === "signature-debugger") {
+            return (
+              <FloatingPanel
+                key={panel.id}
+                panel={panel}
+                title="Signature debugger"
+              >
+                <SignatureDebuggerContent />
               </FloatingPanel>
             );
           }

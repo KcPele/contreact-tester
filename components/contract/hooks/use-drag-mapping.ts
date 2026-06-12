@@ -10,6 +10,7 @@ import {
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
 import { stringifyBoundValue } from "@/lib/bindings/sources";
 import { fillSubtree } from "@/lib/bindings/fill-subtree";
+import { handleDebugDrop } from "@/lib/debug/drop-registry";
 import type { DragPayload, DropData } from "@/components/shared/dnd-wrappers";
 
 /**
@@ -33,6 +34,9 @@ export function useDragMapping() {
       const target = event.over?.data.current as DropData | undefined;
       if (!payload || !target) return;
       const { source, value } = payload;
+
+      // Debug panel field (calldata decoder, signature debugger).
+      if (handleDebugDrop(target.targetKey, value)) return;
 
       // Whole-array drop onto an array fieldset.
       if (target.arrayTarget) {

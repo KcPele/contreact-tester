@@ -16,7 +16,9 @@ export type PanelState = {
     | "write"
     | "endpoint"
     | "endpoint-form"
-    | "activity";
+    | "activity"
+    | "calldata-decoder"
+    | "signature-debugger";
   contractId?: string;
   endpointId?: string;
   x: number;
@@ -42,6 +44,8 @@ type PanelsStore = {
     rect: Partial<Pick<PanelState, "x" | "y" | "w" | "h">>
   ) => void;
   setBackendDocked: (docked: boolean) => void;
+  /** Close the topmost (highest-z) open, non-minimized panel. */
+  closeTopPanel: () => void;
 };
 
 const CASCADE_STEP = 36;
@@ -139,6 +143,17 @@ export const usePanelsStore = create<PanelsStore>()(
                 },
           },
         });
+      },
+      closeTopPanel: () => {
+        const { panels } = get();
+        const top = Object.values(panels)
+          .filter((p) => p.open && !p.minimized)
+          .sort((a, b) => b.z - a.z)[0];
+        if (top) {
+          set((s) => ({
+            panels: { ...s.panels, [top.id]: { ...s.panels[top.id], open: false } },
+          }));
+        }
       },
     }),
     { name: "ct-panels", storage: safeJSONStorage() }
