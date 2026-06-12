@@ -69,6 +69,7 @@ export const activityLog = pgTable("activity_log", {
     .references(() => teams.id, { onDelete: "cascade" }),
   userId: uuid("user_id")
     .references(() => users.id, { onDelete: "set null" }),
+  actorName: text("actor_name").notNull().default(""),
   actorEmail: text("actor_email").notNull(),
   kind: text("kind").notNull(),
   label: text("label").notNull(),

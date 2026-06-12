@@ -33,6 +33,7 @@ export async function GET() {
       detail: r.detail,
       ok: r.ok ?? true,
       durationMs: r.durationMs ?? undefined,
+      actorName: r.actorName,
       actorEmail: r.actorEmail,
     }))
   );
@@ -50,6 +51,7 @@ export async function POST(request: Request) {
     .values({
       ...body.data,
       teamId: session.teamId,
+      actorName: session.name,
       actorEmail: session.email,
     })
     .returning();
@@ -65,6 +67,7 @@ export async function POST(request: Request) {
       detail: row.detail,
       ok: row.ok ?? true,
       durationMs: row.durationMs ?? undefined,
+      actorName: row.actorName,
       actorEmail: row.actorEmail,
     },
     originFrom(request)

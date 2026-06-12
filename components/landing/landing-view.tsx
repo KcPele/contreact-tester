@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/shared/copy-button";
 import { FEATURES, STEPS } from "./content";
 
 export function LandingView() {
@@ -91,6 +92,11 @@ export function LandingView() {
 
       <footer className="flex items-center justify-between border-t py-8 text-xs text-muted-foreground">
         <span>Contract Tester — internal signature workbench</span>
+        <span className="flex items-center gap-1.5">
+          Support this project:{" "}
+          <code className="font-mono text-[11px]">0xE56D10CCC8671dC2E2De8e84e6D2b1f5Bdd803d0</code>
+          <CopyButton value="0xE56D10CCC8671dC2E2De8e84e6D2b1f5Bdd803d0" />
+        </span>
         <span>BNB Smart Chain · Base Sepolia</span>
       </footer>
     </div>

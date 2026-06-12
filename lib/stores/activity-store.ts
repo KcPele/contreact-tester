@@ -10,6 +10,7 @@ export type ActivityEntry = {
   detail: unknown;
   ok: boolean;
   durationMs?: number;
+  actorName?: string;
   actorEmail?: string;
 };
 

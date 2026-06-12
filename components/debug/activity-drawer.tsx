@@ -110,9 +110,9 @@ function ActivityRow({ entry }: { entry: ActivityEntry }) {
         <Badge className={cn("shrink-0 text-[10px]", KIND_STYLE[entry.kind])}>
           {entry.kind}
         </Badge>
-        {entry.actorEmail ? (
+        {entry.actorName || entry.actorEmail ? (
           <span className="shrink-0 text-[10px] text-muted-foreground">
-            {entry.actorEmail}
+            {entry.actorName || entry.actorEmail}
           </span>
         ) : null}
         <span
