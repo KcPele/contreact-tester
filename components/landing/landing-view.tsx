@@ -93,8 +93,12 @@ export function LandingView() {
       <footer className="flex items-center justify-between border-t py-8 text-xs text-muted-foreground">
         <span>Contract Tester — internal signature workbench</span>
         <span className="flex items-center gap-1.5">
-          Support this project:{" "}
-          <code className="font-mono text-[11px]">0xE56D10CCC8671dC2E2De8e84e6D2b1f5Bdd803d0</code>
+          To support the project, donate to{" "}
+          <span className="font-medium text-foreground">kcpele.eth</span>
+          <span className="text-muted-foreground">/</span>
+          <span className="font-medium text-foreground">kcpele.base.eth</span>
+          <span className="text-muted-foreground">or</span>
+          <code className="font-mono text-[11px]">0xE56D…03d0</code>
           <CopyButton value="0xE56D10CCC8671dC2E2De8e84e6D2b1f5Bdd803d0" />
         </span>
         <span>BNB Smart Chain · Base Sepolia</span>
