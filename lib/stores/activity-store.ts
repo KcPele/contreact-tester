@@ -10,6 +10,7 @@ export type ActivityEntry = {
   detail: unknown;
   ok: boolean;
   durationMs?: number;
+  actorEmail?: string;
 };
 
 const MAX_ENTRIES = 300;

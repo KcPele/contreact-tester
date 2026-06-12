@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FlaskConical } from "lucide-react";
 import { ToolsMenu } from "./tools-menu";
 import { WalletManager } from "./wallet-manager";
+import { UserMenu } from "@/components/auth/user-menu";
 
 export function AppHeader() {
   return (
@@ -34,6 +35,7 @@ export function AppHeader() {
         <div className="flex items-center gap-2">
           <ToolsMenu />
           <WalletManager />
+          <UserMenu />
         </div>
       </div>
     </header>

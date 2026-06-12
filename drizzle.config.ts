@@ -1,0 +1,14 @@
+import { defineConfig } from "drizzle-kit";
+import { config } from "dotenv";
+
+// drizzle-kit runs outside Next.js, which is what normally loads .env.local.
+config({ path: [".env.local", ".env"] });
+
+export default defineConfig({
+  schema: "./lib/db/schema.ts",
+  out: "./drizzle",
+  dialect: "postgresql",
+  dbCredentials: {
+    url: process.env.DATABASE_URL!,
+  },
+});
