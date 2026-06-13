@@ -6,6 +6,11 @@ export type EventMessage = {
   timestamp: number;
   /** Per-tab id of the client that caused the mutation — lets that tab skip its own echo. */
   originId?: string;
+  /**
+   * When set, the SSE route only forwards the message to connections whose
+   * user is listed. Powers invites (one user) and session rooms (members).
+   */
+  recipients?: string[];
 };
 
 // Next.js bundles route handlers into separate module graphs (and re-evaluates
@@ -32,13 +37,15 @@ export function emit(
   teamId: string,
   event: string,
   data: unknown,
-  originId?: string
+  originId?: string,
+  recipients?: string[]
 ) {
   getHub().emit(teamId, {
     event,
     data,
     timestamp: Date.now(),
     originId,
+    recipients,
   } satisfies EventMessage);
 }
 

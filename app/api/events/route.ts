@@ -1,5 +1,12 @@
+import { randomUUID } from "crypto";
 import { requireSession } from "@/lib/auth/guards";
 import { subscribe } from "@/lib/events";
+import {
+  registerConnection,
+  unregisterConnection,
+  roster,
+} from "@/lib/live/presence";
+import { roomForUser, sessionIdForUser, memberList } from "@/lib/live/rooms";
 import { jsonError } from "@/lib/api-helpers";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +17,11 @@ export async function GET(request: Request) {
 
   // EventSource can't set headers, so the per-tab client id arrives as a
   // query param — messages originating from that tab are not echoed back.
-  const clientId = new URL(request.url).searchParams.get("client");
+  // Presence needs an id per connection, so fall back to a random one.
+  const clientId =
+    new URL(request.url).searchParams.get("client") ?? randomUUID();
+
+  const { teamId, userId } = session;
 
   const stream = new ReadableStream({
     start(controller) {
@@ -26,6 +37,7 @@ export async function GET(request: Request) {
         cleanedUp = true;
         unsubscribe();
         clearInterval(heartbeat);
+        unregisterConnection(teamId, userId, clientId);
         try {
           controller.close();
         } catch {
@@ -39,20 +51,46 @@ export async function GET(request: Request) {
           return true;
         } catch {
           // Client went away without an abort — tear everything down so the
-          // hub listener and heartbeat don't leak.
+          // hub listener, heartbeat, and presence entry don't leak.
           cleanup();
           return false;
         }
       }
 
+      // Hello carries the initial roster and current session so the client
+      // doesn't need a separate bootstrap fetch.
+      const myRoom = roomForUser(teamId, userId);
       send(
-        `data: ${JSON.stringify({ event: "connected", data: { userId: session.userId }, timestamp: Date.now() })}\n\n`
+        `data: ${JSON.stringify({
+          event: "connected",
+          data: {
+            userId,
+            members: roster(teamId, (id) => sessionIdForUser(teamId, id)),
+            session: myRoom
+              ? {
+                  id: myRoom.id,
+                  ownerId: myRoom.ownerId,
+                  members: memberList(myRoom),
+                }
+              : null,
+          },
+          timestamp: Date.now(),
+        })}\n\n`
       );
 
-      unsubscribe = subscribe(session.teamId, (msg) => {
+      unsubscribe = subscribe(teamId, (msg) => {
         if (clientId && msg.originId && msg.originId === clientId) return;
+        if (msg.recipients && !msg.recipients.includes(userId)) return;
         send(`data: ${JSON.stringify(msg)}\n\n`);
       });
+
+      // Register AFTER subscribing so this tab also receives the
+      // presence:update its own arrival triggers.
+      registerConnection(
+        teamId,
+        { userId, name: session.name, email: session.email },
+        clientId
+      );
 
       request.signal.addEventListener("abort", cleanup);
     },

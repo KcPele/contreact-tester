@@ -7,6 +7,8 @@ import { ConnectKitProvider } from "connectkit";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthHydrator } from "@/components/auth/auth-hydrator";
 import { MigrateDialog } from "@/components/auth/migrate-dialog";
+import { PresenceReporter } from "@/components/live/presence-reporter";
+import { SessionExitDialog } from "@/components/live/session-exit-dialog";
 import { useSSE } from "@/components/hooks/use-sse";
 import { useSettingsStore } from "@/lib/stores/settings-store";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
@@ -42,6 +44,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <ConnectKitProvider theme="soft">
           <AuthHydrator />
           <SSEConnector />
+          <PresenceReporter />
+          <SessionExitDialog />
           <MigrateDialog />
           {children}
           <Toaster position="bottom-right" />

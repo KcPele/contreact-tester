@@ -11,6 +11,8 @@ const PROTECTED_API_PREFIXES = [
   "/api/users",
   "/api/team",
   "/api/events",
+  "/api/sessions",
+  "/api/presence",
 ];
 
 const AUTH_PAGES = ["/login", "/signup"];
@@ -58,6 +60,8 @@ export const config = {
     "/api/users/:path*",
     "/api/team/:path*",
     "/api/events",
+    "/api/sessions",
+    "/api/presence",
     "/login",
     "/signup",
     "/team",

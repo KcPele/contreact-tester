@@ -35,8 +35,28 @@ export function applyWorkspacePayload(ws: Record<string, unknown>) {
     typeof ap.defaultProfileId === "string" &&
     ap.profiles[ap.defaultProfileId]
   ) {
+    // Tokens never travel through the persistent workspace — keep whatever
+    // token this browser already holds for each profile instead of letting
+    // the (token-stripped) server copy null it out.
+    const localProfiles = useAuthStore.getState().profiles as Record<
+      string,
+      { token?: string | null; tokenSetAt?: number | null; tokenExpired?: boolean }
+    >;
+    const incoming = ap.profiles as Record<string, Record<string, unknown>>;
+    const merged: Record<string, unknown> = {};
+    for (const [id, profile] of Object.entries(incoming)) {
+      const local = localProfiles[id];
+      merged[id] = local
+        ? {
+            ...profile,
+            token: local.token ?? null,
+            tokenSetAt: local.tokenSetAt ?? null,
+            tokenExpired: local.tokenExpired ?? false,
+          }
+        : profile;
+    }
     useAuthStore.setState({
-      profiles: ap.profiles as never,
+      profiles: merged as never,
       defaultProfileId: ap.defaultProfileId,
       assignments:
         ap.assignments && typeof ap.assignments === "object"
@@ -121,12 +141,23 @@ async function syncWorkspace() {
     const settingsState = useSettingsStore.getState();
     const panelsState = usePanelsStore.getState();
 
+    // Strip live tokens before anything leaves the browser — they are
+    // session-mirrored only, never persisted server-side.
+    const profilesWithoutTokens = Object.fromEntries(
+      Object.entries(
+        authState.profiles as Record<string, Record<string, unknown>>
+      ).map(([id, profile]) => [
+        id,
+        { ...profile, token: null, tokenSetAt: null, tokenExpired: false },
+      ])
+    );
+
     await fetch("/api/workspace", {
       method: "PATCH",
       headers: syncHeaders(),
       body: JSON.stringify({
         authProfiles: {
-          profiles: authState.profiles,
+          profiles: profilesWithoutTokens,
           defaultProfileId: authState.defaultProfileId,
           assignments: authState.assignments,
         },

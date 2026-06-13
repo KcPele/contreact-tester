@@ -5,17 +5,18 @@
  * "workspace:updated", and two clients would ping-pong forever. Same for
  * activity entries getting re-POSTed.
  */
-let applying = false;
+let depth = 0;
 
 export function isApplyingRemote(): boolean {
-  return applying;
+  return depth > 0;
 }
 
+/** Re-entrant: nested calls keep the guard up until the outermost exits. */
 export function runWithRemoteApply(fn: () => void) {
-  applying = true;
+  depth += 1;
   try {
     fn();
   } finally {
-    applying = false;
+    depth -= 1;
   }
 }

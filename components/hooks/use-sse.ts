@@ -8,9 +8,26 @@ import { applyWorkspacePayload } from "@/lib/stores/sync/workspace-sync";
 import { useContractsStore } from "@/lib/stores/contracts-store";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
 import { useActivityStore } from "@/lib/stores/activity-store";
+import {
+  useLiveSessionStore,
+  type LiveSession,
+  type PresenceMember,
+} from "@/lib/stores/live-session-store";
+import {
+  applyRemotePatch,
+  applyRemoteSnapshot,
+  sendSnapshotTo,
+  startMirroring,
+} from "@/lib/live/mirror";
+import {
+  enterSession,
+  exitSession,
+  respondToPending,
+} from "@/lib/live/session-actions";
 import type { SavedContract } from "@/components/dashboard/types";
 import type { EndpointConfig } from "@/lib/stores/endpoints-store";
 import type { ActivityEntry } from "@/lib/stores/activity-store";
+import type { ChannelPatch } from "@/lib/live/channels";
 import { toast } from "sonner";
 
 type SSEMessage = {
@@ -80,6 +97,112 @@ function handleMessage(msg: SSEMessage) {
   const d = (data ?? {}) as Record<string, unknown>;
 
   switch (event) {
+    case "connected": {
+      const live = useLiveSessionStore.getState();
+      if (typeof d.userId === "string") live.setMyUserId(d.userId);
+      if (Array.isArray(d.members)) {
+        live.setRoster(d.members as PresenceMember[]);
+      }
+      // Refresh mid-session: the room survived server-side, my state is
+      // still local — resume mirroring without a new snapshot.
+      const session = d.session as LiveSession | null;
+      if (session) {
+        live.setSession(session);
+        startMirroring();
+      }
+      break;
+    }
+    case "presence:update": {
+      if (Array.isArray(d.members)) {
+        useLiveSessionStore.getState().setRoster(d.members as PresenceMember[]);
+      }
+      break;
+    }
+    case "session:invite": {
+      const from = d.from as { name?: string } | undefined;
+      const pendingId = d.pendingId as string;
+      toast(`${from?.name ?? "A teammate"} invited you to a live session`, {
+        duration: 30_000,
+        action: {
+          label: "Join",
+          onClick: () => respondToPending(pendingId, true),
+        },
+        cancel: {
+          label: "Decline",
+          onClick: () => respondToPending(pendingId, false),
+        },
+      });
+      break;
+    }
+    case "session:join-request": {
+      const from = d.from as { name?: string } | undefined;
+      const pendingId = d.pendingId as string;
+      toast(`${from?.name ?? "A teammate"} wants to join your session`, {
+        duration: 30_000,
+        action: {
+          label: "Accept",
+          onClick: () => respondToPending(pendingId, true),
+        },
+        cancel: {
+          label: "Decline",
+          onClick: () => respondToPending(pendingId, false),
+        },
+      });
+      break;
+    }
+    case "session:declined": {
+      const by = d.by as { name?: string } | undefined;
+      toast.info(`${by?.name ?? "They"} declined`);
+      break;
+    }
+    case "session:member-joined": {
+      const session = d.session as LiveSession;
+      const member = d.member as { userId?: string; name?: string };
+      const me = useLiveSessionStore.getState().myUserId;
+      // Everyone in the room (including the joiner and the actor's own other
+      // tabs) lands here and converges through the same path.
+      enterSession(session, { snapshotFirst: member?.userId === me });
+      if (member?.userId !== me) {
+        toast.info(`${member?.name ?? "A teammate"} joined the session`);
+      }
+      break;
+    }
+    case "session:snapshot-request": {
+      if (typeof d.forUserId === "string") sendSnapshotTo(d.forUserId);
+      break;
+    }
+    case "session:snapshot": {
+      applyRemoteSnapshot(d.state);
+      break;
+    }
+    case "session:event": {
+      if (typeof d.channel === "string") {
+        applyRemotePatch(d.channel, d.data as ChannelPatch);
+      }
+      break;
+    }
+    case "session:member-left": {
+      const session = d.session as LiveSession | undefined;
+      const live = useLiveSessionStore.getState();
+      if (session && live.session?.id === session.id) {
+        live.setSession(session);
+        if (typeof d.name === "string") {
+          toast.info(`${d.name} left the session`);
+        }
+      }
+      break;
+    }
+    case "session:removed": {
+      const by = d.by as { name?: string } | undefined;
+      exitSession("removed", by?.name);
+      break;
+    }
+    case "session:ended": {
+      const endedBy = d.endedBy as { userId?: string; name?: string } | undefined;
+      const me = useLiveSessionStore.getState().myUserId;
+      exitSession("ended", endedBy?.userId === me ? undefined : endedBy?.name);
+      break;
+    }
     case "contract:created":
     case "contract:updated": {
       const contract = d as unknown as SavedContract;

@@ -3,6 +3,7 @@ import { FlaskConical } from "lucide-react";
 import { ToolsMenu } from "./tools-menu";
 import { WalletManager } from "./wallet-manager";
 import { UserMenu } from "@/components/auth/user-menu";
+import { OnlineMembersDropdown } from "@/components/live/online-members-dropdown";
 
 export function AppHeader() {
   return (
@@ -33,6 +34,7 @@ export function AppHeader() {
           </nav>
         </div>
         <div className="flex items-center gap-2">
+          <OnlineMembersDropdown />
           <ToolsMenu />
           <WalletManager />
           <UserMenu />

@@ -95,12 +95,22 @@ export function MigrateDialog() {
       const settings = useSettingsStore.getState();
       const panels = usePanelsStore.getState();
 
+      // Tokens never leave the browser — strip them before upload.
+      const profilesWithoutTokens = Object.fromEntries(
+        Object.entries(
+          auth.profiles as Record<string, Record<string, unknown>>
+        ).map(([id, profile]) => [
+          id,
+          { ...profile, token: null, tokenSetAt: null, tokenExpired: false },
+        ])
+      );
+
       const res = await fetch("/api/workspace", {
         method: "PATCH",
         headers: syncHeaders(),
         body: JSON.stringify({
           authProfiles: {
-            profiles: auth.profiles,
+            profiles: profilesWithoutTokens,
             defaultProfileId: auth.defaultProfileId,
             assignments: auth.assignments,
           },
