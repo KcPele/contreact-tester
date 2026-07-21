@@ -16,7 +16,7 @@ const signupSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(8).max(128),
   teamName: z.string().trim().max(64).optional(),
-  inviteCode: z.string().trim().min(1),
+  inviteCode: z.string().trim().min(1).optional(),
 });
 
 export async function POST(request: Request) {
@@ -42,17 +42,11 @@ export async function POST(request: Request) {
     return jsonError("An account with this email already exists.", 409);
   }
 
-  const envInviteCode = process.env.INVITE_CODE;
-
   let teamId: string;
   let role: "admin" | "member";
 
-  if (envInviteCode && inviteCode === envInviteCode) {
-    // Bootstrap code from the environment creates a fresh team; its creator
-    // is the admin. Members join with the team's own invite code below.
-    if (!teamName) {
-      return jsonError("Team name is required when creating a new team.", 400);
-    }
+  if (teamName) {
+    // Create a new team; the creator becomes the admin.
     const [team] = await db
       .insert(teams)
       .values({ name: teamName, inviteCode: randomUUID() })
@@ -60,7 +54,8 @@ export async function POST(request: Request) {
     teamId = team.id;
     role = "admin";
     await db.insert(workspace).values({ teamId }).onConflictDoNothing();
-  } else {
+  } else if (inviteCode) {
+    // Join an existing team using the team's invite code.
     const team = await db.query.teams.findFirst({
       where: eq(teams.inviteCode, inviteCode),
     });
@@ -69,6 +64,8 @@ export async function POST(request: Request) {
     }
     teamId = team.id;
     role = "member";
+  } else {
+    return jsonError("Either team name or invite code is required.", 400);
   }
 
   const passwordHash = await bcrypt.hash(password, 12);

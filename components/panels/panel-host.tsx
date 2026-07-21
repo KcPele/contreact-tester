@@ -51,9 +51,10 @@ export function PanelHost({ contractId }: { contractId?: string }) {
 
   return (
     <>
-      {Object.values(panels)
-        .filter((p) => p.open && !p.minimized)
-        .map((panel) => {
+      <div className="pointer-events-none fixed inset-0 z-50">
+        {Object.values(panels)
+          .filter((p) => p.open && !p.minimized)
+          .map((panel) => {
           if (panel.kind === "endpoint") {
             const endpoint = endpoints.find((e) => e.id === panel.endpointId);
             if (!endpoint) return null;
@@ -161,7 +162,8 @@ export function PanelHost({ contractId }: { contractId?: string }) {
               <ContractPanel contract={contract} />
             </FloatingPanel>
           );
-        })}
+          })}
+      </div>
       <PanelTaskbar />
     </>
   );

@@ -33,7 +33,7 @@ export default function SignupPage() {
           teamName: mode === "create" ? teamName : undefined,
           email,
           password,
-          inviteCode,
+          inviteCode: mode === "join" ? inviteCode : undefined,
         }),
       });
 
@@ -163,19 +163,6 @@ export default function SignupPage() {
                 required
                 minLength={8}
               />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="inviteCode">Platform invite code</FieldLabel>
-              <Input
-                id="inviteCode"
-                placeholder="Your platform access code"
-                value={inviteCode}
-                onChange={(e) => setInviteCode(e.target.value)}
-                required
-              />
-              <FieldDescription>
-                This code is provided by your platform administrator.
-              </FieldDescription>
             </Field>
             {error ? <FieldError>{error}</FieldError> : null}
             <Button type="submit" className="w-full" disabled={busy}>

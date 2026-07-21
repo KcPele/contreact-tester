@@ -26,6 +26,12 @@ export function AppHeader() {
               Workbench
             </Link>
             <Link
+              href="/backends"
+              className="transition-colors duration-150 hover:text-foreground"
+            >
+              Backends
+            </Link>
+            <Link
               href="/docs"
               className="transition-colors duration-150 hover:text-foreground"
             >

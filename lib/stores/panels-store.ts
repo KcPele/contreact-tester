@@ -50,6 +50,27 @@ type PanelsStore = {
 
 const CASCADE_STEP = 36;
 
+/**
+ * Where a panel should appear when opened: centered in the CURRENT viewport
+ * (panels are position:fixed), with a small diagonal cascade so stacked
+ * pop-outs don't perfectly overlap, clamped fully on-screen. Recomputed on
+ * every open so a panel never reappears off-screen — whether it was last
+ * dragged near the top, or its coordinates were synced from a teammate's
+ * larger monitor.
+ */
+function centeredRect(w: number, h: number, openCount: number) {
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+  const cascade = (openCount % 6) * CASCADE_STEP;
+  const x = (vw - w) / 2 + cascade;
+  const y = (vh - h) / 2 + cascade;
+  // Keep the title bar clear of the sticky header (~72px) and stay on-screen.
+  return {
+    x: Math.round(Math.min(Math.max(x, 16), Math.max(16, vw - w - 16))),
+    y: Math.round(Math.min(Math.max(y, 72), Math.max(72, vh - h - 16))),
+  };
+}
+
 export const usePanelsStore = create<PanelsStore>()(
   persist(
     (set, get) => ({
@@ -58,25 +79,42 @@ export const usePanelsStore = create<PanelsStore>()(
       openPanel: (id, init) => {
         const { panels, zTop } = get();
         const existing = panels[id];
-        const openCount = Object.values(panels).filter((p) => p.open).length;
         const z = zTop + 1;
+
+        // Already showing — just raise it, never teleport a visible panel.
+        if (existing && existing.open && !existing.minimized) {
+          set({ zTop: z, panels: { ...panels, [id]: { ...existing, z } } });
+          return;
+        }
+
+        const w = init.w ?? existing?.w ?? 460;
+        const h = init.h ?? existing?.h ?? 520;
+        const openCount = Object.values(panels).filter(
+          (p) => p.open && !p.minimized
+        ).length;
+        // A caller may pin an explicit corner (e.g. the activity drawer);
+        // otherwise center in the viewport.
+        const rect =
+          init.x !== undefined && init.y !== undefined
+            ? { x: init.x, y: init.y }
+            : centeredRect(w, h, openCount);
+
         set({
           zTop: z,
           panels: {
             ...panels,
             [id]: existing
-              ? { ...existing, open: true, minimized: false, z }
+              ? { ...existing, ...init, ...rect, w, h, open: true, minimized: false, z }
               : {
                   id,
                   kind: "contract",
-                  x: 120 + (openCount % 8) * CASCADE_STEP,
-                  y: 110 + (openCount % 8) * CASCADE_STEP,
-                  w: 460,
-                  h: 520,
+                  w,
+                  h,
                   open: true,
                   minimized: false,
                   z,
                   ...init,
+                  ...rect,
                 },
           },
         });
@@ -123,19 +161,34 @@ export const usePanelsStore = create<PanelsStore>()(
       setBackendDocked: (docked) => {
         const { panels, zTop } = get();
         const existing = panels.backend;
+        const w = existing?.w ?? 440;
+        const h = existing?.h ?? 620;
+        // Anchor a freshly-floated backend panel to the right of the viewport;
+        // recompute on every float so it can't reappear off-screen.
+        const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+        const floatRect = !docked
+          ? { x: Math.max(16, vw - w - 32), y: 96 }
+          : {};
         set({
           zTop: zTop + 1,
           panels: {
             ...panels,
             backend: existing
-              ? { ...existing, docked, open: true, minimized: false, z: zTop + 1 }
+              ? {
+                  ...existing,
+                  ...floatRect,
+                  docked,
+                  open: true,
+                  minimized: false,
+                  z: zTop + 1,
+                }
               : {
                   id: "backend",
                   kind: "backend",
-                  x: Math.max(80, window.innerWidth - 520),
-                  y: 110,
-                  w: 440,
-                  h: 620,
+                  x: Math.max(16, vw - w - 32),
+                  y: 96,
+                  w,
+                  h,
                   z: zTop + 1,
                   open: true,
                   minimized: false,
