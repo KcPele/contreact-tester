@@ -51,7 +51,7 @@ export function CallAsWalletToggle() {
       </TooltipTrigger>
       <TooltipContent className="max-w-xs">
         {address
-          ? "Sends your connected wallet as msg.sender on read calls, so getters like getTimingInfo return your view. Off reads as the zero address."
+          ? "Sends your connected wallet as msg.sender on read calls, so view functions return data specific to your address. When off, reads are made as the zero address."
           : "Connect a wallet to send it as msg.sender on read calls."}
       </TooltipContent>
     </Tooltip>

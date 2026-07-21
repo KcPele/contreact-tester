@@ -45,12 +45,12 @@ export function ToolsMenu() {
     if (activityOpen) {
       closePanel("activity");
     } else {
+      // No explicit x/y — openPanel centers it in the viewport like the
+      // other pop-outs.
       openPanel("activity", {
         kind: "activity",
         w: 440,
         h: 500,
-        x: Math.max(24, window.innerWidth - 470),
-        y: Math.max(24, window.innerHeight - 540),
       });
     }
   }
@@ -63,8 +63,6 @@ export function ToolsMenu() {
         kind: "calldata-decoder",
         w: 480,
         h: 560,
-        x: Math.max(24, window.innerWidth - 520),
-        y: 110,
       });
     }
   }
@@ -77,8 +75,6 @@ export function ToolsMenu() {
         kind: "signature-debugger",
         w: 460,
         h: 600,
-        x: 160,
-        y: 110,
       });
     }
   }

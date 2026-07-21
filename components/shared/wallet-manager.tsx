@@ -161,7 +161,10 @@ export function WalletManager() {
                 </span>
                 {available.length === 0 ? (
                   <span className="text-xs text-muted-foreground">
-                    No other browser wallets detected.
+                    No other browser wallets detected. Each wallet extension
+                    (MetaMask, Rabby…) appears once — to run two side by side,
+                    connect two different wallet apps. Two accounts inside one
+                    wallet are switched from within that wallet.
                   </span>
                 ) : (
                   available.map((connector) => (

@@ -46,7 +46,11 @@ export function ActivityDrawer() {
     URL.revokeObjectURL(url);
   }
 
+  // Same viewport-fixed offset parent PanelHost provides — FloatingPanel
+  // positions absolutely inside it. Without this wrapper the panel would be
+  // absolute against the document and scroll with the page / open off-center.
   return createPortal(
+    <div className="pointer-events-none fixed inset-0 z-50">
     <FloatingPanel
       panel={panel}
       title="Activity log"
@@ -87,7 +91,8 @@ export function ActivityDrawer() {
           ))}
         </ul>
       )}
-    </FloatingPanel>,
+    </FloatingPanel>
+    </div>,
     document.body
   );
 }
