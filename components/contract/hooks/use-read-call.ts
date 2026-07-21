@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { useConfig } from "wagmi";
+import { useAccount, useConfig } from "wagmi";
 import { readContract } from "wagmi/actions";
 import type { Abi } from "viem";
 import type { SupportedChainId } from "@/lib/chains";
@@ -9,6 +9,7 @@ import {
   resultKey,
   useContractResultsStore,
 } from "@/lib/stores/contract-results-store";
+import { useReadAsStore } from "@/lib/stores/read-as-store";
 import { applySource } from "@/lib/bindings/sources";
 import { logActivity } from "@/lib/stores/activity-store";
 import type { FunctionMeta } from "../types";
@@ -25,6 +26,11 @@ export function useReadCall(
   const key = resultKey(contractId, meta.signature);
   const stored = useContractResultsStore((s) => s.results[key]);
   const setResult = useContractResultsStore((s) => s.setResult);
+  // Send the connected wallet as `from` so msg.sender-dependent getters
+  // reflect the user (Etherscan-style); undefined keeps the anonymous view.
+  const { address: connected } = useAccount();
+  const callAsWallet = useReadAsStore((s) => s.callAsWallet);
+  const account = callAsWallet ? connected : undefined;
 
   const mutation = useMutation({
     mutationFn: async (args: unknown[]) => {
@@ -36,6 +42,7 @@ export function useReadCall(
           functionName: meta.fn.name,
           args,
           chainId,
+          account,
         });
         logActivity({
           kind: "read",

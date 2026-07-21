@@ -27,6 +27,7 @@ import { CopyButton } from "@/components/shared/copy-button";
 import { BackendPanel } from "@/components/backend-panel/backend-panel";
 import { FloatableCard } from "@/components/panels/floatable-card";
 import { OpenContractMenu } from "@/components/panels/open-contract-menu";
+import { CallAsWalletToggle } from "./call-as-wallet-toggle";
 import { PanelHost } from "@/components/panels/panel-host";
 import { CHAINS } from "@/lib/chains";
 import { useContractsStore } from "@/lib/stores/contracts-store";
@@ -147,6 +148,7 @@ function LoadedContractView({ contract }: { contract: SavedContract }) {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <CallAsWalletToggle />
             <OpenContractMenu currentContractId={contract.id} />
             {!showDockedBackend ? <RestoreBackendButton /> : null}
           </div>
