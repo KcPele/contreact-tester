@@ -3,20 +3,15 @@ import { persist } from "zustand/middleware";
 import { setBodyPath } from "@/lib/json-tree";
 import { safeJSONStorage } from "./safe-storage";
 import { usePanelsStore } from "./panels-store";
+import type { EndpointConfig } from "@/lib/endpoints/types";
 
-export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-
-export type EndpointConfig = {
-  id: string;
-  name: string;
-  method: HttpMethod;
-  /** Absolute URL, or a "/path" resolved against the profile's base URL. */
-  url: string;
-  /** Raw JSON body text — empty for GET. */
-  body: string;
-  /** Backend profile this endpoint belongs to (legacy: default profile). */
-  backendId?: string;
-};
+export type {
+  EndpointConfig,
+  EndpointImportMeta,
+  EndpointQueryParam,
+  EndpointResponseDefinition,
+  HttpMethod,
+} from "@/lib/endpoints/types";
 
 export type EndpointResponse = {
   ok: boolean;
@@ -41,6 +36,7 @@ type EndpointsState = {
   closeForm: () => void;
   addEndpoint: (config: Omit<EndpointConfig, "id">) => string;
   updateEndpoint: (id: string, config: Omit<EndpointConfig, "id">) => void;
+  replaceEndpoints: (endpoints: EndpointConfig[]) => void;
   removeEndpoint: (id: string) => void;
   setResponse: (id: string, response: EndpointResponse) => void;
   /** Set one leaf of the JSON body (lossless — big numbers keep digits). */
@@ -63,6 +59,7 @@ export const useEndpointsStore = create<EndpointsState>()(
             e.id === id ? { ...config, id } : e
           ),
         })),
+      replaceEndpoints: (endpoints) => set({ endpoints }),
       removeEndpoint: (id) =>
         set((s) => ({
           endpoints: s.endpoints.filter((e) => e.id !== id),

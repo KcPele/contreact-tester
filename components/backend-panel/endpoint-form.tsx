@@ -25,8 +25,17 @@ import {
   useEndpointsStore,
   type HttpMethod,
 } from "@/lib/stores/endpoints-store";
+import { methodAllowsBody } from "@/lib/endpoints/types";
 
-const METHODS: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+const METHODS: HttpMethod[] = [
+  "GET",
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+  "HEAD",
+  "OPTIONS",
+];
 
 /**
  * Tolerant JSON repair for hand-typed bodies: quotes bare keys, converts
@@ -85,7 +94,7 @@ export function EndpointFormFields() {
     if (!name.trim()) return setError("Give the endpoint a name.");
     if (!url.trim()) return setError("Enter a URL or /path.");
     let finalBody = body;
-    if (method !== "GET" && body.trim()) {
+    if (methodAllowsBody(method) && body.trim()) {
       try {
         JSON.parse(body);
       } catch {
@@ -102,6 +111,12 @@ export function EndpointFormFields() {
       method,
       url: url.trim(),
       body: finalBody,
+      pathParams: endpoint?.pathParams,
+      queryParams: endpoint?.queryParams,
+      headers: endpoint?.headers,
+      requestContentType: endpoint?.requestContentType,
+      responseDefinitions: endpoint?.responseDefinitions,
+      importMeta: endpoint?.importMeta,
       // Editing keeps the endpoint's profile; new endpoints join the
       // profile whose panel opened the form.
       backendId: endpoint?.backendId ?? formBackendId ?? undefined,
@@ -162,7 +177,7 @@ export function EndpointFormFields() {
         </Field>
       </div>
 
-      {method !== "GET" ? (
+      {methodAllowsBody(method) ? (
         <Field>
           <div className="flex items-center justify-between">
             <FieldLabel htmlFor="ep-body">JSON body</FieldLabel>

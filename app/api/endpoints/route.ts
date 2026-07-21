@@ -5,20 +5,29 @@ import { endpoints } from "@/lib/db/schema";
 import { requireSession } from "@/lib/auth/guards";
 import { jsonOk, jsonError } from "@/lib/api-helpers";
 import { emit, originFrom } from "@/lib/events";
+import {
+  endpointExtrasSchema,
+  httpMethodSchema,
+} from "@/lib/endpoints/validation";
+import {
+  decodeEndpointHeaders,
+  encodeEndpointHeaders,
+} from "@/lib/endpoints/persistence";
 
 const createSchema = z.object({
   // Client-generated id keeps body bindings (keyed by endpoint id) valid.
   id: z.uuid().optional(),
   name: z.string().min(1),
-  method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]).default("GET"),
+  method: httpMethodSchema.default("GET"),
   url: z.string().min(1),
   // Raw JSON template text — may contain {{placeholders}}, stored verbatim.
   body: z.string().nullable().optional(),
   backendId: z.string().nullable().optional(),
-});
+}).and(endpointExtrasSchema);
 
 /** Client shape: body is always a string, backendId optional. */
 function toClient(row: typeof endpoints.$inferSelect) {
+  const extras = decodeEndpointHeaders(row.headers);
   return {
     id: row.id,
     name: row.name,
@@ -26,6 +35,7 @@ function toClient(row: typeof endpoints.$inferSelect) {
     url: row.url,
     body: typeof row.body === "string" ? row.body : "",
     backendId: row.backendId ?? undefined,
+    ...extras,
   };
 }
 
@@ -56,9 +66,21 @@ export async function POST(request: Request) {
       return jsonError("Conflict", 409);
     }
     if (existing) {
+      const { pathParams, queryParams, requestContentType, responseDefinitions, importMeta, ...base } = body.data;
       const [updated] = await db
         .update(endpoints)
-        .set({ ...body.data, teamId: session.teamId })
+        .set({
+          ...base,
+          headers: encodeEndpointHeaders({
+            headers: body.data.headers,
+            pathParams,
+            queryParams,
+            requestContentType,
+            responseDefinitions,
+            importMeta,
+          }),
+          teamId: session.teamId,
+        })
         .where(eq(endpoints.id, body.data.id))
         .returning();
       emit(session.teamId, "endpoint:updated", toClient(updated), originFrom(request));
@@ -66,9 +88,21 @@ export async function POST(request: Request) {
     }
   }
 
+  const { pathParams, queryParams, requestContentType, responseDefinitions, importMeta, ...base } = body.data;
   const [row] = await db
     .insert(endpoints)
-    .values({ ...body.data, teamId: session.teamId })
+    .values({
+      ...base,
+      headers: encodeEndpointHeaders({
+        headers: body.data.headers,
+        pathParams,
+        queryParams,
+        requestContentType,
+        responseDefinitions,
+        importMeta,
+      }),
+      teamId: session.teamId,
+    })
     .returning();
 
   // Event payload uses the client shape (body coerced to string) so the SSE

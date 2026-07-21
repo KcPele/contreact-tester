@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { PictureInPicture2, Plus, Radio } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,13 @@ import { useAuthStore } from "@/lib/stores/auth-store";
 import { usePanelsStore } from "@/lib/stores/panels-store";
 import { EndpointCard } from "./endpoint-card";
 
-export function EndpointList({ profileId }: { profileId: string }) {
+export function EndpointList({
+  profileId,
+  headerAction,
+}: {
+  profileId: string;
+  headerAction?: ReactNode;
+}) {
   const defaultProfileId = useAuthStore((s) => s.defaultProfileId);
   const allEndpoints = useEndpointsStore((s) => s.endpoints);
   // Endpoints belong to a backend profile (legacy ones to the default).
@@ -28,10 +34,13 @@ export function EndpointList({ profileId }: { profileId: string }) {
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
         <h3 className="font-heading text-base font-semibold">Endpoints</h3>
-        <Button variant="outline" size="sm" onClick={() => openForm({ backendId: profileId })}>
-          <Plus data-icon="inline-start" />
-          Add
-        </Button>
+        <div className="flex items-center gap-2">
+          {headerAction}
+          <Button variant="outline" size="sm" onClick={() => openForm({ backendId: profileId })}>
+            <Plus data-icon="inline-start" />
+            Add
+          </Button>
+        </div>
       </div>
 
       {endpoints.length === 0 ? (

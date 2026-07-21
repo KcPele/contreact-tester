@@ -22,8 +22,11 @@ import {
 } from "@/lib/stores/endpoints-store";
 import { usePanelsStore } from "@/lib/stores/panels-store";
 import { cn } from "@/lib/utils";
+import { methodAllowsBody } from "@/lib/endpoints/types";
 import { useEndpointPlay } from "./hooks/use-endpoint-play";
 import { BodyTree } from "./body-tree";
+import { EndpointRequestFields } from "./endpoint-request-fields";
+import { EndpointResponseDocs } from "./endpoint-response-docs";
 import { ValueTree } from "@/components/shared/value-tree";
 
 export function EndpointCard({
@@ -107,7 +110,9 @@ export function EndpointCard({
         {endpoint.url}
       </p>
 
-      {endpoint.method !== "GET" ? (
+      <EndpointRequestFields endpoint={endpoint} />
+
+      {methodAllowsBody(endpoint.method) ? (
         <div className="flex flex-col gap-1.5 rounded-md border border-dashed p-2">
           <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
             Body — drop values onto fields
@@ -115,6 +120,8 @@ export function EndpointCard({
           <BodyTree endpointId={endpoint.id} body={endpoint.body} />
         </div>
       ) : null}
+
+      <EndpointResponseDocs responses={endpoint.responseDefinitions ?? []} />
 
       {response ? (
         <Collapsible open={open} onOpenChange={setOpen}>

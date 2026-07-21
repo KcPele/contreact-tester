@@ -8,6 +8,16 @@ import { syncHeaders } from "./client-id";
 
 let initialized = false;
 let syncing = false;
+let pendingSnapshot: EndpointConfig[] | null = null;
+
+const extraFields = (endpoint: EndpointConfig) => ({
+  pathParams: endpoint.pathParams ?? {},
+  queryParams: endpoint.queryParams ?? [],
+  headers: endpoint.headers ?? {},
+  requestContentType: endpoint.requestContentType,
+  responseDefinitions: endpoint.responseDefinitions ?? [],
+  importMeta: endpoint.importMeta,
+});
 
 export async function hydrateEndpoints() {
   if (!isLoggedIn()) return;
@@ -36,8 +46,26 @@ export function initEndpointsSync() {
     lastSnapshot = snapshot;
     // Changes applied from an incoming SSE event are already on the server.
     if (isApplyingRemote()) return;
-    syncEndpointsToServer(state.endpoints);
+    queueEndpointsSync(state.endpoints);
   });
+}
+
+function queueEndpointsSync(endpoints: EndpointConfig[]) {
+  pendingSnapshot = endpoints;
+  if (!syncing) void drainEndpointSync();
+}
+
+async function drainEndpointSync() {
+  syncing = true;
+  try {
+    while (pendingSnapshot) {
+      const snapshot = pendingSnapshot;
+      pendingSnapshot = null;
+      await syncEndpointsToServer(snapshot);
+    }
+  } finally {
+    syncing = false;
+  }
 }
 
 /**
@@ -45,8 +73,6 @@ export function initEndpointsSync() {
  * preserved so body bindings stay valid), delete rows removed locally.
  */
 async function syncEndpointsToServer(endpoints: EndpointConfig[]) {
-  if (syncing) return;
-  syncing = true;
   try {
     const res = await fetch("/api/endpoints");
     if (!res.ok) return;
@@ -66,7 +92,8 @@ async function syncEndpointsToServer(endpoints: EndpointConfig[]) {
         server.method !== endpoint.method ||
         server.url !== endpoint.url ||
         (server.body ?? "") !== endpoint.body ||
-        (server.backendId ?? null) !== (endpoint.backendId ?? null);
+        (server.backendId ?? null) !== (endpoint.backendId ?? null) ||
+        JSON.stringify(extraFields(server)) !== JSON.stringify(extraFields(endpoint));
       if (changed) {
         await fetch("/api/endpoints", {
           method: "POST",
@@ -78,6 +105,7 @@ async function syncEndpointsToServer(endpoints: EndpointConfig[]) {
             url: endpoint.url,
             body: endpoint.body,
             backendId: endpoint.backendId ?? null,
+            ...extraFields(endpoint),
           }),
         });
       }
@@ -93,7 +121,5 @@ async function syncEndpointsToServer(endpoints: EndpointConfig[]) {
     }
   } catch {
     // fire-and-forget
-  } finally {
-    syncing = false;
   }
 }

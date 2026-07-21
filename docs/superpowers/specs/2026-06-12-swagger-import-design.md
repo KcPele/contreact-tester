@@ -1,7 +1,34 @@
 # Backends Workspace + Swagger/OpenAPI Import — Design
 
 Date: 2026-06-12
-Status: approved (design decisions collected; plan requested)
+Status: implemented (2026-07-21)
+
+## Implementation record
+
+The shipped implementation keeps the approved upload/preview/import workflow
+and strengthens several areas found during implementation review:
+
+- Re-imports carry source provenance and a baseline hash. Unedited imports are
+  updated in place; edited or manually-created route matches are explicit
+  conflicts and are never overwritten unless selected by the user.
+- `EndpointConfig` now has optional structured path/query/header values,
+  request content type, imported response documentation, and import metadata.
+  These extras are packed into the existing endpoint `headers` JSON column
+  under a validated reserved key, so no database migration is required and
+  legacy endpoint rows remain readable.
+- Imported path/query values are editable and materialized at Play time.
+  Common OpenAPI query serialization styles are supported. Imported JSON
+  response examples are shown as documentation alongside live responses.
+- Parsing is bounded to 5 MB, 2,000 operations, 10,000 schema nodes, and a
+  maximum schema depth. External references and unsupported request formats
+  are reported as preview warnings.
+- OpenAPI source identity uses an explicit `x-contract-tester-source-id` when
+  supplied, otherwise the normalized title plus server list. This avoids
+  same-title imports from unrelated hosts sharing provenance.
+
+These implementation safeguards supersede the narrower data-model and
+per-endpoint-header statements below while preserving the original product
+intent.
 
 ## Context
 

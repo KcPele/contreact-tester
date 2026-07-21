@@ -18,6 +18,7 @@ import {
 import { logActivity } from "@/lib/stores/activity-store";
 import { setBodyPath } from "@/lib/json-tree";
 import { parseJsonLossless, stringifyJsonLossless } from "@/lib/json";
+import { materializeEndpointRequest } from "@/lib/endpoints/request";
 import {
   substituteJsonValues,
   type PlaceholderContext,
@@ -63,10 +64,12 @@ export function useEndpointPlay(endpoint: EndpointConfig) {
 
   const mutation = useMutation({
     mutationFn: async () => {
+      const ctx = buildEndpointContext(address, chainId, profileId);
+      const request = materializeEndpointRequest(endpoint, ctx);
       // Refresh body fields bound to contract results / other responses
       // before sending, so the request always carries the latest values.
       let body = endpoint.body;
-      if (endpoint.method !== "GET" && body.trim()) {
+      if (request.bodyAllowed && body.trim()) {
         const { bindings } = useBindingsStore.getState();
         const prefix = BODY_PREFIX(endpoint.id);
         for (const [targetKey, source] of Object.entries(bindings)) {
@@ -86,7 +89,6 @@ export function useEndpointPlay(endpoint: EndpointConfig) {
         // Substitute {{placeholders}} at send time only — the saved body
         // keeps the template so the next Play re-resolves fresh values.
         try {
-          const ctx = buildEndpointContext(address, chainId, profileId);
           body = stringifyJsonLossless(
             substituteJsonValues(parseJsonLossless(body), ctx)
           );
@@ -97,9 +99,10 @@ export function useEndpointPlay(endpoint: EndpointConfig) {
 
       const started = performance.now();
       const result = await proxyFetch({
-        url: endpoint.url,
+        url: request.url,
         method: endpoint.method,
-        body: endpoint.method === "GET" ? undefined : body || undefined,
+        body: request.bodyAllowed ? body || undefined : undefined,
+        headers: request.headers,
         profileId,
       });
       return { result, durationMs: Math.round(performance.now() - started) };

@@ -5,7 +5,7 @@ import { UAParser } from "ua-parser-js";
 
 const proxyRequestSchema = z.object({
   url: z.url({ protocol: /^https?$/ }),
-  method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
+  method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]),
   headers: z.record(z.string(), z.string()).optional(),
   body: z.string().optional(),
 });
@@ -125,7 +125,10 @@ export async function POST(request: Request) {
         "content-type": "application/json",
         ...forwarded,
       },
-      body: method === "GET" ? undefined : body,
+      body:
+        method === "GET" || method === "HEAD" || method === "OPTIONS"
+          ? undefined
+          : body,
       cache: "no-store",
       signal: AbortSignal.timeout(30_000),
     });

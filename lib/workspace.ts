@@ -6,6 +6,10 @@ import { useContractsStore } from "@/lib/stores/contracts-store";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { useSettingsStore } from "@/lib/stores/settings-store";
+import {
+  endpointExtrasSchema,
+  httpMethodSchema,
+} from "@/lib/endpoints/validation";
 
 const chainIdSchema = z
   .number()
@@ -45,11 +49,11 @@ const workspaceSchema = z.object({
     z.object({
       id: z.string(),
       name: z.string().min(1),
-      method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
+      method: httpMethodSchema,
       url: z.string(),
       body: z.string(),
       backendId: z.string().optional(),
-    })
+    }).and(endpointExtrasSchema)
   ),
   auth: z.object({
     // Tokens are deliberately excluded from profiles on export.

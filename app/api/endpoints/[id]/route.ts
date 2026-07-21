@@ -5,15 +5,23 @@ import { endpoints } from "@/lib/db/schema";
 import { requireSession } from "@/lib/auth/guards";
 import { jsonOk, jsonError } from "@/lib/api-helpers";
 import { emit, originFrom } from "@/lib/events";
+import {
+  endpointExtrasSchema,
+  httpMethodSchema,
+} from "@/lib/endpoints/validation";
+import {
+  decodeEndpointHeaders,
+  encodeEndpointHeaders,
+} from "@/lib/endpoints/persistence";
 
 const updateSchema = z.object({
   name: z.string().min(1).optional(),
-  method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]).optional(),
+  method: httpMethodSchema.optional(),
   url: z.string().min(1).optional(),
   headers: z.record(z.string(), z.string()).optional(),
   body: z.string().nullable().optional(),
   backendId: z.string().nullable().optional(),
-});
+}).and(endpointExtrasSchema.partial());
 
 export async function PUT(
   request: Request,
@@ -26,9 +34,25 @@ export async function PUT(
   const body = updateSchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return jsonError("Invalid input", 400);
 
+  const current = await db.query.endpoints.findFirst({
+    where: and(eq(endpoints.id, id), eq(endpoints.teamId, session.teamId)),
+  });
+  if (!current) return jsonError("Endpoint not found", 404);
+  const currentExtras = decodeEndpointHeaders(current.headers);
+  const { pathParams, queryParams, requestContentType, responseDefinitions, importMeta, ...base } = body.data;
   const [updated] = await db
     .update(endpoints)
-    .set(body.data)
+    .set({
+      ...base,
+      headers: encodeEndpointHeaders({
+        headers: body.data.headers ?? currentExtras.headers,
+        pathParams: pathParams ?? currentExtras.pathParams,
+        queryParams: queryParams ?? currentExtras.queryParams,
+        requestContentType: requestContentType ?? currentExtras.requestContentType,
+        responseDefinitions: responseDefinitions ?? currentExtras.responseDefinitions,
+        importMeta: importMeta ?? currentExtras.importMeta,
+      }),
+    })
     .where(and(eq(endpoints.id, id), eq(endpoints.teamId, session.teamId)))
     .returning();
 
@@ -43,6 +67,7 @@ export async function PUT(
     url: updated.url,
     body: typeof updated.body === "string" ? updated.body : "",
     backendId: updated.backendId ?? undefined,
+    ...decodeEndpointHeaders(updated.headers),
   };
 
   emit(session.teamId, "endpoint:updated", payload, originFrom(request));
