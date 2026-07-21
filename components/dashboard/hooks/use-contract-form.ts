@@ -7,31 +7,45 @@ import { baseSepolia } from "wagmi/chains";
 import { contractFormSchema } from "@/lib/schemas/contract";
 import { useContractsStore } from "@/lib/stores/contracts-store";
 import type { SupportedChainId } from "@/lib/chains";
+import type { SavedContract } from "../types";
 import { validateAbi } from "../utils/validate-abi";
 
 type FieldErrors = Partial<
   Record<"name" | "address" | "chainId" | "abiText", string>
 >;
 
-export function useContractForm(onDone: () => void) {
+/**
+ * Backing form for the add/edit contract dialogs. Pass an existing contract to
+ * edit it in place (update the store, no navigation); omit it to register a new
+ * one (add + navigate to its page).
+ */
+export function useContractForm(onDone: () => void, initial?: SavedContract) {
   const router = useRouter();
   const addContract = useContractsStore((s) => s.addContract);
+  const updateContract = useContractsStore((s) => s.updateContract);
+  const isEdit = initial !== undefined;
 
-  const [name, setName] = useState("");
-  const [address, setAddress] = useState("");
-  const [chainId, setChainId] = useState<SupportedChainId>(baseSepolia.id);
-  const [abiText, setAbiText] = useState("");
+  const [name, setName] = useState(initial?.name ?? "");
+  const [address, setAddress] = useState(initial?.address ?? "");
+  const [chainId, setChainId] = useState<SupportedChainId>(
+    initial?.chainId ?? baseSepolia.id
+  );
+  const [abiText, setAbiText] = useState(
+    initial ? JSON.stringify(initial.abi, null, 2) : ""
+  );
   const [errors, setErrors] = useState<FieldErrors>({});
 
+  // Reset to the seed values — empty for add, the contract's own values for
+  // edit — so reopening a dialog always shows a clean, correct starting state.
   function reset() {
-    setName("");
-    setAddress("");
-    setChainId(baseSepolia.id);
-    setAbiText("");
+    setName(initial?.name ?? "");
+    setAddress(initial?.address ?? "");
+    setChainId(initial?.chainId ?? baseSepolia.id);
+    setAbiText(initial ? JSON.stringify(initial.abi, null, 2) : "");
     setErrors({});
   }
 
-  function generate() {
+  function submit() {
     const parsed = contractFormSchema.safeParse({
       name,
       address,
@@ -54,19 +68,28 @@ export function useContractForm(onDone: () => void) {
       return;
     }
 
-    const result = addContract({
+    const fields = {
       name: parsed.data.name,
       address: parsed.data.address as `0x${string}`,
       chainId: parsed.data.chainId as SupportedChainId,
       abi: abi.abi,
-    });
+    };
+
+    if (isEdit) {
+      updateContract(initial.id, fields);
+      toast.success(`${fields.name} updated.`);
+      onDone();
+      return;
+    }
+
+    const result = addContract(fields);
     if (!result.ok) {
       toast.error(result.error);
       return;
     }
 
     toast.success(
-      `${parsed.data.name} added — ${abi.functionCount} functions detected.`
+      `${fields.name} added — ${abi.functionCount} functions detected.`
     );
     reset();
     onDone();
@@ -74,6 +97,7 @@ export function useContractForm(onDone: () => void) {
   }
 
   return {
+    isEdit,
     name,
     setName,
     address,
@@ -83,7 +107,9 @@ export function useContractForm(onDone: () => void) {
     abiText,
     setAbiText,
     errors,
-    generate,
+    submit,
     reset,
   };
 }
+
+export type ContractForm = ReturnType<typeof useContractForm>;

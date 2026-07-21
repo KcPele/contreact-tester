@@ -8,6 +8,10 @@ type ContractsState = {
   addContract: (
     contract: Omit<SavedContract, "id" | "createdAt">
   ) => { ok: true; id: string } | { ok: false; error: string };
+  updateContract: (
+    id: string,
+    patch: Partial<Pick<SavedContract, "name" | "address" | "chainId" | "abi">>
+  ) => void;
   removeContract: (id: string) => void;
   getById: (id: string) => SavedContract | undefined;
 };
@@ -26,6 +30,12 @@ export const useContractsStore = create<ContractsState>()(
         }));
         return { ok: true, id };
       },
+      updateContract: (id, patch) =>
+        set((state) => ({
+          contracts: state.contracts.map((c) =>
+            c.id === id ? { ...c, ...patch } : c
+          ),
+        })),
       removeContract: (id) =>
         set((state) => ({
           contracts: state.contracts.filter((c) => c.id !== id),
