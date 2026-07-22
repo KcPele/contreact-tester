@@ -80,6 +80,23 @@ function validUniqueCaseIds(
   });
 }
 
+function persistedCaseIds(
+  ids: string[],
+  testCases: ApiTestCase[],
+  backendId: string
+): string[] {
+  if (useEndpointsStore.getState().endpoints.length > 0) {
+    return validUniqueCaseIds(ids, testCases, backendId);
+  }
+  const knownIds = new Set(testCases.map((testCase) => testCase.id));
+  const seen = new Set<string>();
+  return ids.filter((id) => {
+    if (!knownIds.has(id) || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
 function updateSuite(
   suites: ApiTestSuite[],
   suiteId: string,
@@ -326,7 +343,7 @@ export const useApiTestsStore = create<ApiTestsState>()(
         const testCases = saved.testCases ?? [];
         const suites = (saved.suites ?? []).map((suite) => ({
           ...suite,
-          testCaseIds: validUniqueCaseIds(
+          testCaseIds: persistedCaseIds(
             suite.testCaseIds,
             testCases,
             suite.backendId

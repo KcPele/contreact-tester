@@ -267,4 +267,28 @@ describe("useApiTestsStore", () => {
       generatedCase.id,
     ]);
   });
+
+  test("preserves known suite cases when endpoints have not hydrated yet", async () => {
+    useEndpointsStore.setState({ endpoints: [] });
+    storage.setItem("ct-api-tests", JSON.stringify({
+      state: {
+        testCases: [generatedCase],
+        suites: [{
+          id: "persisted-suite",
+          backendId: "backend-one",
+          name: "Persisted",
+          testCaseIds: [generatedCase.id, "missing", generatedCase.id],
+          stopOnFailure: false,
+          createdAt: new Date(0).toISOString(),
+          updatedAt: new Date(0).toISOString(),
+        }],
+      },
+      version: 0,
+    }));
+
+    await useApiTestsStore.persist.rehydrate();
+    expect(useApiTestsStore.getState().suites[0].testCaseIds).toEqual([
+      generatedCase.id,
+    ]);
+  });
 });
