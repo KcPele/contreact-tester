@@ -14,6 +14,7 @@ export type BackendAiSettings = {
 };
 
 const defaults: BackendAiSettings = {
+  modelId: process.env.NEXT_PUBLIC_DEFAULT_AI_MODEL ?? "moonshotai/kimi-k2",
   task: "generation",
   maxRequests: 10,
   maxTokens: 50_000,
