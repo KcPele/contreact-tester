@@ -15,8 +15,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { WorkspaceDialog } from "@/components/debug/workspace-dialog";
-import { ActivityDrawer } from "@/components/debug/activity-drawer";
+import { WorkspaceDialog } from "@/modules/debug/workspace-dialog";
+import { ActivityDrawer } from "@/modules/debug/activity-drawer";
 import { usePanelsStore } from "@/lib/stores/panels-store";
 import { useState } from "react";
 

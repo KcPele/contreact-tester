@@ -5,13 +5,13 @@ import { createPortal } from "react-dom";
 import { ChevronDown, ChevronRight, Download, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FloatingPanel } from "@/components/panels/floating-panel";
+import { FloatingPanel } from "@/modules/panels/floating-panel";
 import { usePanelsStore } from "@/lib/stores/panels-store";
 import {
   useActivityStore,
   type ActivityEntry,
 } from "@/lib/stores/activity-store";
-import { stringifyResult } from "@/components/contract/utils/format-result";
+import { stringifyResult } from "@/modules/contract/utils/format-result";
 import { cn } from "@/lib/utils";
 
 const KIND_STYLE: Record<ActivityEntry["kind"], string> = {

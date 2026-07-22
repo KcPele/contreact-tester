@@ -3,8 +3,8 @@
 import type { ReactNode } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import type { BindingSource } from "@/lib/stores/bindings-store";
-import type { FieldDescriptor } from "@/components/contract/types";
-import { usePanelId } from "@/components/panels/panel-context";
+import type { FieldDescriptor } from "@/modules/contract/types";
+import { usePanelId } from "@/modules/panels/panel-context";
 import { cn } from "@/lib/utils";
 
 /** Standard payload carried by every value drag in the app. */

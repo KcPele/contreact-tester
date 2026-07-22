@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { BackendsView } from "@/components/backends/backends-view";
-import { GuestBanner } from "@/components/auth/guest-banner";
+import { BackendsView } from "@/modules/backends/backends-view";
+import { GuestBanner } from "@/modules/auth/guest-banner";
 
 export const metadata: Metadata = {
   title: "Backends — Contract Tester",

@@ -24,11 +24,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CopyButton } from "@/components/shared/copy-button";
-import { BackendPanel } from "@/components/backend-panel/backend-panel";
-import { FloatableCard } from "@/components/panels/floatable-card";
-import { OpenContractMenu } from "@/components/panels/open-contract-menu";
+import { BackendPanel } from "@/modules/backend-panel/backend-panel";
+import { FloatableCard } from "@/modules/panels/floatable-card";
+import { OpenContractMenu } from "@/modules/panels/open-contract-menu";
 import { CallAsWalletToggle } from "./call-as-wallet-toggle";
-import { PanelHost } from "@/components/panels/panel-host";
+import { PanelHost } from "@/modules/panels/panel-host";
 import { CHAINS } from "@/lib/chains";
 import { useContractsStore } from "@/lib/stores/contracts-store";
 import { usePanelsStore, useBackendPlacement } from "@/lib/stores/panels-store";
@@ -37,7 +37,7 @@ import { useContractFns } from "./hooks/use-contract-fns";
 import { useDragMapping } from "./hooks/use-drag-mapping";
 import { ReadSection } from "./read-section";
 import { WriteSection } from "./write-section";
-import type { SavedContract } from "@/components/dashboard/types";
+import type { SavedContract } from "@/modules/dashboard/types";
 import type { DropData } from "@/components/shared/dnd-wrappers";
 
 export function ContractView({ id }: { id: string }) {

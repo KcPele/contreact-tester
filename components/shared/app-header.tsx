@@ -3,7 +3,7 @@ import { FlaskConical } from "lucide-react";
 import { ToolsMenu } from "./tools-menu";
 import { WalletManager } from "./wallet-manager";
 import { PrimaryNav } from "./primary-nav";
-import { UserMenu } from "@/components/auth/user-menu";
+import { UserMenu } from "@/modules/auth/user-menu";
 import { OnlineMembersDropdown } from "@/components/live/online-members-dropdown";
 
 export function AppHeader() {

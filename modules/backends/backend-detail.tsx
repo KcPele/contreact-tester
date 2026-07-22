@@ -7,9 +7,9 @@ import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthStore, type AuthType } from "@/lib/stores/auth-store";
-import { AuthChainForm } from "@/components/backend-panel/auth-chain-form";
-import { EndpointList } from "@/components/backend-panel/endpoint-list";
-import { TestCaseManager } from "@/components/backend-tests/test-case-manager";
+import { AuthChainForm } from "@/modules/backend-panel/auth-chain-form";
+import { EndpointList } from "@/modules/backend-panel/endpoint-list";
+import { TestCaseManager } from "@/modules/backend-tests/test-case-manager";
 import { SwaggerImportDialog } from "./swagger-import-dialog";
 
 const AUTH_LABELS: Record<AuthType, string> = {

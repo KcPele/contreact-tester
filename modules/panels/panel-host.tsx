@@ -3,11 +3,11 @@
 import { useEffect } from "react";
 import { Anchor } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BackendPanel } from "@/components/backend-panel/backend-panel";
-import { EndpointCard } from "@/components/backend-panel/endpoint-card";
-import { EndpointFormFields } from "@/components/backend-panel/endpoint-form";
-import { CalldataDecoderContent } from "@/components/debug/calldata-decoder";
-import { SignatureDebuggerContent } from "@/components/debug/signature-debugger";
+import { BackendPanel } from "@/modules/backend-panel/backend-panel";
+import { EndpointCard } from "@/modules/backend-panel/endpoint-card";
+import { EndpointFormFields } from "@/modules/backend-panel/endpoint-form";
+import { CalldataDecoderContent } from "@/modules/debug/calldata-decoder";
+import { SignatureDebuggerContent } from "@/modules/debug/signature-debugger";
 import { useContractsStore } from "@/lib/stores/contracts-store";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
 import { usePanelsStore } from "@/lib/stores/panels-store";

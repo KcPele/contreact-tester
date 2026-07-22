@@ -1,12 +1,12 @@
 "use client";
 
-import { useContractFns } from "@/components/contract/hooks/use-contract-fns";
+import { useContractFns } from "@/modules/contract/hooks/use-contract-fns";
 import {
   ContractStateCard,
   ReadFnsCard,
-} from "@/components/contract/read-section";
-import { WriteSection } from "@/components/contract/write-section";
-import type { SavedContract } from "@/components/dashboard/types";
+} from "@/modules/contract/read-section";
+import { WriteSection } from "@/modules/contract/write-section";
+import type { SavedContract } from "@/modules/dashboard/types";
 
 /** A contract's State / Read / Write card, detached into a floating panel. */
 export function SectionPanel({

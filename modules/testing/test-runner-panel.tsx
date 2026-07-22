@@ -14,7 +14,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
-import { useApiTestExecution } from "@/components/backend-tests/hooks/use-api-test-execution";
+import { useApiTestExecution } from "@/modules/backend-tests/hooks/use-api-test-execution";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { useApiTestsStore } from "@/lib/stores/api-tests-store";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";

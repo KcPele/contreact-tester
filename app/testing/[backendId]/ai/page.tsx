@@ -1,4 +1,4 @@
-import { AiRunnerSettings } from "@/components/testing/ai/ai-runner-settings";
+import { AiRunnerSettings } from "@/modules/testing/ai/ai-runner-settings";
 
 export default async function BackendAiPage({
   params,

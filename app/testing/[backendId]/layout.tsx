@@ -1,4 +1,4 @@
-import { TestingBackendShell } from "@/components/testing/testing-backend-shell";
+import { TestingBackendShell } from "@/modules/testing/testing-backend-shell";
 
 export default async function BackendTestingLayout({
   children,

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DocsView } from "@/components/docs/docs-view";
+import { DocsView } from "@/modules/docs/docs-view";
 
 export const metadata: Metadata = {
   title: "Documentation — Contract Tester",

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import type { SavedContract } from "@/components/dashboard/types";
+import type { SavedContract } from "@/modules/dashboard/types";
 import { useGasEstimate } from "./hooks/use-gas-estimate";
 import { useInputState } from "./hooks/use-input-state";
 import { useReadCall } from "./hooks/use-read-call";

@@ -1,4 +1,4 @@
-import { ContractView } from "@/components/contract/contract-view";
+import { ContractView } from "@/modules/contract/contract-view";
 
 export default async function ContractPage({
   params,

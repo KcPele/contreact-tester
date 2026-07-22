@@ -17,8 +17,8 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DraggableValue } from "@/components/shared/draggable-value";
-import { FloatableCard } from "@/components/panels/floatable-card";
-import type { SavedContract } from "@/components/dashboard/types";
+import { FloatableCard } from "@/modules/panels/floatable-card";
+import type { SavedContract } from "@/modules/dashboard/types";
 import { useAutoReads } from "./hooks/use-auto-reads";
 import { FunctionCard } from "./function-card";
 import { formatCallError, formatResult } from "./utils/format-result";

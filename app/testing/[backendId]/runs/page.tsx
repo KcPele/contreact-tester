@@ -1,4 +1,4 @@
-import { TestingRunsView } from "@/components/testing/testing-runs-view";
+import { TestingRunsView } from "@/modules/testing/testing-runs-view";
 
 export default async function BackendRunsPage({
   params,

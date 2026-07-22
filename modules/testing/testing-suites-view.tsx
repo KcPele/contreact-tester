@@ -1,7 +1,7 @@
 "use client";
 
-import { DataDrivenTestingManager } from "@/components/backend-tests/data-driven-testing-manager";
-import { SuiteManager } from "@/components/backend-tests/test-suite-manager";
+import { DataDrivenTestingManager } from "@/modules/backend-tests/data-driven-testing-manager";
+import { SuiteManager } from "@/modules/backend-tests/test-suite-manager";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export function TestingSuitesView({ backendId }: { backendId: string }) {

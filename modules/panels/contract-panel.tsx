@@ -2,10 +2,10 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useContractFns } from "@/components/contract/hooks/use-contract-fns";
-import { ReadSection } from "@/components/contract/read-section";
-import { WriteSection } from "@/components/contract/write-section";
-import type { SavedContract } from "@/components/dashboard/types";
+import { useContractFns } from "@/modules/contract/hooks/use-contract-fns";
+import { ReadSection } from "@/modules/contract/read-section";
+import { WriteSection } from "@/modules/contract/write-section";
+import type { SavedContract } from "@/modules/dashboard/types";
 import { CHAINS } from "@/lib/chains";
 
 /**

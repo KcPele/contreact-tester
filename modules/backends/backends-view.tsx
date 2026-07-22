@@ -17,7 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useAuthStore, type BackendProfile } from "@/lib/stores/auth-store";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
-import { PanelHost } from "@/components/panels/panel-host";
+import { PanelHost } from "@/modules/panels/panel-host";
 import { BackendDetail } from "./backend-detail";
 
 /**

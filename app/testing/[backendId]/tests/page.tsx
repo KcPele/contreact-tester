@@ -1,5 +1,5 @@
-import { TestCaseManager } from "@/components/backend-tests/test-case-manager";
-import { TestRunnerPanel } from "@/components/testing/test-runner-panel";
+import { TestCaseManager } from "@/modules/backend-tests/test-case-manager";
+import { TestRunnerPanel } from "@/modules/testing/test-runner-panel";
 
 export default async function BackendTestsPage({
   params,

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import {
   flattenResponse,
   type ResponseLeaf,
-} from "@/components/backend-panel/utils/response-paths";
+} from "@/modules/backend-panel/utils/response-paths";
 import { DragSource } from "./dnd-wrappers";
 
 /**

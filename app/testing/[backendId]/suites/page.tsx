@@ -1,4 +1,4 @@
-import { TestingSuitesView } from "@/components/testing/testing-suites-view";
+import { TestingSuitesView } from "@/modules/testing/testing-suites-view";
 
 export default async function BackendSuitesPage({
   params,

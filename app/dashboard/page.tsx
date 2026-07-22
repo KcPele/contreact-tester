@@ -1,5 +1,5 @@
-import { DashboardView } from "@/components/dashboard/dashboard-view";
-import { GuestBanner } from "@/components/auth/guest-banner";
+import { DashboardView } from "@/modules/dashboard/dashboard-view";
+import { GuestBanner } from "@/modules/auth/guest-banner";
 
 export default function DashboardPage() {
   return (

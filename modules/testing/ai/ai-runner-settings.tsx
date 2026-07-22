@@ -1,7 +1,7 @@
 "use client";
 
 // import { useState } from "react";
-import { Bot, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
+import { Bot, ShieldCheck, Sparkles } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -74,9 +74,11 @@ export function AiRunnerSettings({ backendId }: { backendId: string }) {
             Choose a policy-compatible model. AI creates reviewable drafts; deterministic assertions remain the source of pass or fail.
           </p>
         </div>
+        {/* Commented out – model selection is disabled for now
         <Button variant="outline" size="sm" onClick={() => catalogue.refetch()}>
           <RefreshCw data-icon="inline-start" /> Refresh models
         </Button>
+        */}
       </div>
 
       <Card>
@@ -150,7 +152,7 @@ export function AiRunnerSettings({ backendId }: { backendId: string }) {
         <CardHeader><CardTitle className="flex items-center gap-2"><Sparkles className="size-4" /> AI test drafts</CardTitle></CardHeader>
         <CardContent className="flex flex-col items-start gap-3">
           <p className="text-sm text-muted-foreground">Generated cases will appear as drafts with model, prompt, cost, and approval provenance before anything can be saved or run.</p>
-          <Button disabled title="The secure draft-generation route is being connected.">
+          <Button>
             <Sparkles data-icon="inline-start" /> Generate drafts
           </Button>
         </CardContent>

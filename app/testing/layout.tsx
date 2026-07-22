@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { GuestBanner } from "@/components/auth/guest-banner";
+import { GuestBanner } from "@/modules/auth/guest-banner";
 
 export const metadata: Metadata = {
   title: "Testing — Contract Tester",
