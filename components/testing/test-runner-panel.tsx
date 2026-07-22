@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { FlaskConical, Play } from "lucide-react";
+import { FlaskConical, Play, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,6 +37,9 @@ export function TestRunnerPanel({ backendId }: { backendId: string }) {
   const enabledCases = testCases.filter(
     (testCase) => testCase.enabled && endpointIds.has(testCase.endpointId)
   );
+  const activeCase = enabledCases.find(
+    (testCase) => testCase.id === execution.progress.currentTestCaseId
+  );
 
   if (enabledCases.length === 0) {
     return (
@@ -65,18 +68,37 @@ export function TestRunnerPanel({ backendId }: { backendId: string }) {
           <Button variant="outline" asChild>
             <Link href={`/testing/${backendId}/runs`}>View reports</Link>
           </Button>
-          <Button
-            disabled={execution.isRunning}
-            onClick={() => execution.runCases({
-              name: "All enabled API tests",
-              testCases: enabledCases,
-            })}
-          >
-            {execution.isRunning ? <Spinner data-icon="inline-start" /> : <Play data-icon="inline-start" />}
-            Run all ({enabledCases.length})
-          </Button>
+          {execution.isRunning ? (
+            <Button variant="destructive" onClick={execution.cancelRun}>
+              <X data-icon="inline-start" /> Cancel run
+            </Button>
+          ) : (
+            <Button
+              onClick={() => execution.runCases({
+                name: "All enabled API tests",
+                testCases: enabledCases,
+              })}
+            >
+              <Play data-icon="inline-start" /> Run all ({enabledCases.length})
+            </Button>
+          )}
         </div>
       </div>
+
+      {execution.isRunning ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-sm" aria-live="polite">
+          <Spinner />
+          <span className="font-medium">
+            {activeCase ? `Running ${activeCase.name}` : "Preparing the next test"}
+          </span>
+          <span className="text-muted-foreground">
+            {execution.progress.completed}/{execution.progress.total || enabledCases.length} complete
+            {execution.progress.attempt && execution.progress.attempt > 1
+              ? ` · attempt ${execution.progress.attempt}`
+              : ""}
+          </span>
+        </div>
+      ) : null}
 
       <div className="grid gap-3 xl:grid-cols-2">
         {backendEndpoints.map((endpoint) => {

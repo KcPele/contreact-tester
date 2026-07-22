@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAccount, useChainId } from "wagmi";
 import { buildEndpointContext, prepareEndpointExecution } from "@/lib/endpoints/execution";
@@ -19,6 +20,7 @@ import {
   type RequestInputDescriptor,
 } from "@/lib/testing/request-variants";
 import type { ApiTestCase, ApiTestRun } from "@/lib/testing/types";
+import type { TestProgressEvent } from "@/lib/testing/progress";
 
 type RunRequest = {
   name: string;
@@ -41,6 +43,8 @@ export function useApiTestExecution(backendId: string) {
   const { address } = useAccount();
   const chainId = useChainId();
   const recordRun = useTestRunsStore((state) => state.startRun);
+  const controllerRef = useRef<AbortController | undefined>(undefined);
+  const [progressEvents, setProgressEvents] = useState<TestProgressEvent[]>([]);
 
   const mutation = useMutation({
     mutationFn: async ({
@@ -49,6 +53,9 @@ export function useApiTestExecution(backendId: string) {
       suiteId,
       stopOnFailure = false,
     }: RunRequest) => {
+      const controller = new AbortController();
+      controllerRef.current = controller;
+      setProgressEvents([]);
       const profile = useAuthStore.getState().profiles[backendId];
       if (!profile) throw new Error("The backend profile no longer exists.");
 
@@ -126,6 +133,15 @@ export function useApiTestExecution(backendId: string) {
         undefined,
         {
           timeoutMs: 30_000,
+          signal: controller.signal,
+          retry: {
+            maxAttempts: 2,
+            retryStatuses: [429, 503],
+            delayMs: 250,
+          },
+          onProgress: (event) => {
+            setProgressEvents((current) => [...current, event]);
+          },
           evidence: {
             secretValues: profile.token ? [profile.token] : [],
           },
@@ -134,7 +150,9 @@ export function useApiTestExecution(backendId: string) {
     },
     onSuccess: (run) => {
       recordRun(run);
-      if (run.status === "passed") {
+      if (run.status === "canceled") {
+        toast.info(`${run.name} was canceled`);
+      } else if (run.status === "passed") {
         toast.success(`${run.name}: ${run.passed}/${run.total} passed`);
       } else {
         toast.error(
@@ -143,6 +161,9 @@ export function useApiTestExecution(backendId: string) {
       }
     },
     onError: (error) => toast.error(error.message),
+    onSettled: () => {
+      controllerRef.current = undefined;
+    },
   });
 
   const allCases = useApiTestsStore((state) => state.testCases);
@@ -173,10 +194,43 @@ export function useApiTestExecution(backendId: string) {
     runCases({ name: `${run.name}: ${testCase.name}`, testCases: [testCase] });
   }
 
+  const progress = useMemo(() => {
+    const caseEvents = progressEvents.filter((event) => event.scope === "case");
+    const completedIds = new Set(
+      caseEvents
+        .filter((event) => event.state === "completed" || event.state === "skipped")
+        .map((event) => event.testCaseId)
+    );
+    let running: (typeof caseEvents)[number] | undefined;
+    for (const event of caseEvents) {
+      if (event.state === "running") running = event;
+      if (
+        (event.state === "completed" || event.state === "skipped") &&
+        running?.testCaseId === event.testCaseId
+      ) {
+        running = undefined;
+      }
+    }
+    return {
+      completed: completedIds.size,
+      total: running?.totalCases ?? caseEvents.at(-1)?.totalCases ?? 0,
+      currentTestCaseId: mutation.isPending ? running?.testCaseId : undefined,
+      attempt: mutation.isPending ? running?.attempt : undefined,
+    };
+  }, [mutation.isPending, progressEvents]);
+
+  function cancelRun() {
+    if (!controllerRef.current || controllerRef.current.signal.aborted) return;
+    controllerRef.current.abort();
+    toast.info("Canceling the active test run…");
+  }
+
   return {
     runCases,
     rerunRun,
     rerunCase,
+    cancelRun,
+    progress,
     isRunning: mutation.isPending,
   };
 }

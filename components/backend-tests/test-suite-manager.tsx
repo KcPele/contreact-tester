@@ -1,6 +1,6 @@
 "use client";
 
-import { Layers3, Plus } from "lucide-react";
+import { Layers3, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { useApiTestExecution } from "./hooks/use-api-test-execution";
@@ -16,13 +16,20 @@ export function SuiteManager({ backendId }: { backendId: string }) {
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-5">
-      <div>
-        <h3 id={headingId} className="font-heading text-base font-semibold">
-          Test suites and bulk actions
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          Organize test order, stop behavior, generation, and case state for this backend.
-        </p>
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+        <div>
+          <h3 id={headingId} className="font-heading text-base font-semibold">
+            Test suites and bulk actions
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Organize test order, stop behavior, generation, and case state for this backend.
+          </p>
+        </div>
+        {execution.isRunning ? (
+          <Button variant="destructive" size="sm" onClick={execution.cancelRun}>
+            <X data-icon="inline-start" /> Cancel suite run
+          </Button>
+        ) : null}
       </div>
 
       <TestSuiteBulkActions
