@@ -1,6 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { ApiTestCase, ApiTestSuite } from "@/lib/testing/types";
+import { moveOrderedId } from "@/lib/testing/ordered-ids";
+import { useAuthStore } from "./auth-store";
+import { useEndpointsStore } from "./endpoints-store";
 import { safeJSONStorage } from "./safe-storage";
 
 export type NewApiTestCase = Omit<ApiTestCase, "id" | "createdAt" | "updatedAt">;
@@ -16,12 +19,17 @@ type ApiTestsState = {
   duplicateTestCase: (id: string) => string | null;
   removeTestCase: (id: string) => void;
   toggleTestCase: (id: string, enabled?: boolean) => void;
+  setTestCasesEnabled: (ids: string[], enabled: boolean) => void;
   replaceEndpointCases: (endpointId: string, testCases: ApiTestCase[]) => void;
   upsertGeneratedCases: (endpointId: string, testCases: ApiTestCase[]) => void;
   addSuite: (suite: NewApiTestSuite) => string;
   updateSuite: (id: string, patch: TestSuitePatch) => void;
   duplicateSuite: (id: string) => string | null;
   removeSuite: (id: string) => void;
+  addCaseToSuite: (suiteId: string, testCaseId: string) => void;
+  removeCaseFromSuite: (suiteId: string, testCaseId: string) => void;
+  moveSuiteCase: (suiteId: string, testCaseId: string, toIndex: number) => void;
+  toggleSuiteStopOnFailure: (suiteId: string, enabled?: boolean) => void;
 };
 
 function now(): string {
@@ -46,6 +54,38 @@ function withoutCaseReference(suites: ApiTestSuite[], testCaseId: string): ApiTe
         }
       : suite
   );
+}
+
+function validUniqueCaseIds(
+  ids: string[],
+  testCases: ApiTestCase[],
+  backendId: string
+): string[] {
+  const defaultProfileId = useAuthStore.getState().defaultProfileId;
+  const endpointIds = new Set(
+    useEndpointsStore.getState().endpoints
+      .filter((endpoint) => (endpoint.backendId ?? defaultProfileId) === backendId)
+      .map((endpoint) => endpoint.id)
+  );
+  const validIds = new Set(
+    testCases
+      .filter((testCase) => endpointIds.has(testCase.endpointId))
+      .map((testCase) => testCase.id)
+  );
+  const seen = new Set<string>();
+  return ids.filter((id) => {
+    if (!validIds.has(id) || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+function updateSuite(
+  suites: ApiTestSuite[],
+  suiteId: string,
+  update: (suite: ApiTestSuite) => ApiTestSuite
+): ApiTestSuite[] {
+  return suites.map((suite) => suite.id === suiteId ? update(suite) : suite);
 }
 
 export const useApiTestsStore = create<ApiTestsState>()(
@@ -109,6 +149,18 @@ export const useApiTestsStore = create<ApiTestsState>()(
               : testCase
           ),
         })),
+      setTestCasesEnabled: (ids, enabled) =>
+        set((state) => {
+          const selected = new Set(ids);
+          const updatedAt = now();
+          return {
+            testCases: state.testCases.map((testCase) =>
+              selected.has(testCase.id) && testCase.enabled !== enabled
+                ? { ...testCase, enabled, updatedAt }
+                : testCase
+            ),
+          };
+        }),
       replaceEndpointCases: (endpointId, replacements) =>
         set((state) => {
           const replacementIds = new Set(replacements.map((testCase) => testCase.id));
@@ -153,6 +205,11 @@ export const useApiTestsStore = create<ApiTestsState>()(
         set((state) => ({
           suites: [...state.suites, {
             ...input,
+            testCaseIds: validUniqueCaseIds(
+              input.testCaseIds,
+              state.testCases,
+              input.backendId
+            ),
             id,
             createdAt: timestamp,
             updatedAt: timestamp,
@@ -164,7 +221,21 @@ export const useApiTestsStore = create<ApiTestsState>()(
         set((state) => ({
           suites: state.suites.map((suite) =>
             suite.id === id
-              ? { ...suite, ...patch, id, backendId: suite.backendId, createdAt: suite.createdAt, updatedAt: now() }
+              ? {
+                  ...suite,
+                  ...patch,
+                  testCaseIds: patch.testCaseIds
+                    ? validUniqueCaseIds(
+                        patch.testCaseIds,
+                        state.testCases,
+                        suite.backendId
+                      )
+                    : suite.testCaseIds,
+                  id,
+                  backendId: suite.backendId,
+                  createdAt: suite.createdAt,
+                  updatedAt: now(),
+                }
               : suite
           ),
         })),
@@ -178,7 +249,11 @@ export const useApiTestsStore = create<ApiTestsState>()(
             ...source,
             id: duplicateId,
             name: `${source.name} copy`,
-            testCaseIds: [...source.testCaseIds],
+            testCaseIds: validUniqueCaseIds(
+              source.testCaseIds,
+              state.testCases,
+              source.backendId
+            ),
             createdAt: timestamp,
             updatedAt: timestamp,
           }],
@@ -189,6 +264,55 @@ export const useApiTestsStore = create<ApiTestsState>()(
         set((state) => ({
           suites: state.suites.filter((suite) => suite.id !== id),
         })),
+      addCaseToSuite: (suiteId, testCaseId) =>
+        set((state) => {
+          return {
+            suites: updateSuite(state.suites, suiteId, (suite) =>
+              suite.testCaseIds.includes(testCaseId) ||
+              validUniqueCaseIds(
+                [testCaseId],
+                state.testCases,
+                suite.backendId
+              ).length === 0
+                ? suite
+                : {
+                    ...suite,
+                    testCaseIds: [...suite.testCaseIds, testCaseId],
+                    updatedAt: now(),
+                  }
+            ),
+          };
+        }),
+      removeCaseFromSuite: (suiteId, testCaseId) =>
+        set((state) => ({
+          suites: updateSuite(state.suites, suiteId, (suite) =>
+            suite.testCaseIds.includes(testCaseId)
+              ? {
+                  ...suite,
+                  testCaseIds: suite.testCaseIds.filter((id) => id !== testCaseId),
+                  updatedAt: now(),
+                }
+              : suite
+          ),
+        })),
+      moveSuiteCase: (suiteId, testCaseId, toIndex) =>
+        set((state) => ({
+          suites: updateSuite(state.suites, suiteId, (suite) => {
+            const fromIndex = suite.testCaseIds.indexOf(testCaseId);
+            if (fromIndex === -1 || suite.testCaseIds.length < 2) return suite;
+            const testCaseIds = moveOrderedId(suite.testCaseIds, testCaseId, toIndex);
+            if (testCaseIds === suite.testCaseIds) return suite;
+            return { ...suite, testCaseIds, updatedAt: now() };
+          }),
+        })),
+      toggleSuiteStopOnFailure: (suiteId, enabled) =>
+        set((state) => ({
+          suites: updateSuite(state.suites, suiteId, (suite) => ({
+            ...suite,
+            stopOnFailure: enabled ?? !suite.stopOnFailure,
+            updatedAt: now(),
+          })),
+        })),
     }),
     {
       name: "ct-api-tests",
@@ -197,6 +321,19 @@ export const useApiTestsStore = create<ApiTestsState>()(
         testCases: state.testCases,
         suites: state.suites,
       }),
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<ApiTestsState>;
+        const testCases = saved.testCases ?? [];
+        const suites = (saved.suites ?? []).map((suite) => ({
+          ...suite,
+          testCaseIds: validUniqueCaseIds(
+            suite.testCaseIds,
+            testCases,
+            suite.backendId
+          ),
+        }));
+        return { ...current, testCases, suites };
+      },
     }
   )
 );
