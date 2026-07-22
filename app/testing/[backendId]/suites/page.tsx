@@ -1,4 +1,4 @@
-import { TestingPlaceholder } from "@/components/testing/testing-placeholder";
+import { SuiteManager } from "@/components/backend-tests/test-suite-manager";
 
 export default async function BackendSuitesPage({
   params,
@@ -6,5 +6,5 @@ export default async function BackendSuitesPage({
   params: Promise<{ backendId: string }>;
 }) {
   const { backendId } = await params;
-  return <TestingPlaceholder kind="suites" backendId={backendId} />;
+  return <SuiteManager backendId={backendId} />;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Pencil, Trash2 } from "lucide-react";
+import { Copy, Pencil, Play, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
+import { Spinner } from "@/components/ui/spinner";
 import type { EndpointConfig } from "@/lib/endpoints/types";
 import type { ApiTestCase, ApiTestSuite } from "@/lib/testing/types";
 import { useSuiteCard } from "./test-suite-card-hook";
@@ -24,11 +25,15 @@ export function TestSuiteCard({
   endpoints,
   testCases,
   suite,
+  isRunning,
+  onRun,
 }: {
   backendId: string;
   endpoints: EndpointConfig[];
   testCases: ApiTestCase[];
   suite: ApiTestSuite;
+  isRunning: boolean;
+  onRun: () => void;
 }) {
   const card = useSuiteCard(suite);
   const casesById = new Map(testCases.map((testCase) => [testCase.id, testCase]));
@@ -69,6 +74,18 @@ export function TestSuiteCard({
           </Field>
         </CardContent>
         <CardFooter className="flex flex-wrap justify-end gap-2">
+          <Button
+            size="xs"
+            disabled={isRunning || orderedCases.length === 0}
+            onClick={onRun}
+          >
+            {isRunning ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <Play data-icon="inline-start" />
+            )}
+            Run suite
+          </Button>
           <Button variant="ghost" size="xs" onClick={() => card.setEditing(true)}>
             <Pencil data-icon="inline-start" />Edit
           </Button>

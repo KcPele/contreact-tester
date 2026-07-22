@@ -3,6 +3,7 @@
 import { Layers3, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { useApiTestExecution } from "./hooks/use-api-test-execution";
 import { TestSuiteBulkActions } from "./test-suite-bulk-actions";
 import { TestSuiteCard } from "./test-suite-card";
 import { TestSuiteEditorDialog } from "./test-suite-editor-dialog";
@@ -10,6 +11,7 @@ import { useSuiteManager } from "./test-suite-manager-hook";
 
 export function SuiteManager({ backendId }: { backendId: string }) {
   const manager = useSuiteManager(backendId);
+  const execution = useApiTestExecution(backendId);
   const headingId = `test-suites-${backendId}`;
 
   return (
@@ -74,6 +76,20 @@ export function SuiteManager({ backendId }: { backendId: string }) {
               endpoints={manager.endpoints}
               testCases={manager.testCases}
               suite={suite}
+              isRunning={execution.isRunning}
+              onRun={() => {
+                const casesById = new Map(
+                  manager.testCases.map((testCase) => [testCase.id, testCase])
+                );
+                execution.runCases({
+                  name: suite.name,
+                  suiteId: suite.id,
+                  stopOnFailure: suite.stopOnFailure,
+                  testCases: suite.testCaseIds.flatMap(
+                    (id) => casesById.get(id) ?? []
+                  ),
+                });
+              }}
             />
           ))}
         </div>
