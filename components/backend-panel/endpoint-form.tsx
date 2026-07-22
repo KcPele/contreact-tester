@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,7 +25,8 @@ import {
   useEndpointsStore,
   type HttpMethod,
 } from "@/lib/stores/endpoints-store";
-import { methodAllowsBody } from "@/lib/endpoints/types";
+import { methodAllowsBody, type EndpointQueryParam } from "@/lib/endpoints/types";
+import { QueryParamsEditor } from "./query-params-editor";
 
 const METHODS: HttpMethod[] = [
   "GET",
@@ -72,7 +73,19 @@ export function EndpointFormFields() {
   const [method, setMethod] = useState<HttpMethod>(endpoint?.method ?? "POST");
   const [url, setUrl] = useState(endpoint?.url ?? "");
   const [body, setBody] = useState(endpoint?.body ?? "");
+  const [queryParams, setQueryParams] = useState<EndpointQueryParam[]>(
+    endpoint?.queryParams ?? []
+  );
+  const [pathValues, setPathValues] = useState<Record<string, string>>(
+    endpoint?.pathParams ?? {}
+  );
   const [error, setError] = useState<string | null>(null);
+
+  // Path params follow the URL: names come from its {token}s, values persist.
+  const pathTokens = useMemo(
+    () => [...new Set([...url.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]))],
+    [url]
+  );
 
   function formatBody() {
     if (!body.trim()) return;
@@ -111,8 +124,12 @@ export function EndpointFormFields() {
       method,
       url: url.trim(),
       body: finalBody,
-      pathParams: endpoint?.pathParams,
-      queryParams: endpoint?.queryParams,
+      // Keep path params limited to tokens actually present in the URL.
+      pathParams: Object.fromEntries(
+        pathTokens.map((token) => [token, pathValues[token] ?? ""])
+      ),
+      // Drop unnamed rows so blank fields don't reach the request.
+      queryParams: queryParams.filter((param) => param.name.trim() !== ""),
       headers: endpoint?.headers,
       requestContentType: endpoint?.requestContentType,
       responseDefinitions: endpoint?.responseDefinitions,
@@ -176,6 +193,36 @@ export function EndpointFormFields() {
           />
         </Field>
       </div>
+
+      {pathTokens.length > 0 ? (
+        <Field>
+          <FieldLabel>Path parameters</FieldLabel>
+          <div className="flex flex-col gap-2">
+            {pathTokens.map((token) => (
+              <div key={token} className="flex items-center gap-2">
+                <span className="w-32 shrink-0 truncate font-mono text-xs text-muted-foreground">
+                  {`{${token}}`}
+                </span>
+                <Input
+                  className="h-8 flex-1 font-mono text-xs"
+                  placeholder="value"
+                  value={pathValues[token] ?? ""}
+                  onChange={(e) =>
+                    setPathValues((prev) => ({ ...prev, [token]: e.target.value }))
+                  }
+                />
+              </div>
+            ))}
+          </div>
+          <FieldDescription>
+            Detected from the URL — substituted into the path at Play time.
+          </FieldDescription>
+        </Field>
+      ) : null}
+
+      <Field>
+        <QueryParamsEditor value={queryParams} onChange={setQueryParams} />
+      </Field>
 
       {methodAllowsBody(method) ? (
         <Field>
