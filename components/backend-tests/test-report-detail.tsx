@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import type { ApiTestRun, TestCaseRunResult } from "@/lib/testing/types";
 import type { TestResultFilter } from "@/lib/stores/test-runs-store";
 import { TestReportEvidence } from "./test-report-evidence";
+import { TestReportExportMenu } from "./test-report-export-menu";
 import { useTestReportResults } from "./test-reports-hooks";
 import { TestReportsSummary } from "./test-reports-summary";
 import {
@@ -101,6 +102,7 @@ function TestReportHeader({
         </p>
       </div>
       <div className="flex shrink-0 flex-wrap gap-2">
+        <TestReportExportMenu run={run} />
         {onRerunRun ? (
           <Button variant="outline" size="sm" onClick={() => onRerunRun(run)} disabled={active}>
             <RotateCcw data-icon="inline-start" /> Re-run
