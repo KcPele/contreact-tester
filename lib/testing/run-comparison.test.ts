@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { approveRunBaseline } from "./baselines";
 import { assertionResult, caseResult, testRun } from "./analytics-test-fixtures";
-import { compareApiTestRuns } from "./run-comparison";
+import { compareApiTestRuns, RunComparisonError } from "./run-comparison";
 
 describe("compareApiTestRuns", () => {
   test("classifies regressions, fixes, unchanged failures, added, and removed cases", () => {
@@ -47,11 +47,17 @@ describe("compareApiTestRuns", () => {
       responseBody: { value: "small" },
       assertions: [assertionResult("kept", true), assertionResult("removed", true)],
     });
+    const changedAssertion = {
+      ...assertionResult("kept", false),
+      kind: "status-in" as const,
+      label: "Allowed statuses",
+      expected: [200],
+    };
     const currentCase = caseResult("case", "failed", {
       durationMs: 130,
       responseStatus: 503,
       responseBody: { value: "a much larger payload" },
-      assertions: [assertionResult("kept", false), assertionResult("added", false)],
+      assertions: [changedAssertion, assertionResult("added", false)],
     });
 
     const [result] = compareApiTestRuns(
@@ -82,6 +88,31 @@ describe("compareApiTestRuns", () => {
       ["kept", "new-regression"],
       ["removed", "removed"],
     ]);
+    expect(result.assertions.find(({ assertionId }) => assertionId === "kept")).toMatchObject({
+      beforeKind: "status-equals",
+      afterKind: "status-in",
+      beforeLabel: "kept",
+      afterLabel: "Allowed statuses",
+      kindChanged: true,
+      labelChanged: true,
+    });
+  });
+
+  test("measures raw UTF-8 text without JSON quoting or escape inflation", () => {
+    const before = caseResult("case", "passed", {
+      responseStatus: 200,
+      responseBody: "a",
+    });
+    const after = caseResult("case", "passed", {
+      responseStatus: 200,
+      responseBody: "é\n",
+    });
+    const [result] = compareApiTestRuns(
+      testRun("before", [before]),
+      testRun("after", [after])
+    ).cases;
+
+    expect(result.payloadBytes).toMatchObject({ before: 1, after: 3, delta: 2 });
   });
 
   test("handles missing metrics and zero baselines without non-finite numbers", () => {
@@ -115,6 +146,50 @@ describe("compareApiTestRuns", () => {
     });
     expect(comparison.thresholds).toEqual({ latency: {} });
     expect(JSON.stringify(comparison)).not.toMatch(/Infinity|NaN/);
+  });
+
+  test("keeps derived metrics portable for very large finite inputs", () => {
+    const before = caseResult("case", "passed", { durationMs: 1 });
+    const after = caseResult("case", "passed", {
+      durationMs: Number.MAX_SAFE_INTEGER,
+    });
+    const [result] = compareApiTestRuns(
+      testRun("before", [before]),
+      testRun("after", [after])
+    ).cases;
+
+    expect(result.latency?.delta).toBe(Number.MAX_SAFE_INTEGER - 1);
+    expect(result.latency?.relativeBasisPoints).toBeNull();
+    expect(JSON.parse(JSON.stringify(result))).toEqual(result);
+  });
+
+  test("rejects duplicate stable case and assertion IDs explicitly", () => {
+    const duplicateCase = caseResult("duplicate", "passed");
+    expect(() =>
+      compareApiTestRuns(
+        testRun("before", [duplicateCase, { ...duplicateCase, id: "other" }]),
+        testRun("after", [])
+      )
+    ).toThrowError(RunComparisonError);
+
+    const duplicateAssertion = assertionResult("duplicate", true);
+    expect(() =>
+      compareApiTestRuns(
+        testRun("before", [caseResult("case", "passed", {
+          assertions: [duplicateAssertion, { ...duplicateAssertion }],
+        })]),
+        testRun("after", [caseResult("case", "passed")])
+      )
+    ).toThrowError(RunComparisonError);
+  });
+
+  test("sorts stable IDs by code units independently of host locale", () => {
+    const comparison = compareApiTestRuns(
+      testRun("before", []),
+      testRun("after", [caseResult("ä", "passed"), caseResult("z", "passed")])
+    );
+
+    expect(comparison.cases.map(({ testCaseId }) => testCaseId)).toEqual(["z", "ä"]);
   });
 });
 

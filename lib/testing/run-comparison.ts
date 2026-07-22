@@ -3,6 +3,12 @@ import type {
   AssertionResult,
   TestCaseRunResult,
 } from "./types";
+import {
+  ratioBasisPoints,
+  toNonNegativeSafeInteger,
+} from "./analytics-numbers";
+import { compareCodeUnits } from "./deterministic-order";
+import type { AssertionKind } from "./types";
 
 export type CaseComparisonClassification =
   | "new-regression"
@@ -47,10 +53,26 @@ export type AssertionComparison = {
   classification: AssertionComparisonClassification;
   beforePassed?: boolean;
   afterPassed?: boolean;
+  beforeKind?: AssertionKind;
+  afterKind?: AssertionKind;
+  beforeLabel?: string;
+  afterLabel?: string;
+  kindChanged: boolean;
+  labelChanged: boolean;
   expectedChanged: boolean;
   actualChanged: boolean;
   messageChanged: boolean;
 };
+
+export class RunComparisonError extends Error {
+  constructor(
+    readonly code: "duplicate-test-case-id" | "duplicate-assertion-id",
+    readonly stableId: string
+  ) {
+    super(`Cannot compare snapshots with duplicate ${code === "duplicate-test-case-id" ? "test case" : "assertion"} ID ${stableId}`);
+    this.name = "RunComparisonError";
+  }
+}
 
 export type TestCaseComparison = {
   testCaseId: string;
@@ -105,18 +127,12 @@ function classifyCase(
   return "status-change";
 }
 
-function wholeMetric(value: number | undefined): number | null {
-  return value === undefined || !Number.isFinite(value)
-    ? null
-    : Math.max(0, Math.round(value));
-}
-
 function normalizeThreshold(
   threshold: ComparisonThreshold | undefined
 ): ComparisonThreshold | undefined {
   if (!threshold) return undefined;
-  const absolute = wholeMetric(threshold.absolute);
-  const relative = wholeMetric(threshold.relativeBasisPoints);
+  const absolute = toNonNegativeSafeInteger(threshold.absolute);
+  const relative = toNonNegativeSafeInteger(threshold.relativeBasisPoints);
   return {
     ...(absolute === null ? {} : { absolute }),
     ...(relative === null ? {} : { relativeBasisPoints: relative }),
@@ -135,8 +151,7 @@ function normalizeThresholds(
 }
 
 function relativeBasisPoints(before: number, delta: number): number | null {
-  if (before === 0) return null;
-  return Math.round((delta * 10_000) / before);
+  return before === 0 ? null : ratioBasisPoints(delta, before);
 }
 
 function metricDelta(
@@ -175,9 +190,12 @@ function metricDelta(
 function payloadBytes(result: TestCaseRunResult | undefined): number | null {
   if (!result?.response) return null;
   const original = result.response.truncation?.body?.originalBytes;
-  if (original !== undefined) return wholeMetric(original);
+  if (original !== undefined) return toNonNegativeSafeInteger(original);
   if (result.response.body === undefined) return 0;
   try {
+    if (typeof result.response.body === "string") {
+      return encoder.encode(result.response.body).byteLength;
+    }
     const serialized = JSON.stringify(result.response.body);
     return serialized === undefined ? 0 : encoder.encode(serialized).byteLength;
   } catch {
@@ -200,7 +218,7 @@ function stableValue(
   const serialized = Array.isArray(value)
     ? `[${value.map((child) => stableValue(child, ancestors)).join(",")}]`
     : `{${Object.entries(value)
-        .sort(([left], [right]) => left.localeCompare(right))
+        .sort(([left], [right]) => compareCodeUnits(left, right))
         .map(
           ([key, child]) =>
             `${JSON.stringify(key)}:${stableValue(child, ancestors)}`
@@ -210,13 +228,37 @@ function stableValue(
   return serialized;
 }
 
+function indexUnique<T>(
+  values: readonly T[],
+  stableId: (value: T) => string,
+  code: RunComparisonError["code"]
+): Map<string, T> {
+  const indexed = new Map<string, T>();
+  for (const value of values) {
+    const id = stableId(value);
+    if (indexed.has(id)) throw new RunComparisonError(code, id);
+    indexed.set(id, value);
+  }
+  return indexed;
+}
+
 function compareAssertions(
   before: readonly AssertionResult[],
   after: readonly AssertionResult[]
 ): AssertionComparison[] {
-  const beforeById = new Map(before.map((assertion) => [assertion.assertionId, assertion]));
-  const afterById = new Map(after.map((assertion) => [assertion.assertionId, assertion]));
-  const ids = [...new Set([...beforeById.keys(), ...afterById.keys()])].sort();
+  const beforeById = indexUnique(
+    before,
+    ({ assertionId }) => assertionId,
+    "duplicate-assertion-id"
+  );
+  const afterById = indexUnique(
+    after,
+    ({ assertionId }) => assertionId,
+    "duplicate-assertion-id"
+  );
+  const ids = [...new Set([...beforeById.keys(), ...afterById.keys()])].sort(
+    compareCodeUnits
+  );
   return ids.map((assertionId) => {
     const previous = beforeById.get(assertionId);
     const current = afterById.get(assertionId);
@@ -236,6 +278,12 @@ function compareAssertions(
       classification,
       ...(previous ? { beforePassed: previous.passed } : {}),
       ...(current ? { afterPassed: current.passed } : {}),
+      ...(previous
+        ? { beforeKind: previous.kind, beforeLabel: previous.label }
+        : {}),
+      ...(current ? { afterKind: current.kind, afterLabel: current.label } : {}),
+      kindChanged: previous?.kind !== current?.kind,
+      labelChanged: previous?.label !== current?.label,
       expectedChanged: stableValue(previous?.expected) !== stableValue(current?.expected),
       actualChanged: stableValue(previous?.actual) !== stableValue(current?.actual),
       messageChanged: previous?.message !== current?.message,
@@ -249,9 +297,19 @@ export function compareApiTestRuns(
   thresholds: RunComparisonThresholds = {}
 ): ApiTestRunComparison {
   const resolvedThresholds = normalizeThresholds(thresholds);
-  const beforeById = new Map(baseline.results.map((result) => [result.testCaseId, result]));
-  const afterById = new Map(current.results.map((result) => [result.testCaseId, result]));
-  const ids = [...new Set([...beforeById.keys(), ...afterById.keys()])].sort();
+  const beforeById = indexUnique(
+    baseline.results,
+    ({ testCaseId }) => testCaseId,
+    "duplicate-test-case-id"
+  );
+  const afterById = indexUnique(
+    current.results,
+    ({ testCaseId }) => testCaseId,
+    "duplicate-test-case-id"
+  );
+  const ids = [...new Set([...beforeById.keys(), ...afterById.keys()])].sort(
+    compareCodeUnits
+  );
   const cases = ids.map((testCaseId): TestCaseComparison => {
     const before = beforeById.get(testCaseId);
     const after = afterById.get(testCaseId);
@@ -269,8 +327,8 @@ export function compareApiTestRuns(
         changed: before?.response?.status !== after?.response?.status,
       },
       latency: metricDelta(
-        wholeMetric(before?.durationMs),
-        wholeMetric(after?.durationMs),
+        toNonNegativeSafeInteger(before?.durationMs),
+        toNonNegativeSafeInteger(after?.durationMs),
         resolvedThresholds.latency
       ),
       payloadBytes: metricDelta(

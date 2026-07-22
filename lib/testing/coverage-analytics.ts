@@ -1,4 +1,6 @@
 import type { EndpointConfig, HttpMethod } from "@/lib/endpoints/types";
+import { ratioBasisPoints } from "./analytics-numbers";
+import { compareCodeUnits } from "./deterministic-order";
 import type { ApiTestCase, ApiTestRun } from "./types";
 
 export type CoverageState =
@@ -138,7 +140,7 @@ function summarizeStates(states: readonly CoverageState[]): CoverageAggregateMet
     known,
     unknown: states.filter((state) => state === "unknown").length,
     notApplicable: states.filter((state) => state === "not-applicable").length,
-    basisPoints: known === 0 ? null : Math.round((covered * 10_000) / known),
+    basisPoints: known === 0 ? null : ratioBasisPoints(covered, known),
   };
 }
 
@@ -160,7 +162,7 @@ function summarizeDocumentedStatuses(
     known,
     unknown: endpoints.filter(({ documentedStatuses }) => documentedStatuses.state === "unknown").length,
     notApplicable: 0,
-    basisPoints: known === 0 ? null : Math.round((covered * 10_000) / known),
+    basisPoints: known === 0 ? null : ratioBasisPoints(covered, known),
   };
 }
 
@@ -173,7 +175,7 @@ function methodStates(endpoints: readonly EndpointCoverage[]): CoverageState[] {
     );
   }
   return [...methods.entries()]
-    .sort(([left], [right]) => left.localeCompare(right))
+    .sort(([left], [right]) => compareCodeUnits(left, right))
     .map(([, covered]) => (covered ? "covered" : "uncovered"));
 }
 
@@ -184,7 +186,7 @@ export function aggregateApiCoverage(input: ApiCoverageInput): ApiCoverageReport
     )
   );
   const endpoints = [...input.endpoints]
-    .sort((left, right) => left.id.localeCompare(right.id))
+    .sort((left, right) => compareCodeUnits(left.id, right.id))
     .map((endpoint): EndpointCoverage => {
       const cases = input.testCases.filter(
         (testCase) =>

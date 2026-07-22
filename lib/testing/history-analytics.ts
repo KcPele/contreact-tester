@@ -1,4 +1,10 @@
 import type { ApiTestRun, TestCaseRunResult } from "./types";
+import {
+  ratioBasisPoints,
+  roundedIntegerRatio,
+  toNonNegativeSafeInteger,
+} from "./analytics-numbers";
+import { compareCodeUnits } from "./deterministic-order";
 
 export type HistoryAggregationOptions = {
   windowSize?: number;
@@ -57,7 +63,7 @@ function chronological(runs: readonly ApiTestRun[]): ApiTestRun[] {
     const time =
       (Number.isFinite(leftTime) ? leftTime : 0) -
       (Number.isFinite(rightTime) ? rightTime : 0);
-    return time === 0 ? left.id.localeCompare(right.id) : time;
+    return time === 0 ? compareCodeUnits(left.id, right.id) : time;
   });
 }
 
@@ -66,14 +72,14 @@ function newestWindow(runs: readonly ApiTestRun[], size: number): ApiTestRun[] {
 }
 
 function rateBasisPoints(count: number, total: number): number | null {
-  return total === 0 ? null : Math.round((count * 10_000) / total);
+  return total === 0 ? null : ratioBasisPoints(count, total);
 }
 
 function durationSamples(results: readonly TestCaseRunResult[]): number[] {
   return results
     .filter(({ status }) => status !== "skipped")
-    .map(({ durationMs }) => Math.max(0, Math.round(durationMs)))
-    .filter(Number.isFinite)
+    .map(({ durationMs }) => toNonNegativeSafeInteger(durationMs))
+    .filter((duration): duration is number => duration !== null)
     .sort((left, right) => left - right);
 }
 
@@ -148,7 +154,7 @@ export function detectFlakyTests(
   }
 
   return [...observations.entries()]
-    .sort(([left], [right]) => left.localeCompare(right))
+    .sort(([left], [right]) => compareCodeUnits(left, right))
     .map(([testCaseId, statuses]) => {
       const samples = statuses.length;
       const passes = statuses.filter((status) => status === "passed").length;
@@ -158,12 +164,13 @@ export function detectFlakyTests(
       const flaky =
         enoughSamples && passes > 0 && failures > 0 && transitions >= minimumTransitions;
       const transitionRate =
-        samples < 2 ? 0 : Math.round((transitions * 10_000) / (samples - 1));
+        samples < 2 ? 0 : (ratioBasisPoints(transitions, samples - 1) ?? 0);
       const balance =
         samples === 0
           ? 0
-          : Math.round((Math.min(passes, failures) * 20_000) / samples);
-      const confidenceBasisPoints = Math.round((transitionRate * balance) / 10_000);
+          : (ratioBasisPoints(Math.min(passes, failures) * 2, samples) ?? 0);
+      const confidenceBasisPoints =
+        roundedIntegerRatio(transitionRate * balance, 10_000) ?? 0;
       const reasons: string[] = [];
       if (!enoughSamples) {
         reasons.push(
