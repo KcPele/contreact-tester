@@ -21,6 +21,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "connectkit": "^1.9.2",
+    "cookie": "1.1.1",
     "drizzle-orm": "^0.45.2",
     "jose": "^6.2.3",
     "lossless-json": "^4.3.0",

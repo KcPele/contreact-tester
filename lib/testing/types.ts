@@ -56,6 +56,29 @@ export type AssertionResult = {
   expected?: unknown;
   actual?: unknown;
   message: string;
+  truncation?: {
+    label?: ValueTruncation;
+    expected?: ValueTruncation;
+    actual?: ValueTruncation;
+    message?: ValueTruncation;
+  };
+};
+
+export type ValueTruncation = {
+  originalBytes: number;
+  storedBytes: number;
+};
+
+export type EvidenceTruncation = {
+  method?: ValueTruncation;
+  url?: ValueTruncation;
+  body?: ValueTruncation;
+  headers?: {
+    originalCount: number;
+    storedCount: number;
+    omittedCount: number;
+    truncatedValueNames: string[];
+  };
 };
 
 export type TestRequestRecord = {
@@ -63,6 +86,7 @@ export type TestRequestRecord = {
   url: string;
   headers: Record<string, string>;
   body?: string;
+  truncation?: EvidenceTruncation;
 };
 
 export type TestResponseRecord = {
@@ -70,6 +94,7 @@ export type TestResponseRecord = {
   headers: Record<string, string>;
   body: unknown;
   durationMs: number;
+  truncation?: EvidenceTruncation;
 };
 
 export type TestCaseRunResult = {
@@ -77,6 +102,7 @@ export type TestCaseRunResult = {
   testCaseId: string;
   endpointId: string;
   testCaseName: string;
+  testCaseNameTruncation?: ValueTruncation;
   status: "passed" | "failed" | "error" | "skipped";
   startedAt: string;
   completedAt: string;
@@ -85,6 +111,8 @@ export type TestCaseRunResult = {
   response?: TestResponseRecord;
   assertionResults: AssertionResult[];
   error?: string;
+  errorCode?: "transport" | "timeout" | "canceled" | "configuration";
+  errorTruncation?: ValueTruncation;
 };
 
 export type ApiTestRun = {
@@ -92,6 +120,7 @@ export type ApiTestRun = {
   suiteId?: string;
   backendId: string;
   name: string;
+  nameTruncation?: ValueTruncation;
   trigger: "manual" | "scheduled" | "ci";
   status: "queued" | "running" | "passed" | "failed" | "canceled";
   startedAt: string;

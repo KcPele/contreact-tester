@@ -5,7 +5,13 @@ import type {
   TestRequestRecord,
   TestResponseRecord,
 } from "./types";
-import { runTestBatch, runTestCase, type RequestExecutor } from "./runner";
+import {
+  runTestBatch,
+  runTestCase,
+  TestCanceledError,
+  TestTimeoutError,
+  type RequestExecutor,
+} from "./runner";
 
 const request: TestRequestRecord = {
   method: "GET",
@@ -149,6 +155,141 @@ describe("runTestCase", () => {
       status: "passed",
     });
   });
+
+  test("redacts and bounds raw executor evidence before snapshotting", async () => {
+    const definition = testCase("raw");
+    definition.name = "Case raw-secret";
+    definition.assertions.push({
+      id: "raw-token",
+      kind: "body-path-equals",
+      label: "raw-secret assertion",
+      enabled: true,
+      path: "token",
+      expected: "raw-secret",
+    });
+    const executor: RequestExecutor = async () => ({
+      request: {
+        method: "raw-secret",
+        url: "https://user:raw-secret@example.com?token=raw-secret",
+        headers: { Authorization: "Bearer raw-secret" },
+        body: JSON.stringify({ password: "raw-secret", padding: "x".repeat(100) }),
+      },
+      response: {
+        status: 200,
+        headers: { "set-cookie": "session=raw-secret" },
+        body: { token: "raw-secret", padding: "x".repeat(100) },
+        durationMs: 5,
+      },
+    });
+
+    const result = await runTestCase(
+      { testCase: definition, endpointId: "endpoint-raw" },
+      executor,
+      dependencies(),
+      { evidence: { secretValues: ["raw-secret"], maxBodyBytes: 48 } }
+    );
+
+    const persisted = JSON.stringify(result);
+    expect(persisted).not.toContain("raw-secret");
+    expect(result.request?.truncation?.body).toBeDefined();
+    expect(result.response?.truncation?.body).toBeDefined();
+    expect(result.assertionResults[1]).toMatchObject({
+      expected: "[REDACTED]",
+      actual: "[REDACTED]",
+    });
+  });
+
+  test("redacts secrets from thrown transport errors", async () => {
+    const executor: RequestExecutor = async () => {
+      throw new Error("Connection failed with raw-secret");
+    };
+    const result = await runTestCase(
+      { testCase: testCase("secret-error"), endpointId: "endpoint-error" },
+      executor,
+      dependencies(),
+      { evidence: { secretValues: ["raw-secret"] } }
+    );
+
+    expect(result.error).toBe("Connection failed with [REDACTED]");
+  });
+});
+
+describe("runTestCase execution controls", () => {
+  test("times out with a typed error, aborts execution, and clears its timer", async () => {
+    vi.useFakeTimers();
+    try {
+      let executionSignal: AbortSignal | undefined;
+      const executor: RequestExecutor = async (_input, context) => {
+        executionSignal = context.signal;
+        return new Promise<never>(() => undefined);
+      };
+
+      const pending = runTestCase(
+        { testCase: testCase("timeout"), endpointId: "endpoint-timeout" },
+        executor,
+        dependencies(),
+        { timeoutMs: 25 }
+      );
+      await vi.advanceTimersByTimeAsync(25);
+      const result = await pending;
+
+      expect(result).toMatchObject({
+        status: "error",
+        errorCode: "timeout",
+        error: "Request timed out after 25 ms",
+      });
+      expect(executionSignal?.aborted).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
+      expect(new TestTimeoutError(25)).toMatchObject({ code: "timeout" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("supports external cancellation with a typed error and no dangling timer", async () => {
+    vi.useFakeTimers();
+    try {
+      const controller = new AbortController();
+      const executor: RequestExecutor = async () =>
+        new Promise<never>(() => undefined);
+      const pending = runTestCase(
+        { testCase: testCase("cancel"), endpointId: "endpoint-cancel" },
+        executor,
+        dependencies(),
+        { timeoutMs: 500, signal: controller.signal }
+      );
+
+      controller.abort("User canceled");
+      const result = await pending;
+
+      expect(result).toMatchObject({
+        status: "error",
+        errorCode: "canceled",
+        error: "Request was canceled",
+      });
+      expect(vi.getTimerCount()).toBe(0);
+      expect(new TestCanceledError()).toMatchObject({ code: "canceled" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("clears the timeout after successful execution", async () => {
+    vi.useFakeTimers();
+    try {
+      const executor: RequestExecutor = async () => ({ request, response: response(200, 2) });
+      const result = await runTestCase(
+        { testCase: testCase("quick"), endpointId: "endpoint-quick" },
+        executor,
+        dependencies(),
+        { timeoutMs: 100 }
+      );
+      expect(result.status).toBe("passed");
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("runTestBatch", () => {
@@ -249,6 +390,39 @@ describe("runTestBatch", () => {
     expect(run.results.map((result) => result.testCaseId)).toEqual([
       "first",
       "second",
+    ]);
+  });
+
+  test("marks a canceled batch and skips remaining cases", async () => {
+    const controller = new AbortController();
+    const executor = vi.fn<RequestExecutor>(async () => {
+      controller.abort();
+      return new Promise<never>(() => undefined);
+    });
+
+    const run = await runTestBatch(
+      {
+        backendId: "backend-1",
+        name: "Canceled raw-secret batch",
+        trigger: "manual",
+        testCases: [testCase("first"), testCase("second")],
+        stopOnFailure: false,
+      },
+      executor,
+      dependencies(),
+      {
+        signal: controller.signal,
+        timeoutMs: 100,
+        evidence: { secretValues: ["raw-secret"] },
+      }
+    );
+
+    expect(executor).toHaveBeenCalledTimes(1);
+    expect(run).toMatchObject({ status: "canceled", errors: 1, skipped: 1 });
+    expect(run.name).toBe("Canceled [REDACTED] batch");
+    expect(run.results.map((result) => result.status)).toEqual([
+      "error",
+      "skipped",
     ]);
   });
 });
