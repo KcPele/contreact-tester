@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { SavedContract } from "@/components/dashboard/types";
+import type { SavedContract } from "@/modules/dashboard/types";
 import { safeJSONStorage } from "./safe-storage";
 
 type ContractsState = {

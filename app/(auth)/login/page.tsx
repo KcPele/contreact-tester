@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel, FieldError } from "@/components/ui/field";
-import { AuthLayout } from "@/components/auth/auth-layout";
+import { AuthLayout } from "@/modules/auth/auth-layout";
 import { Spinner } from "@/components/ui/spinner";
 
 export default function LoginPage() {

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel, FieldError, FieldDescription } from "@/components/ui/field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AuthLayout } from "@/components/auth/auth-layout";
+import { AuthLayout } from "@/modules/auth/auth-layout";
 import { Spinner } from "@/components/ui/spinner";
 
 export default function SignupPage() {

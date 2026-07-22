@@ -1,5 +1,5 @@
 import { decodeFunctionData, toFunctionSignature, type AbiFunction } from "viem";
-import type { SavedContract } from "@/components/dashboard/types";
+import type { SavedContract } from "@/modules/dashboard/types";
 
 export type CalldataMatch = {
   contractName: string;

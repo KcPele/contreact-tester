@@ -1,5 +1,5 @@
-import type { FieldDescriptor } from "@/components/contract/types";
-import { buildField } from "@/components/contract/utils/abi-form";
+import type { FieldDescriptor } from "@/modules/contract/types";
+import { buildField } from "@/modules/contract/utils/abi-form";
 import { useBindingsStore } from "@/lib/stores/bindings-store";
 import { stringifyBoundValue } from "./sources";
 

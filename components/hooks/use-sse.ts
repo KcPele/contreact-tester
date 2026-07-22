@@ -24,7 +24,7 @@ import {
   exitSession,
   respondToPending,
 } from "@/lib/live/session-actions";
-import type { SavedContract } from "@/components/dashboard/types";
+import type { SavedContract } from "@/modules/dashboard/types";
 import type { EndpointConfig } from "@/lib/stores/endpoints-store";
 import type { ActivityEntry } from "@/lib/stores/activity-store";
 import type { ChannelPatch } from "@/lib/live/channels";

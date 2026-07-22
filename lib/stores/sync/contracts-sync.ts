@@ -2,7 +2,7 @@ import { useContractsStore } from "@/lib/stores/contracts-store";
 import { isLoggedIn } from "./is-logged-in";
 import { isApplyingRemote } from "./remote-apply";
 import { syncHeaders } from "./client-id";
-import type { SavedContract } from "@/components/dashboard/types";
+import type { SavedContract } from "@/modules/dashboard/types";
 
 let initialized = false;
 let syncing = false;
