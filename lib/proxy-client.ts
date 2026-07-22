@@ -31,6 +31,7 @@ export async function proxyFetch({
   auth = true,
   headers: extraHeaders,
   profileId,
+  signal,
 }: {
   url: string;
   method?: HttpMethod;
@@ -40,6 +41,8 @@ export async function proxyFetch({
   headers?: Record<string, string>;
   /** Backend profile to resolve baseUrl/token from. */
   profileId?: string;
+  /** Cancels the browser-to-proxy request. */
+  signal?: AbortSignal;
 }): Promise<ProxyResult> {
   const store = useAuthStore.getState();
   const resolvedProfileId =
@@ -50,6 +53,7 @@ export async function proxyFetch({
 
   const response = await fetch("/api/proxy", {
     method: "POST",
+    signal,
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       url: resolveUrl(url, baseUrl),

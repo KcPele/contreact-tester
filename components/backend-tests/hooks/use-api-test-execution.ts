@@ -14,6 +14,10 @@ import {
   runTestBatch,
   type RequestExecutor,
 } from "@/lib/testing/runner";
+import {
+  materializeRequestVariant,
+  type RequestInputDescriptor,
+} from "@/lib/testing/request-variants";
 import type { ApiTestCase, ApiTestRun } from "@/lib/testing/types";
 
 type RunRequest = {
@@ -23,46 +27,14 @@ type RunRequest = {
   stopOnFailure?: boolean;
 };
 
-function omitRequiredInput(endpoint: EndpointConfig): EndpointConfig {
-  const requiredQuery = endpoint.queryParams?.find((param) => param.required);
-  if (requiredQuery) {
-    return {
-      ...endpoint,
-      queryParams: endpoint.queryParams?.map((param) =>
-        param === requiredQuery ? { ...param, enabled: false } : param
-      ),
-    };
-  }
-  const pathSegment = endpoint.url.match(/\/?\{[^}]+\}/)?.[0];
-  if (!pathSegment) {
-    throw new Error("This endpoint has no representable required input to omit.");
-  }
-  return { ...endpoint, url: endpoint.url.replace(pathSegment, "") || "/" };
-}
-
-function withoutAuthHeaders(
-  headers: Record<string, string>,
-  token: string | null | undefined
-) {
-  return Object.fromEntries(
-    Object.entries(headers).filter(([name, value]) => {
-      const normalized = name.replace(/[^a-z0-9]/gi, "").toLowerCase();
-      const sensitiveName = ["authorization", "cookie", "token", "apikey"].some(
-        (term) => normalized === term || normalized.endsWith(term)
-      );
-      return !sensitiveName && (!token || !value.includes(token));
-    })
-  );
-}
-
-function endpointForVariant(endpoint: EndpointConfig, testCase: ApiTestCase) {
-  if (testCase.requestVariant === "missing-required") {
-    return omitRequiredInput(endpoint);
-  }
-  if (testCase.requestVariant === "invalid-types") {
-    throw new Error("Invalid-type execution needs imported input type metadata.");
-  }
-  return endpoint;
+function requestInputs(endpoint: EndpointConfig): RequestInputDescriptor[] {
+  return (endpoint.queryParams ?? [])
+    .filter((param) => param.enabled)
+    .map((param) => ({
+      location: "query" as const,
+      name: param.name,
+      required: param.required,
+    }));
 }
 
 export function useApiTestExecution(backendId: string) {
@@ -77,7 +49,13 @@ export function useApiTestExecution(backendId: string) {
       suiteId,
       stopOnFailure = false,
     }: RunRequest) => {
-      const execute: RequestExecutor = async ({ testCase, endpointId }) => {
+      const profile = useAuthStore.getState().profiles[backendId];
+      if (!profile) throw new Error("The backend profile no longer exists.");
+
+      const execute: RequestExecutor = async (
+        { testCase, endpointId },
+        { signal }
+      ) => {
         const auth = useAuthStore.getState();
         const endpoints = useEndpointsStore.getState().endpoints;
         const source = endpoints.find((endpoint) => endpoint.id === endpointId);
@@ -86,42 +64,46 @@ export function useApiTestExecution(backendId: string) {
         if (sourceBackendId !== backendId) {
           throw new Error("The test endpoint belongs to another backend.");
         }
-        const profile = auth.profiles[backendId];
-        if (!profile) throw new Error("The backend profile no longer exists.");
-
-        const endpoint = endpointForVariant(source, testCase);
-        const withoutAuth = testCase.requestVariant === "without-auth";
-        const context = buildEndpointContext(address, chainId, backendId, {
-          includeToken: !withoutAuth,
-        });
-        const prepared = prepareEndpointExecution(endpoint, context);
-        const headers = withoutAuth
-          ? withoutAuthHeaders(prepared.headers, profile.token)
-          : prepared.headers;
+        const context = buildEndpointContext(address, chainId, backendId);
+        const prepared = prepareEndpointExecution(source, context);
+        const absoluteUrl = resolveUrl(prepared.url, profile.baseUrl);
+        const materialized = materializeRequestVariant(
+          {
+            request: {
+              method: source.method,
+              url: absoluteUrl,
+              headers: {
+                ...prepared.headers,
+                ...(profile.token
+                  ? { authorization: `Bearer ${profile.token}` }
+                  : {}),
+              },
+              body: prepared.body,
+            },
+            inputs: requestInputs(source),
+            auth: { headerNames: ["authorization"] },
+          },
+          testCase.requestVariant
+        );
+        if (!materialized.supported) {
+          throw new Error(materialized.reason);
+        }
+        const request = materialized.request;
         const started = performance.now();
         const result = await proxyFetch({
-          url: prepared.url,
-          method: endpoint.method,
-          body: prepared.body,
-          headers,
+          url: request.url,
+          method: source.method,
+          body: request.body,
+          headers: request.headers,
           profileId: backendId,
-          auth: !withoutAuth,
+          auth: false,
+          signal,
         });
         const durationMs = Math.round(performance.now() - started);
         if ("error" in result) throw new Error(result.error);
 
         return {
-          request: {
-            method: endpoint.method,
-            url: resolveUrl(prepared.url, profile.baseUrl),
-            headers: {
-              ...headers,
-              ...(!withoutAuth && profile.token
-                ? { authorization: "[REDACTED]" }
-                : {}),
-            },
-            body: prepared.body,
-          },
+          request,
           response: {
             status: result.status,
             headers: result.headers,
@@ -140,7 +122,14 @@ export function useApiTestExecution(backendId: string) {
           stopOnFailure,
           suiteId,
         },
-        execute
+        execute,
+        undefined,
+        {
+          timeoutMs: 30_000,
+          evidence: {
+            secretValues: profile.token ? [profile.token] : [],
+          },
+        }
       );
     },
     onSuccess: (run) => {

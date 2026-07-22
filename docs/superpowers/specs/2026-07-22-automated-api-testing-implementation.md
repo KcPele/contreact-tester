@@ -162,7 +162,7 @@ This table is updated by the primary supervising task after every audit.
 
 | Stream | Current task | Status | Last audit | Next task |
 |---|---|---|---|---|
-| A — engine | Request variants, timeout, bounded evidence, and redaction | wave 2 in progress | Wave 1 audited, 26 focused tests passed, integrated as `64f7870` | OpenRouter gateway types and model policy |
+| A — engine | Progress, retries, extraction variables, and setup/teardown primitives | wave 3 in progress | Wave 2 audited, 48 focused engine tests passed; variant/evidence engine integrated as `fd5a67b` and connected to the UI runner | Headless/CI orchestration and result export |
 | B — authoring | Suite authoring and bulk test management | wave 2 in progress | Wave 1 audited, 13 focused tests passed, integrated as `2009e22`; integer type compatibility fixed by primary | Data-driven cases and environment variables |
 | C — AI platform | OpenRouter gateway, model catalogue, and model policy | wave 2 in progress | Reports Wave 1 audited, 7 focused tests passed, integrated as `4ed7a99` | AI test-generation schemas and versioned prompts |
 
@@ -171,7 +171,7 @@ This table is updated by the primary supervising task after every audit.
 | Area | Status | Current behavior | Next integration |
 |---|---|---|---|
 | Global navigation | implemented, verification pending | Responsive active Testing link and backend-aware Testing workspace routes. | Add suite and AI surfaces as their Wave 2 streams land. |
-| Test execution | implemented, verification pending | Run one case, one endpoint, or all enabled backend cases through the existing proxy/auth path. | Adopt Stream A timeout, variants, and centralized evidence policy. |
+| Test execution | implemented, focused verification passed | Run one case, one endpoint, or all enabled backend cases through the existing proxy/auth path, with metadata-driven variants, 30-second cancellation-aware timeout, and centralized bounded evidence policy. | Add visible progress/cancel controls, retries, extraction variables, and setup/teardown as Stream A Wave 3 lands. |
 | Reports wiring | implemented, verification pending | Completed runs are persisted as immutable redacted reports; run and case re-run callbacks are connected. | Add progress events and route directly to the completed report. |
 | Proxy evidence | implemented, verification pending | Test responses include upstream headers, with `set-cookie` redacted server-side. | Add transport timing when the runner supports it. |
 | Backend page | authoring available | Backend configuration continues to show endpoint test authoring. | Replace the long page with Overview/Endpoints/Tests/Runs tabs. |
@@ -272,3 +272,4 @@ or model policy) while the primary task retains all navigation and AI UI work.
 | 2026-07-22 | Stream B Wave 1 passed supervisor audit and 13 focused tests, then was integrated as `2009e22`. Primary fixed integer-type editor parity; Stream B immediately began suites and bulk test management. |
 | 2026-07-22 | Stream C Wave 1 passed supervisor audit and 7 focused tests, then was integrated as `4ed7a99`. Stream C immediately began the server-only OpenRouter gateway, catalogue, and model-policy foundation. |
 | 2026-07-22 | Primary integration added responsive Testing navigation, backend-context routes, one/endpoint/all execution, existing proxy/auth reuse, response-header evidence, report persistence, and re-run wiring. Focused TypeScript and ESLint checks passed; full integration verification remains pending. |
+| 2026-07-22 | Stream A Wave 2 passed supervisor audit: deterministic request variants, conservative auth/cookie removal, bounded secret-redacted evidence, typed timeout/cancellation, and immutable snapshots. Integrated as `fd5a67b`; primary replaced provisional UI-runner mutations, forwarded abort signals through the proxy client, and verified 48 focused engine tests plus TypeScript/ESLint. Stream A immediately began Wave 3 progress/retry/extraction/setup-teardown primitives. |
