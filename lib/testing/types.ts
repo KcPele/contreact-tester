@@ -172,3 +172,42 @@ export type TestExecutionInput = {
   testCase: ApiTestCase;
   endpointId: string;
 };
+
+export type EnvironmentVariable = {
+  id: string;
+  name: string;
+  value: string;
+};
+
+export type SecretReference = {
+  id: string;
+  name: string;
+  source: "runtime" | "backend-token";
+  reference: string;
+};
+
+export type ApiTestEnvironment = {
+  id: string;
+  backendId: string;
+  name: string;
+  variables: EnvironmentVariable[];
+  secretReferences: SecretReference[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ApiTestDataRow = {
+  id: string;
+  enabled: boolean;
+  values: Record<string, string>;
+};
+
+export type ApiTestDataTable = {
+  id: string;
+  backendId: string;
+  name: string;
+  columns: string[];
+  rows: ApiTestDataRow[];
+  createdAt: string;
+  updatedAt: string;
+};
