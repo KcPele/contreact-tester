@@ -1,5 +1,10 @@
-import { ArrowDownToLine, ArrowUpFromLine } from "lucide-react";
+"use client";
+
+import { ArrowDownToLine, ArrowUpFromLine, Copy } from "lucide-react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { createCurlCommand } from "@/lib/testing/replay-command";
 import type { TestCaseRunResult } from "@/lib/testing/types";
 import { formatDuration, formatEvidence } from "./test-reports-utils";
 
@@ -31,11 +36,28 @@ function EvidenceBody({ label, value }: { label: string; value: unknown }) {
 }
 
 export function TestReportEvidence({ result }: { result: TestCaseRunResult }) {
+  async function copyReplayCommand() {
+    if (!result.request) return;
+    try {
+      await navigator.clipboard.writeText(createCurlCommand(result.request));
+      toast.success("Redacted cURL command copied");
+    } catch {
+      toast.error("The browser could not copy the replay command.");
+    }
+  }
+
   return (
     <div className="grid gap-3 xl:grid-cols-2">
       <section className="flex min-w-0 flex-col gap-3 rounded-lg border p-3" aria-label="Request evidence">
-        <div className="flex items-center gap-2 font-medium">
-          <ArrowUpFromLine className="size-4 text-muted-foreground" /> Request
+        <div className="flex items-center justify-between gap-2 font-medium">
+          <span className="flex items-center gap-2">
+            <ArrowUpFromLine className="size-4 text-muted-foreground" /> Request
+          </span>
+          {result.request ? (
+            <Button variant="ghost" size="xs" onClick={copyReplayCommand}>
+              <Copy data-icon="inline-start" /> Copy cURL
+            </Button>
+          ) : null}
         </div>
         {result.request ? (
           <>
