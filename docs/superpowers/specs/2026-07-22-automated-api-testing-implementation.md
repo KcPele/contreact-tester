@@ -164,13 +164,13 @@ This table is updated by the primary supervising task after every audit.
 |---|---|---|---|---|
 | A — engine | Progress, retries, extraction variables, and setup/teardown primitives | wave 3 in progress | Wave 2 audited, 48 focused engine tests passed; variant/evidence engine integrated as `fd5a67b` and connected to the UI runner | Headless/CI orchestration and result export |
 | B — authoring | Data-driven cases, environment profiles, and variable templates | wave 3 in progress | Wave 2 audited, 14 focused tests passed; suite authoring/bulk generation integrated as `4683aa1`, connected, and browser-verified | Dataset iteration and variable resolution in the execution bridge |
-| C — AI platform | OpenRouter gateway, model catalogue, and model policy | wave 2 in progress | Reports Wave 1 audited, 7 focused tests passed, integrated as `4ed7a99` | AI test-generation schemas and versioned prompts |
+| C — AI platform | Schema-validated, versioned AI test-draft generation | wave 3 in progress | OpenRouter foundation audited with 38 focused tests and integrated as `a00e27a`; server-only key, model catalogue, policies, budgets, privacy, cost, and safe retry/error contracts verified | Typed supervised runner tools and AI run provenance |
 
 ## Primary integration board
 
 | Area | Status | Current behavior | Next integration |
 |---|---|---|---|
-| Global navigation | implemented and browser-verified | Responsive active Testing link and backend-aware Tests/Suites/Runs/AI workspace routes. | Replace the AI placeholder when Stream C lands. |
+| Global navigation | implemented | Responsive active Testing link and backend-aware Tests/Suites/Runs/AI workspace routes; AI now has model catalogue, policy, budget, privacy, and per-backend selection UI. | Connect reviewable draft generation when Stream C Wave 3 lands; perform consolidated UI verification after feature implementation completes. |
 | Test execution | implemented, focused verification passed | Run one case, one endpoint, or all enabled backend cases through the existing proxy/auth path, with metadata-driven variants, 30-second cancellation-aware timeout, and centralized bounded evidence policy. | Add visible progress/cancel controls, retries, extraction variables, and setup/teardown as Stream A Wave 3 lands. |
 | Reports wiring | implemented and browser-verified | Completed runs are persisted as immutable redacted reports; run/case re-run, filtering, deletion, copyable redacted cURL replay commands, and JSON/JUnit XML/readable HTML exports are connected. | Add live progress events, comparisons, and direct links to completed reports. |
 | Proxy evidence | implemented, verification pending | Test responses include upstream headers, with `set-cookie` redacted server-side. | Add transport timing when the runner supports it. |
@@ -277,3 +277,4 @@ or model policy) while the primary task retains all navigation and AI UI work.
 | 2026-07-22 | Primary added portable report artifacts: full redacted JSON evidence, standards-shaped JUnit XML for CI, and a self-contained readable HTML report. Serializer safety/escaping checks, TypeScript, ESLint, and browser UI verification passed. |
 | 2026-07-22 | Primary added deterministic, shell-safe cURL replay commands to request evidence. Commands use the already-redacted immutable request snapshot; focused quoting tests and an in-browser clipboard/toast check passed. |
 | 2026-07-22 | Primary fixed a suite-hydration ordering edge case found during integration audit: valid persisted case membership is retained when endpoint metadata has not hydrated yet, while duplicates and missing cases are still removed. The store regression suite now covers this refresh sequence. |
+| 2026-07-22 | Stream C OpenRouter foundation passed two review rounds and 38 focused tests, then was integrated as `a00e27a`. Primary added the backend-scoped AI model catalogue/settings surface with capability filtering, budgets, privacy defaults, and server-configuration guidance. Stream C immediately began schema-validated draft generation. Per user direction, further browser/UI verification is deferred until all active feature waves are integrated. |
