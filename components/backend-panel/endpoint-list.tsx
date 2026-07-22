@@ -1,9 +1,18 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
-import { PictureInPicture2, Plus, Radio } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { PictureInPicture2, Plus, Radio, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { usePanelsStore } from "@/lib/stores/panels-store";
@@ -27,8 +36,23 @@ export function EndpointList({
     [allEndpoints, defaultProfileId, profileId]
   );
   const openForm = useEndpointsStore((s) => s.openForm);
+  const replaceEndpoints = useEndpointsStore((s) => s.replaceEndpoints);
   const panels = usePanelsStore((s) => s.panels);
   const closePanel = usePanelsStore((s) => s.closePanel);
+  const [confirmRemoveAll, setConfirmRemoveAll] = useState(false);
+
+  function removeAll() {
+    // Drop only this backend's endpoints; keep every other backend's intact.
+    replaceEndpoints(
+      allEndpoints.filter(
+        (e) => (e.backendId ?? defaultProfileId) !== profileId
+      )
+    );
+    toast.success(
+      `Removed ${endpoints.length} ${endpoints.length === 1 ? "endpoint" : "endpoints"}`
+    );
+    setConfirmRemoveAll(false);
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -36,12 +60,45 @@ export function EndpointList({
         <h3 className="font-heading text-base font-semibold">Endpoints</h3>
         <div className="flex items-center gap-2">
           {headerAction}
+          {endpoints.length > 0 ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-destructive hover:text-destructive"
+              onClick={() => setConfirmRemoveAll(true)}
+            >
+              <Trash2 data-icon="inline-start" />
+              Remove all
+            </Button>
+          ) : null}
           <Button variant="outline" size="sm" onClick={() => openForm({ backendId: profileId })}>
             <Plus data-icon="inline-start" />
             Add
           </Button>
         </div>
       </div>
+
+      <Dialog open={confirmRemoveAll} onOpenChange={setConfirmRemoveAll}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="font-heading">Remove all endpoints</DialogTitle>
+            <DialogDescription>
+              Delete all {endpoints.length}{" "}
+              {endpoints.length === 1 ? "endpoint" : "endpoints"} on this
+              backend? This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmRemoveAll(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={removeAll}>
+              <Trash2 data-icon="inline-start" />
+              Remove all
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {endpoints.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-8 text-center">

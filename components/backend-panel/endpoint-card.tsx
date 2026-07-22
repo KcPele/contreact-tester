@@ -42,10 +42,17 @@ export function EndpointCard({
   const openForm = useEndpointsStore((s) => s.openForm);
   const openPanel = usePanelsStore((s) => s.openPanel);
   const { play, isPlaying } = useEndpointPlay(endpoint);
+  // Whole card collapses by default — expand to see request values + response.
+  const [expanded, setExpanded] = useState(false);
+  // Independent collapse for the response block, once expanded.
   const [open, setOpen] = useState(true);
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border bg-card p-3">
+    <Collapsible
+      open={expanded}
+      onOpenChange={setExpanded}
+      className="flex flex-col gap-2 rounded-lg border bg-card p-3"
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Badge variant="outline" className="shrink-0 font-mono text-[10px]">
@@ -93,7 +100,11 @@ export function EndpointCard({
           <Button
             size="sm"
             disabled={isPlaying}
-            onClick={() => play()}
+            // Playing while collapsed opens the card so the response shows.
+            onClick={() => {
+              setExpanded(true);
+              play();
+            }}
             aria-label={`Play ${endpoint.name}`}
           >
             {isPlaying ? (
@@ -103,6 +114,21 @@ export function EndpointCard({
             )}
             Play
           </Button>
+          <CollapsibleTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`${expanded ? "Collapse" : "Expand"} ${endpoint.name}`}
+              className="text-muted-foreground"
+            >
+              <ChevronDown
+                className={cn(
+                  "transition-transform duration-200",
+                  expanded && "rotate-180"
+                )}
+              />
+            </Button>
+          </CollapsibleTrigger>
         </div>
       </div>
 
@@ -110,20 +136,21 @@ export function EndpointCard({
         {endpoint.url}
       </p>
 
-      <EndpointRequestFields endpoint={endpoint} />
+      <CollapsibleContent className="flex flex-col gap-2">
+        <EndpointRequestFields endpoint={endpoint} />
 
-      {methodAllowsBody(endpoint.method) ? (
-        <div className="flex flex-col gap-1.5 rounded-md border border-dashed p-2">
-          <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-            Body — drop values onto fields
-          </span>
-          <BodyTree endpointId={endpoint.id} body={endpoint.body} />
-        </div>
-      ) : null}
+        {methodAllowsBody(endpoint.method) ? (
+          <div className="flex flex-col gap-1.5 rounded-md border border-dashed p-2">
+            <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+              Body — drop values onto fields
+            </span>
+            <BodyTree endpointId={endpoint.id} body={endpoint.body} />
+          </div>
+        ) : null}
 
-      <EndpointResponseDocs responses={endpoint.responseDefinitions ?? []} />
+        <EndpointResponseDocs responses={endpoint.responseDefinitions ?? []} />
 
-      {response ? (
+        {response ? (
         <Collapsible open={open} onOpenChange={setOpen}>
           <div className="flex items-center justify-between">
             <Badge
@@ -165,7 +192,8 @@ export function EndpointCard({
             )}
           </CollapsibleContent>
         </Collapsible>
-      ) : null}
-    </div>
+        ) : null}
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

@@ -15,7 +15,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -253,7 +252,7 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
           if (!next) reset();
         }}
       >
-        <DialogContent className="max-h-[90vh] overflow-hidden sm:max-w-4xl">
+        <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle className="font-heading">Import Swagger / OpenAPI</DialogTitle>
             <DialogDescription>
@@ -291,7 +290,10 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
                   value={text}
                   onChange={(event) => setText(event.target.value)}
                   placeholder='{"openapi":"3.1.0","info":{"title":"My API"},"paths":{}}'
-                  className="min-h-44 font-mono text-xs"
+                  // Cap the height — the base Textarea uses field-sizing-content
+                  // and would otherwise grow to fit a whole pasted spec and
+                  // overflow the screen. Scroll past the cap instead.
+                  className="max-h-[40vh] min-h-44 overflow-auto font-mono text-xs"
                 />
                 <Button onClick={() => parse(text)} disabled={!text.trim()} className="self-end">
                   Preview specification
@@ -392,7 +394,7 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
                 </div>
               </div>
 
-              <ScrollArea className="min-h-0 flex-1 rounded-lg border">
+              <div className="max-h-[55vh] min-h-0 flex-1 overflow-y-auto rounded-lg border">
                 <div className="flex flex-col gap-4 p-3">
                   {grouped.map(([tag, actions]) => {
                     const safe = actions.filter((action) => action.kind !== "conflict");
@@ -414,11 +416,12 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
                           <label
                             key={action.key}
                             className={cn(
-                              "grid cursor-pointer grid-cols-[1rem_auto_1fr_auto] items-start gap-2 rounded-md border p-2.5",
+                              " cursor-pointer flex items-start gap-2 rounded-md border p-2.5",
                               action.kind === "conflict" && "border-amber-500/40 bg-amber-500/5"
                             )}
                           >
-                            <SelectionBox
+                          <div className="flex w-fit gap-1 items-center">
+                              <SelectionBox
                               checked={selected.has(action.key)}
                               label={`Import ${action.key}`}
                               onChange={(next) => toggleAction(action, next)}
@@ -426,7 +429,9 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
                             <Badge variant="outline" className="font-mono text-[10px]">
                               {action.operation.method}
                             </Badge>
-                            <span className="min-w-0">
+                          </div>
+                           <div className="flex-1 flex justify-between w-full">
+                             <span className="min-w-0">
                               <span className="block truncate font-mono text-xs">
                                 {action.operation.path}
                               </span>
@@ -451,13 +456,14 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
                             >
                               {ACTION_LABELS[action.kind]}
                             </Badge>
+                           </div>
                           </label>
                         ))}
                       </section>
                     );
                   })}
                 </div>
-              </ScrollArea>
+              </div>
             </div>
           )}
 
