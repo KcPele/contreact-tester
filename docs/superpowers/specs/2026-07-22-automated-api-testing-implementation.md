@@ -24,6 +24,8 @@ durable reports showing exactly what passed, failed, or errored.
    assertion results, and expected-versus-actual values.
 8. Re-run a failed case after correcting the API or expectation.
 9. Keep multiple historical runs for comparison and debugging.
+10. Optionally choose an OpenRouter model to generate reviewed test drafts,
+    conduct a supervised bounded run, or explain deterministic failures.
 
 ## MVP scope
 
@@ -132,6 +134,27 @@ materialization
 - Existing endpoint Play behavior remains unchanged.
 - Team/database persistence is a second wave after local execution is proven;
   interfaces must not block adding it.
+- OpenRouter remains behind a server-only model gateway. AI may propose cases
+  and invoke the deterministic runner through approved tools, but cannot own
+  pass/fail decisions or receive secrets.
+
+## AI automation scope
+
+The provider, security, model-selection, agent-tool, budget, record, and UI
+contract lives in `2026-07-22-openrouter-ai-test-automation-design.md`.
+
+The near-term sequence is:
+
+1. complete and trust deterministic authoring, execution, and reports;
+2. add a server-only OpenRouter gateway and normalized model catalogue;
+3. add a capability-aware model picker and project/run defaults;
+4. generate schema-validated draft tests that require review;
+5. let a supervised agent invoke only typed, policy-checked runner tools;
+6. keep AI activity, cost, and provenance beside—not inside—test outcomes.
+
+Primary-task UI ownership covers the global Testing navigation, backend-level
+Tests/Suites/Runs tabs, AI Runner surfaces, model settings, responsive layouts,
+accessible interaction, and context-preserving routes.
 
 ## Parallel work board
 
@@ -139,9 +162,9 @@ This table is updated by the primary supervising task after every audit.
 
 | Stream | Current task | Status | Last audit | Next task |
 |---|---|---|---|---|
-| A — engine | Pure assertion evaluator and execution coordinator | queued | — | Request variants, timeout, and redaction hardening |
-| B — authoring | Test-definition store, case generator, and authoring UI | queued | — | Suite authoring and bulk generation UX |
-| C — reports | Run-history store and reports UI | queued | — | Connect live execution and re-run actions |
+| A — engine | Pure assertion evaluator and execution coordinator | in progress | 600-line limit and ownership reconfirmed | Request variants, timeout, and redaction hardening |
+| B — authoring | Test-definition store, case generator, and authoring UI | in progress | 600-line limit and ownership reconfirmed | Suite authoring and bulk generation UX |
+| C — reports | Run-history store and reports UI | in progress | 600-line limit and ownership reconfirmed | Connect live execution and re-run actions |
 
 ## File ownership for parallel wave 1
 
@@ -224,8 +247,14 @@ After wave 1 audits, keep all three tasks active with different next work:
 - Stream C: live execution progress, report drilldown, failure filters, re-run,
   deletion/retention controls, and summary trends.
 
+After one stream completes and passes audit, its next isolated assignment may
+start the OpenRouter server foundation (gateway types, catalogue normalization,
+or model policy) while the primary task retains all navigation and AI UI work.
+
 ## Progress log
 
 | Time | Event |
 |---|---|
 | 2026-07-22 | MVP scope, shared domain contract, parallel seams, acceptance criteria, and audit process defined. |
+| 2026-07-22 | Shared foundation committed as `9a046f2`. Three GPT-5.6-sol/medium worktree tasks dispatched for engine, authoring/generation, and reports/history. |
+| 2026-07-22 | Reconfirmed clean module boundaries and the strict under-600-line rule with all three tasks. Added the researched OpenRouter AI automation design and reserved top-level Testing/AI navigation for the primary task. |

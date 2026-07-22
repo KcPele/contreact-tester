@@ -48,6 +48,7 @@ patterns from the following systems and standards:
 - [OpenTelemetry context propagation](https://opentelemetry.io/docs/specs/otel/context/api-propagators/): trace-context injection and correlation across service boundaries.
 - [Postman multi-protocol support](https://learning.postman.com/docs/sending-requests/requests/): HTTP, GraphQL, gRPC, WebSocket, MQTT, and SOAP as expected API-client coverage.
 - [Postman enterprise capabilities](https://learning.postman.com/docs/administration/enterprise/about-postman-enterprise): SSO, SCIM, audit logs, governance, private API discovery, and internal-network monitoring.
+- [OpenRouter API](https://openrouter.ai/docs/api-reference/overview): multi-model chat completions, structured outputs, tool calling, routing, usage accounting, and privacy controls.
 
 These products should be treated as evidence of customer expectations, not as
 interfaces to copy directly.
@@ -356,6 +357,10 @@ limits. Destructive cases should default to non-production environments.
 AI should accelerate authoring and diagnosis while leaving execution and pass/
 fail decisions deterministic and reviewable.
 
+OpenRouter is the model gateway for this product. The complete provider,
+security, agent-tool, cost, reproducibility, and UI contract is defined in
+`2026-07-22-openrouter-ai-test-automation-design.md`.
+
 | Priority | Feature | Required behavior |
 |---|---|---|
 | P2 | Assertion suggestions | Propose assertions from OpenAPI plus observed responses; require user approval. |
@@ -393,6 +398,7 @@ The UI should remain coherent instead of adding unrelated tools to one page.
 | Tests | Endpoint test cases and assertion authoring. |
 | Suites | Ordered workflows, setup/teardown, data, and run configuration. |
 | Runs | Active runs, history, comparison, artifacts, replay, and failure triage. |
+| AI Runner | Model selection, reviewed test generation, supervised exploratory runs, budgets, and AI activity history. |
 | Monitors | Schedules, locations/runners, SLOs, maintenance windows, and alerts. |
 | Performance | Traffic profiles, thresholds, execution, and metric analysis. |
 | Security | Policies, authorized targets, scans, findings, and suppressions. |
@@ -579,49 +585,8 @@ is the foundation for every later capability.
 - Automatic production scans or load tests without target authorization and
   safety policy.
 
-## 13. Success metrics
+## 13. Success measures and positioning
 
-### Adoption
-
-- Time from OpenAPI import to first passing automated suite.
-- Percentage of active projects with at least one CI run and scheduled run.
-- Weekly active test authors versus test consumers.
-- Reuse rate of environments, assertions, and workflow fragments.
-
-### Quality outcomes
-
-- Regressions caught before deployment.
-- Median time to reproduce and diagnose a failed test.
-- API operation/status/schema coverage.
-- Flaky-test rate and mean quarantine age.
-- Breaking API changes blocked before release.
-
-### Reliability and trust
-
-- UI/CLI result parity.
-- Runner infrastructure failure rate.
-- Percentage of failures with a successful deterministic replay.
-- Secret-redaction incidents (target: zero).
-- Unauthorized or policy-exceeding security/load runs (target: zero).
-
-### Business readiness
-
-- Private-runner adoption.
-- Organizations using RBAC/audit/SSO controls.
-- Number of release pipelines using a quality gate.
-- Test executions, monitored endpoints, and retained run history per project.
-
-## 14. Product recommendation
-
-The strongest near-term positioning is:
-
-> **A collaborative backend and smart-contract quality workbench that turns
-> live API exploration into reproducible automated suites, CI gates, and
-> hybrid backend/on-chain tests.**
-
-The first competitive milestone is not “support every protocol.” It is making
-the workflow already present in Contract Tester—authenticate, call a backend,
-bind returned values, call a contract, inspect results—fully assertable,
-repeatable, headless, and reportable. Once that core is trusted, OpenAPI-driven
-generation, monitoring, security, performance, and enterprise governance can
-share the same durable platform instead of becoming disconnected tools.
+Product metrics, trust targets, and the recommended market position are kept
+in `2026-07-22-backend-testing-success-measures.md` so this roadmap remains a
+focused, maintainable feature catalogue.
