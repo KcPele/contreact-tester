@@ -10,7 +10,9 @@ import { proxyFetch, resolveUrl } from "@/lib/proxy-client";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { useApiTestsStore } from "@/lib/stores/api-tests-store";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
+import { useTestingDataStore } from "@/lib/stores/testing-data-store";
 import { useTestRunsStore } from "@/lib/stores/test-runs-store";
+import { buildDataDrivenIterations } from "@/lib/testing/data-driven-adapter";
 import {
   runTestBatch,
   type RequestExecutor,
@@ -29,6 +31,12 @@ type RunRequest = {
   stopOnFailure?: boolean;
 };
 
+type MaterializedCases = {
+  testCases: ApiTestCase[];
+  endpoints: Map<string, EndpointConfig>;
+  redactionValues: string[];
+};
+
 function requestInputs(endpoint: EndpointConfig): RequestInputDescriptor[] {
   return (endpoint.queryParams ?? [])
     .filter((param) => param.enabled)
@@ -37,6 +45,75 @@ function requestInputs(endpoint: EndpointConfig): RequestInputDescriptor[] {
       name: param.name,
       required: param.required,
     }));
+}
+
+function usesDataTemplate(testCase: ApiTestCase, endpoint: EndpointConfig) {
+  return /\{\{\s*(env|data|secret)\./.test(JSON.stringify([testCase, endpoint]));
+}
+
+function materializeCases(
+  backendId: string,
+  testCases: ApiTestCase[],
+  endpoints: EndpointConfig[],
+  defaultProfileId: string,
+  backendToken: string | null | undefined
+): MaterializedCases {
+  const data = useTestingDataStore.getState();
+  const environmentId = data.activeEnvironmentIds[backendId];
+  const environment = data.environments.find(
+    (candidate) => candidate.id === environmentId && candidate.backendId === backendId
+  );
+  const resolvedEndpoints = new Map<string, EndpointConfig>();
+  const resolvedCases: ApiTestCase[] = [];
+  const redactionValues = new Set<string>();
+
+  for (const testCase of testCases) {
+    const endpoint = endpoints.find((candidate) => candidate.id === testCase.endpointId);
+    if (!endpoint) throw new Error(`Endpoint for “${testCase.name}” no longer exists.`);
+    const endpointBackendId = endpoint.backendId ?? defaultProfileId;
+    if (endpointBackendId !== backendId) {
+      throw new Error(`Test “${testCase.name}” belongs to another backend.`);
+    }
+    if (!environment) {
+      if (usesDataTemplate(testCase, endpoint)) {
+        throw new Error(`Choose an active environment before running “${testCase.name}”.`);
+      }
+      resolvedCases.push(testCase);
+      resolvedEndpoints.set(testCase.id, endpoint);
+      continue;
+    }
+
+    const runtimeSecrets = Object.fromEntries(
+      environment.secretReferences.flatMap((reference) =>
+        reference.source === "backend-token" && backendToken
+          ? [[reference.reference, backendToken]]
+          : []
+      )
+    );
+    const result = buildDataDrivenIterations({
+      backendId,
+      testCase,
+      endpoint,
+      environment,
+      runtimeSecrets,
+    });
+    if (!result.ok) {
+      throw new Error(result.errors.map((error) => error.message).join("; "));
+    }
+    const iteration = result.iterations[0];
+    if (!iteration) {
+      throw new Error(`No enabled data iteration exists for “${testCase.name}”.`);
+    }
+    resolvedCases.push(iteration.testCase);
+    resolvedEndpoints.set(iteration.testCase.id, iteration.endpoint);
+    result.redactionValues.forEach((value) => redactionValues.add(value));
+  }
+
+  return {
+    testCases: resolvedCases,
+    endpoints: resolvedEndpoints,
+    redactionValues: [...redactionValues],
+  };
 }
 
 export function useApiTestExecution(backendId: string) {
@@ -58,14 +135,23 @@ export function useApiTestExecution(backendId: string) {
       setProgressEvents([]);
       const profile = useAuthStore.getState().profiles[backendId];
       if (!profile) throw new Error("The backend profile no longer exists.");
+      const auth = useAuthStore.getState();
+      const sourceEndpoints = useEndpointsStore.getState().endpoints;
+      const materialized = materializeCases(
+        backendId,
+        testCases,
+        sourceEndpoints,
+        auth.defaultProfileId,
+        profile.token
+      );
 
       const execute: RequestExecutor = async (
         { testCase, endpointId },
         { signal }
       ) => {
         const auth = useAuthStore.getState();
-        const endpoints = useEndpointsStore.getState().endpoints;
-        const source = endpoints.find((endpoint) => endpoint.id === endpointId);
+        const source = materialized.endpoints.get(testCase.id) ??
+          sourceEndpoints.find((endpoint) => endpoint.id === endpointId);
         if (!source) throw new Error("The endpoint no longer exists.");
         const sourceBackendId = source.backendId ?? auth.defaultProfileId;
         if (sourceBackendId !== backendId) {
@@ -74,7 +160,7 @@ export function useApiTestExecution(backendId: string) {
         const context = buildEndpointContext(address, chainId, backendId);
         const prepared = prepareEndpointExecution(source, context);
         const absoluteUrl = resolveUrl(prepared.url, profile.baseUrl);
-        const materialized = materializeRequestVariant(
+        const requestVariant = materializeRequestVariant(
           {
             request: {
               method: source.method,
@@ -92,10 +178,10 @@ export function useApiTestExecution(backendId: string) {
           },
           testCase.requestVariant
         );
-        if (!materialized.supported) {
-          throw new Error(materialized.reason);
+        if (!requestVariant.supported) {
+          throw new Error(requestVariant.reason);
         }
-        const request = materialized.request;
+        const request = requestVariant.request;
         const started = performance.now();
         const result = await proxyFetch({
           url: request.url,
@@ -125,7 +211,7 @@ export function useApiTestExecution(backendId: string) {
           backendId,
           name,
           trigger: "manual",
-          testCases,
+          testCases: materialized.testCases,
           stopOnFailure,
           suiteId,
         },
@@ -143,7 +229,10 @@ export function useApiTestExecution(backendId: string) {
             setProgressEvents((current) => [...current, event]);
           },
           evidence: {
-            secretValues: profile.token ? [profile.token] : [],
+            secretValues: [
+              ...(profile.token ? [profile.token] : []),
+              ...materialized.redactionValues,
+            ],
           },
         }
       );
