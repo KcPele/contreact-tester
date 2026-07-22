@@ -4,12 +4,7 @@ import type {
   TestResponseRecord,
 } from "./types";
 import { z } from "zod";
-
-type PathResolution =
-  | { found: true; value: unknown }
-  | { found: false; unsafe: boolean };
-
-const forbiddenPathSegments = new Set(["__proto__", "prototype", "constructor"]);
+import { resolveBodyPath } from "./body-path";
 const bodyTypes = new Set([
   "array",
   "boolean",
@@ -22,47 +17,6 @@ const bodyTypes = new Set([
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function parsePath(path: string): string[] | undefined {
-  const normalized = path === "$" ? "" : path.replace(/^\$\.?/, "");
-  if (normalized === "") return [];
-
-  const segments: string[] = [];
-  let cursor = 0;
-  const token = /(?:^|\.)([^.[\]]+)|\[(\d+)\]/gy;
-  while (cursor < normalized.length) {
-    token.lastIndex = cursor;
-    const match = token.exec(normalized);
-    if (!match || match.index !== cursor) return undefined;
-    segments.push(match[1] ?? match[2]);
-    cursor = token.lastIndex;
-  }
-  return segments;
-}
-
-function resolveBodyPath(body: unknown, path: string | undefined): PathResolution {
-  if (typeof path !== "string") return { found: false, unsafe: true };
-  const segments = parsePath(path);
-  if (!segments || segments.some((segment) => forbiddenPathSegments.has(segment))) {
-    return { found: false, unsafe: true };
-  }
-
-  let value = body;
-  try {
-    for (const segment of segments) {
-      if ((typeof value !== "object" && typeof value !== "function") || value === null) {
-        return { found: false, unsafe: false };
-      }
-      if (!Object.prototype.hasOwnProperty.call(value, segment)) {
-        return { found: false, unsafe: false };
-      }
-      value = (value as Record<string, unknown>)[segment];
-    }
-  } catch {
-    return { found: false, unsafe: true };
-  }
-  return { found: true, value };
 }
 
 function deepEqual(actual: unknown, expected: unknown): boolean {

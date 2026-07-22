@@ -145,6 +145,31 @@ function normalizedKey(value: string): string {
   return value.toLowerCase().replaceAll(/[^a-z0-9]/g, "");
 }
 
+export function isSensitiveEvidenceBodyKey(
+  name: string,
+  options: EvidenceOptions = {}
+): boolean {
+  const configured = new Set(
+    (options.sensitiveBodyKeys ?? []).map(normalizedKey)
+  );
+  return sensitiveKeys.has(normalizedKey(name)) || configured.has(normalizedKey(name));
+}
+
+export function isSensitiveEvidenceHeaderName(
+  name: string,
+  options: EvidenceOptions = {}
+): boolean {
+  const normalized = name.toLowerCase();
+  return (
+    isCredentialHeaderName(name) ||
+    normalized === "cookie" ||
+    normalized === "set-cookie" ||
+    (options.sensitiveHeaderNames ?? []).some(
+      (candidate) => candidate.toLowerCase() === normalized
+    )
+  );
+}
+
 function redactUnknown(
   value: unknown,
   options: ResolvedEvidenceOptions,
@@ -168,14 +193,11 @@ function redactUnknown(
     return value.map((item) => redactUnknown(item, options, seen));
   }
 
-  const configuredKeys = new Set(
-    options.sensitiveBodyKeys.map(normalizedKey)
-  );
   const output: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(value)) {
     const storedKey = redactText(key, options);
     output[storedKey] =
-      sensitiveKeys.has(normalizedKey(key)) || configuredKeys.has(normalizedKey(key))
+      isSensitiveEvidenceBodyKey(key, options)
         ? REDACTED
         : redactUnknown(child, options, seen);
   }
@@ -217,9 +239,6 @@ function redactAndBoundHeaders(
   options: ResolvedEvidenceOptions
 ): { headers: Record<string, string>; truncation?: EvidenceTruncation["headers"] } {
   const output: Record<string, string> = {};
-  const configured = new Set(
-    options.sensitiveHeaderNames.map((name) => name.toLowerCase())
-  );
   const truncatedValueNames: string[] = [];
   let omittedCount = 0;
   let storedCount = 0;
@@ -235,10 +254,7 @@ function redactAndBoundHeaders(
       continue;
     }
     const value =
-      isCredentialHeaderName(name) ||
-      name.toLowerCase() === "cookie" ||
-      name.toLowerCase() === "set-cookie" ||
-      configured.has(name.toLowerCase())
+      isSensitiveEvidenceHeaderName(name, options)
         ? REDACTED
         : redactText(rawValue, options);
     const bounded = truncateText(value, options.maxHeaderValueBytes);

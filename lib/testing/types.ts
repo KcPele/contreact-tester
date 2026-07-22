@@ -110,9 +110,43 @@ export type TestCaseRunResult = {
   request?: TestRequestRecord;
   response?: TestResponseRecord;
   assertionResults: AssertionResult[];
+  attemptCount?: number;
+  attempts?: TestAttemptRecord[];
+  phase?: WorkflowPhase;
+  extractionResults?: StoredExtractionResult[];
   error?: string;
-  errorCode?: "transport" | "timeout" | "canceled" | "configuration";
+  errorCode?:
+    | "transport"
+    | "timeout"
+    | "canceled"
+    | "configuration"
+    | "extraction";
   errorTruncation?: ValueTruncation;
+};
+
+export type WorkflowPhase = "setup" | "test" | "teardown";
+
+export type TestAttemptRecord = {
+  attempt: number;
+  outcome: "response" | "transport-error" | "timeout" | "canceled";
+  startedAt: string;
+  completedAt: string;
+  durationMs: number;
+  statusCode?: number;
+  error?: string;
+  errorTruncation?: ValueTruncation;
+};
+
+export type StoredExtractionResult = {
+  success: boolean;
+  extractionId: string;
+  variable: string;
+  source: string;
+  secret?: boolean;
+  value?: unknown;
+  valueTruncation?: ValueTruncation;
+  code?: "missing" | "type" | "invalid-path" | "invalid-variable";
+  message?: string;
 };
 
 export type ApiTestRun = {
