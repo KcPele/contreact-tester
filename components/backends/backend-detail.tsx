@@ -9,6 +9,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthStore, type AuthType } from "@/lib/stores/auth-store";
 import { AuthChainForm } from "@/components/backend-panel/auth-chain-form";
 import { EndpointList } from "@/components/backend-panel/endpoint-list";
+import { TestCaseManager } from "@/components/backend-tests/test-case-manager";
 import { SwaggerImportDialog } from "./swagger-import-dialog";
 
 const AUTH_LABELS: Record<AuthType, string> = {
@@ -115,6 +116,8 @@ export function BackendDetail({ profileId }: { profileId: string }) {
           headerAction={<SwaggerImportDialog profileId={profile.id} />}
         />
       </div>
+
+      <TestCaseManager backendId={profile.id} />
     </div>
   );
 }
