@@ -1,0 +1,231 @@
+# Automated API Testing — Live Implementation Plan
+
+Date: 2026-07-22
+Status: in progress
+Owner: primary Codex task
+Related roadmap: `2026-07-22-backend-testing-automation-roadmap.md`
+
+## Product outcome
+
+Turn every configured backend endpoint into a reusable automated-testing
+surface. A team must be able to create any number of test cases, generate a
+useful baseline set for every endpoint, run one test or all tests, and inspect
+durable reports showing exactly what passed, failed, or errored.
+
+## MVP user journey
+
+1. Open a backend and view its endpoints.
+2. Generate recommended test cases for one endpoint or every endpoint.
+3. Add, edit, duplicate, enable, disable, or delete any number of test cases.
+4. Configure assertions without writing code.
+5. Run one test, one endpoint's tests, a suite, or every test for the backend.
+6. Watch queued/running/completed progress.
+7. Open a report with summary counts, duration, request/response evidence,
+   assertion results, and expected-versus-actual values.
+8. Re-run a failed case after correcting the API or expectation.
+9. Keep multiple historical runs for comparison and debugging.
+
+## MVP scope
+
+### Test cases and assertions
+
+- Unlimited test cases per endpoint.
+- Manual and generated test cases.
+- Enable/disable without deletion.
+- Assertion types:
+  - exact status;
+  - allowed statuses;
+  - maximum response time;
+  - header exists/equality;
+  - body path exists/equality/type;
+  - JSON-schema response validation where a schema is available.
+- Expected errors count as passing when their assertions pass.
+- Stable IDs so results remain connected after edits.
+
+### Preconfigured cases
+
+Generation should be deterministic and idempotent. Re-running generation must
+not duplicate an unchanged generated case.
+
+Generate as many applicable cases as endpoint metadata supports:
+
+| Case | When generated | Initial expectation |
+|---|---|---|
+| Happy path | Every endpoint | Documented success status, otherwise any 2xx. |
+| Response time | Every endpoint | Completes under a configurable default, initially 2,000 ms. |
+| Documented response statuses | OpenAPI responses exist | One case per meaningful documented status/example. |
+| Response body contract | Response schema/example exists | Required paths/types or schema conformance. |
+| Missing authentication | Endpoint/backend uses auth | 401 or 403. |
+| Missing required input | Required path/query/body values exist | 400, 404, or 422 as configurable. |
+| Invalid input types | Typed OpenAPI input exists | 400 or 422. |
+| Unsupported method | Imported contract allows a safe probe | 405 and optional `Allow` header. |
+| Empty collection/body edge | Schema permits collections/objects | No unexpected 5xx plus documented status. |
+
+Generation must skip unsafe or unrepresentable cases and explain why rather
+than pretending complete coverage.
+
+### Automated execution
+
+- Run one case.
+- Run all enabled cases for an endpoint.
+- Run a selected suite.
+- Run every enabled case for a backend.
+- Configurable stop-on-failure at suite level.
+- Deterministic sequential execution for the MVP.
+- Explicit request timeouts and error classification.
+- Each run stores the exact resolved request, bounded response, duration, and
+  assertion results with secrets redacted.
+- The runner must use the same endpoint request materialization and auth
+  behavior as the existing Play button.
+
+### Reports
+
+- Run list ordered newest first.
+- Summary: total, passed, failed, errored, skipped, duration, trigger.
+- Filters for all/passed/failed/error/skipped.
+- Per-case drilldown.
+- Per-assertion expected, actual, and human-readable failure message.
+- Redacted resolved request and response.
+- Re-run failed case and re-run entire run.
+- Delete report and clear report history with confirmation.
+- Empty states and loading/running states.
+
+## Shared domain contract
+
+The initial shared interface lives at `lib/testing/types.ts`. Parallel tasks
+must consume it instead of creating competing test/run types.
+
+Primary entities:
+
+- `ApiTestCase`
+- `ApiAssertion`
+- `ApiTestSuite`
+- `ApiTestRun`
+- `TestCaseRunResult`
+- `AssertionResult`
+- request/response evidence records
+
+## Architecture seams
+
+```text
+Test authoring/generation
+        │
+        ▼
+ApiTestCase + ApiTestSuite
+        │
+        ▼
+Pure assertion evaluator ──► AssertionResult[]
+        │
+        ▼
+Execution coordinator ─────► ApiTestRun
+        │                       │
+        ▼                       ▼
+Existing proxy/request      Reports + run history
+materialization
+```
+
+- Pure assertion evaluation belongs under `lib/testing/` and must not import
+  React or Zustand.
+- Test definitions and run history use separate stores so editing a test can
+  never mutate historical evidence.
+- UI components live under `components/backend-tests/`.
+- Existing endpoint Play behavior remains unchanged.
+- Team/database persistence is a second wave after local execution is proven;
+  interfaces must not block adding it.
+
+## Parallel work board
+
+This table is updated by the primary supervising task after every audit.
+
+| Stream | Current task | Status | Last audit | Next task |
+|---|---|---|---|---|
+| A — engine | Pure assertion evaluator and execution coordinator | queued | — | Request variants, timeout, and redaction hardening |
+| B — authoring | Test-definition store, case generator, and authoring UI | queued | — | Suite authoring and bulk generation UX |
+| C — reports | Run-history store and reports UI | queued | — | Connect live execution and re-run actions |
+
+## File ownership for parallel wave 1
+
+### Stream A — engine
+
+Owns:
+
+- `lib/testing/assertions.ts`
+- `lib/testing/runner.ts`
+- focused tests beside those files
+
+Must not edit UI or stores.
+
+### Stream B — authoring and generated cases
+
+Owns:
+
+- `lib/stores/api-tests-store.ts`
+- `lib/testing/generate-cases.ts`
+- `components/backend-tests/test-case-*`
+- focused tests for generation/store logic
+
+May add one integration point in `components/backends/backend-detail.tsx`.
+Must not implement reports or the execution engine.
+
+### Stream C — reports and history
+
+Owns:
+
+- `lib/stores/test-runs-store.ts`
+- `components/backend-tests/test-reports-*`
+- focused tests for summary/filter/history logic
+
+May add a reports entry point under the backend detail. Must not implement the
+assertion evaluator or test authoring forms.
+
+## Acceptance criteria for wave 1
+
+- All new pure logic has focused Vitest coverage.
+- TypeScript and ESLint pass in every task before handoff.
+- Stores are persisted through the repository's safe storage helper.
+- No component exceeds 600 lines or mixes the three streams.
+- No secret-bearing backend token is copied into a test definition or report.
+- Generated tests are deterministic and duplicate-safe.
+- Reports are immutable snapshots, not live references to endpoint/test state.
+- Existing endpoint Play and Swagger import tests remain green.
+
+## Audit checklist
+
+The supervising task reviews every completed stream for:
+
+1. compliance with `AGENTS.md` and `claude.md`;
+2. adherence to the shared type contract;
+3. accidental file overlap with another stream;
+4. deterministic behavior and stable IDs;
+5. secret leakage in persistence or reports;
+6. request/response size and error handling;
+7. meaningful focused tests, not only happy-path snapshots;
+8. accessibility and mobile behavior for UI work;
+9. preservation of existing endpoint and collaboration behavior;
+10. clean commit suitable for supervised integration.
+
+## Integration order
+
+1. Merge Stream A engine.
+2. Merge Stream B authoring/generation, resolving only against shared types.
+3. Merge Stream C reports/history.
+4. Primary task wires the execution coordinator to the two stores and UI.
+5. Run focused tests, full test suite, TypeScript, ESLint, and production build.
+6. Perform two-axis code review against this document and repository standards.
+
+## Planned wave 2
+
+After wave 1 audits, keep all three tasks active with different next work:
+
+- Stream A: request variants, auth suppression, required-input mutation,
+  explicit timeout/cancellation, response redaction, and bounded artifacts.
+- Stream B: suites, select-all/bulk generation, duplicate/enable controls, and
+  assertion form improvements.
+- Stream C: live execution progress, report drilldown, failure filters, re-run,
+  deletion/retention controls, and summary trends.
+
+## Progress log
+
+| Time | Event |
+|---|---|
+| 2026-07-22 | MVP scope, shared domain contract, parallel seams, acceptance criteria, and audit process defined. |
