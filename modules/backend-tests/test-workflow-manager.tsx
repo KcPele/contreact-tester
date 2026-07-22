@@ -1,0 +1,64 @@
+"use client";
+
+import { Plus, Workflow } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { TestWorkflowCard } from "./test-workflow-card";
+import { TestWorkflowEditorDialog } from "./test-workflow-editor-dialog";
+import { useTestWorkflowManager } from "./test-workflow-manager-hook";
+
+/** Cohesive workflow-authoring entry point for placement beneath Suites. */
+export function TestWorkflowManager({ backendId }: { backendId: string }) {
+  const manager = useTestWorkflowManager(backendId);
+  const environmentNames = new Map(manager.environments.map((item) => [item.id, item.name]));
+  const dataTableNames = new Map(manager.dataTables.map((item) => [item.id, item.name]));
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby="workflow-manager-heading">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <h2 id="workflow-manager-heading" className="text-xl font-semibold">Workflows</h2>
+          <p className="text-sm text-muted-foreground">Reuse ordered setup, test, and teardown definitions for this backend.</p>
+        </div>
+        <Button type="button" onClick={() => manager.openEditor(null)}>
+          <Plus data-icon="inline-start" /> Add workflow
+        </Button>
+      </div>
+      {manager.workflows.length === 0 ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><Workflow /></EmptyMedia>
+            <EmptyTitle>No workflows yet</EmptyTitle>
+            <EmptyDescription>Compose existing test cases into reusable phase-aware automation.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {manager.workflows.map((workflow) => (
+            <TestWorkflowCard
+              key={workflow.id}
+              workflow={workflow}
+              environmentName={workflow.environmentId ? environmentNames.get(workflow.environmentId) : undefined}
+              dataTableName={workflow.dataTableId ? dataTableNames.get(workflow.dataTableId) : undefined}
+              onEdit={() => manager.openEditor(workflow)}
+              onDuplicate={() => manager.duplicate(workflow.id)}
+              onDelete={() => manager.remove(workflow.id)}
+              onToggle={(enabled) => manager.toggle(workflow.id, enabled)}
+            />
+          ))}
+        </div>
+      )}
+      {manager.editorOpen && (
+        <TestWorkflowEditorDialog
+          backendId={backendId}
+          workflow={manager.editing}
+          testCases={manager.testCases}
+          environments={manager.environments}
+          dataTables={manager.dataTables}
+          activeEnvironmentId={manager.activeEnvironmentId}
+          catalog={manager.catalog}
+          onOpenChange={manager.setEditorOpen}
+        />
+      )}
+    </section>
+  );
+}
