@@ -11,6 +11,16 @@ const proxyRequestSchema = z.object({
 });
 
 const HEADER_ALLOWLIST = new Set(["authorization", "content-type", "accept"]);
+const RESPONSE_HEADER_BLOCKLIST = new Set([
+  "connection",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
+]);
 
 function allowlistHeaders(headers: Record<string, string> = {}) {
   const out: Record<string, string> = {};
@@ -21,6 +31,15 @@ function allowlistHeaders(headers: Record<string, string> = {}) {
     }
   }
   return out;
+}
+
+function responseHeaders(headers: Headers) {
+  const entries: Record<string, string> = {};
+  for (const [name, value] of headers.entries()) {
+    if (RESPONSE_HEADER_BLOCKLIST.has(name)) continue;
+    entries[name] = name === "set-cookie" ? "[REDACTED]" : value;
+  }
+  return entries;
 }
 
 const md5 = (data: string) => createHash("md5").update(data).digest("hex");
@@ -140,6 +159,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: upstream.ok,
       status: upstream.status,
+      headers: responseHeaders(upstream.headers),
       bodyText,
     });
   } catch (error) {

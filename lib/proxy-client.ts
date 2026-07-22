@@ -5,7 +5,12 @@ import type { HttpMethod } from "@/lib/stores/endpoints-store";
 import { getPath } from "@/lib/utils";
 
 export type ProxyResult =
-  | { ok: boolean; status: number; data: unknown }
+  | {
+      ok: boolean;
+      status: number;
+      headers: Record<string, string>;
+      data: unknown;
+    }
   | { ok: false; status: 0; error: string };
 
 export function resolveUrl(url: string, baseUrl: string): string {
@@ -60,7 +65,12 @@ export async function proxyFetch({
   });
 
   const envelope = (await response.json()) as
-    | { ok: boolean; status: number; bodyText: string }
+    | {
+        ok: boolean;
+        status: number;
+        headers?: Record<string, string>;
+        bodyText: string;
+      }
     | { ok: false; status: 0; error: string };
 
   if ("error" in envelope) return envelope;
@@ -80,7 +90,12 @@ export async function proxyFetch({
     });
   }
 
-  return { ok: envelope.ok, status: envelope.status, data };
+  return {
+    ok: envelope.ok,
+    status: envelope.status,
+    headers: envelope.headers ?? {},
+    data,
+  };
 }
 
 /**

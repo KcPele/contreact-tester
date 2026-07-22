@@ -16,7 +16,15 @@ export const ASSERTION_KINDS = [
 type ExpectedInput = "none" | "number" | "statuses" | "json" | "text";
 type InvalidExpectedValue = { __invalidExpected: true; raw: string };
 
-const BODY_TYPES = ["string", "number", "boolean", "object", "array", "null"] as const;
+const BODY_TYPES = [
+  "string",
+  "number",
+  "integer",
+  "boolean",
+  "object",
+  "array",
+  "null",
+] as const;
 
 export const ASSERTION_CONFIG: Record<
   AssertionKind,

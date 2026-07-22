@@ -49,7 +49,7 @@ describe("assertion authoring model", () => {
       kind: "body-path-type",
       path: "data.id",
       expected: "integer",
-    })).success).toBe(false);
+    })).success).toBe(true);
   });
 
   test("requires an enabled assertion", () => {

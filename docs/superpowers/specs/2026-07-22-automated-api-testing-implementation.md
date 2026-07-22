@@ -162,9 +162,19 @@ This table is updated by the primary supervising task after every audit.
 
 | Stream | Current task | Status | Last audit | Next task |
 |---|---|---|---|---|
-| A — engine | Pure assertion evaluator and execution coordinator | in progress | 600-line limit and ownership reconfirmed | Request variants, timeout, and redaction hardening |
-| B — authoring | Test-definition store, case generator, and authoring UI | in progress | 600-line limit and ownership reconfirmed | Suite authoring and bulk generation UX |
-| C — reports | Run-history store and reports UI | in progress | 600-line limit and ownership reconfirmed | Connect live execution and re-run actions |
+| A — engine | Request variants, timeout, bounded evidence, and redaction | wave 2 in progress | Wave 1 audited, 26 focused tests passed, integrated as `64f7870` | OpenRouter gateway types and model policy |
+| B — authoring | Suite authoring and bulk test management | wave 2 in progress | Wave 1 audited, 13 focused tests passed, integrated as `2009e22`; integer type compatibility fixed by primary | Data-driven cases and environment variables |
+| C — AI platform | OpenRouter gateway, model catalogue, and model policy | wave 2 in progress | Reports Wave 1 audited, 7 focused tests passed, integrated as `4ed7a99` | AI test-generation schemas and versioned prompts |
+
+## Primary integration board
+
+| Area | Status | Current behavior | Next integration |
+|---|---|---|---|
+| Global navigation | implemented, verification pending | Responsive active Testing link and backend-aware Testing workspace routes. | Add suite and AI surfaces as their Wave 2 streams land. |
+| Test execution | implemented, verification pending | Run one case, one endpoint, or all enabled backend cases through the existing proxy/auth path. | Adopt Stream A timeout, variants, and centralized evidence policy. |
+| Reports wiring | implemented, verification pending | Completed runs are persisted as immutable redacted reports; run and case re-run callbacks are connected. | Add progress events and route directly to the completed report. |
+| Proxy evidence | implemented, verification pending | Test responses include upstream headers, with `set-cookie` redacted server-side. | Add transport timing when the runner supports it. |
+| Backend page | authoring available | Backend configuration continues to show endpoint test authoring. | Replace the long page with Overview/Endpoints/Tests/Runs tabs. |
 
 ## File ownership for parallel wave 1
 
@@ -258,3 +268,7 @@ or model policy) while the primary task retains all navigation and AI UI work.
 | 2026-07-22 | MVP scope, shared domain contract, parallel seams, acceptance criteria, and audit process defined. |
 | 2026-07-22 | Shared foundation committed as `9a046f2`. Three GPT-5.6-sol/medium worktree tasks dispatched for engine, authoring/generation, and reports/history. |
 | 2026-07-22 | Reconfirmed clean module boundaries and the strict under-600-line rule with all three tasks. Added the researched OpenRouter AI automation design and reserved top-level Testing/AI navigation for the primary task. |
+| 2026-07-22 | Stream A Wave 1 passed supervisor audit and 26 focused tests, then was integrated as `64f7870`. Stream A immediately began request variants, timeout/cancellation, bounded evidence, and redaction hardening. |
+| 2026-07-22 | Stream B Wave 1 passed supervisor audit and 13 focused tests, then was integrated as `2009e22`. Primary fixed integer-type editor parity; Stream B immediately began suites and bulk test management. |
+| 2026-07-22 | Stream C Wave 1 passed supervisor audit and 7 focused tests, then was integrated as `4ed7a99`. Stream C immediately began the server-only OpenRouter gateway, catalogue, and model-policy foundation. |
+| 2026-07-22 | Primary integration added responsive Testing navigation, backend-context routes, one/endpoint/all execution, existing proxy/auth reuse, response-header evidence, report persistence, and re-run wiring. Focused TypeScript and ESLint checks passed; full integration verification remains pending. |
