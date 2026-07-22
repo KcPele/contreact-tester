@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/card";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import type { EndpointConfig } from "@/lib/endpoints/types";
 import { TestCaseCard } from "./test-case-card";
 import { TestCaseEditorDialog } from "./test-case-editor-dialog";
@@ -51,9 +51,8 @@ export function TestCaseEndpointSection({
       <CardContent className="flex flex-col gap-3">
         <Field orientation="responsive">
           <FieldLabel htmlFor={`response-time-${endpoint.id}`}>Response-time baseline</FieldLabel>
-          <Input
+          <NumberInput
             id={`response-time-${endpoint.id}`}
-            type="number"
             min={1}
             className="max-w-32"
             value={authoring.responseTimeLimitMs}

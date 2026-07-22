@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import {
   Select,
   SelectContent,
@@ -96,15 +96,15 @@ export function AiRunnerSettings({ backendId }: { backendId: string }) {
           </Field>
           <Field>
             <FieldLabel htmlFor="ai-max-requests">Maximum requests</FieldLabel>
-            <Input id="ai-max-requests" type="number" min={1} max={100} value={settings.maxRequests} onChange={(event) => updateSettings(backendId, { maxRequests: Number(event.target.value) })} />
+            <NumberInput id="ai-max-requests" min={1} max={100} value={settings.maxRequests} onValueChange={(v) => updateSettings(backendId, { maxRequests: v ?? 1 })} />
           </Field>
           <Field>
             <FieldLabel htmlFor="ai-max-tokens">Maximum tokens</FieldLabel>
-            <Input id="ai-max-tokens" type="number" min={1000} max={1_000_000} step={1000} value={settings.maxTokens} onChange={(event) => updateSettings(backendId, { maxTokens: Number(event.target.value) })} />
+            <NumberInput id="ai-max-tokens" min={1000} max={1_000_000} step={1000} value={settings.maxTokens} onValueChange={(v) => updateSettings(backendId, { maxTokens: v ?? 1000 })} />
           </Field>
           <Field>
             <FieldLabel htmlFor="ai-max-cost">Maximum cost (USD)</FieldLabel>
-            <Input id="ai-max-cost" type="number" min={0.01} max={100} step={0.01} value={settings.maxCostUsd} onChange={(event) => updateSettings(backendId, { maxCostUsd: Number(event.target.value) })} />
+            <NumberInput id="ai-max-cost" min={0.01} max={100} step={0.01} value={settings.maxCostUsd} onValueChange={(v) => updateSettings(backendId, { maxCostUsd: v ?? 0.01 })} />
           </Field>
           <div className="flex flex-wrap gap-2 md:col-span-2 xl:col-span-4">
             <Badge variant="outline"><ShieldCheck /> Data collection denied</Badge>

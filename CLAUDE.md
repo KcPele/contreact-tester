@@ -23,3 +23,4 @@
 - animations should be soft and smooth, no use of heavy animations that will affect speed of the app(use light weight animations and motions)
 
 - folders for a page should be in the components folder and inside components folder create a folder with the name of the page and there should the files be. eg landing page should have a folder named landing and inside that folder there should be a files , hooks, types, and utils
+- now we have a modules folder that house the page files and the components sectio will be for shared and general files
