@@ -84,6 +84,11 @@ export function TestReportEvidence({ result }: { result: TestCaseRunResult }) {
               <span className="text-muted-foreground">
                 {formatDuration(result.response.durationMs)}
               </span>
+              {result.response.bodyBytes !== undefined ? (
+                <span className="text-muted-foreground">
+                  {result.response.bodyBytes} bytes
+                </span>
+              ) : null}
             </div>
             <HeaderEvidence headers={result.response.headers} />
             <EvidenceBody label="Body" value={result.response.body} />
