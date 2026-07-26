@@ -24,8 +24,8 @@ durable reports showing exactly what passed, failed, or errored.
    assertion results, and expected-versus-actual values.
 8. Re-run a failed case after correcting the API or expectation.
 9. Keep multiple historical runs for comparison and debugging.
-10. Optionally choose an OpenRouter model to generate reviewed test drafts,
-    conduct a supervised bounded run, or explain deterministic failures.
+10. Use the server-configured OpenRouter model to generate reviewed test
+    drafts, conduct a supervised bounded run, or explain deterministic failures.
 
 ## Robustness expansion now in progress
 
@@ -201,7 +201,8 @@ materialization
   React or Zustand.
 - Test definitions and run history use separate stores so editing a test can
   never mutate historical evidence.
-- UI components live under `components/backend-tests/`.
+- Feature UI lives under `modules/backend-tests/`; reusable primitives remain
+  under `components/ui/`.
 - Existing endpoint Play behavior remains unchanged.
 - Team/database persistence is a second wave after local execution is proven;
   interfaces must not block adding it.
@@ -234,19 +235,19 @@ This table is updated by the primary supervising task after every audit.
 
 | Stream | Current task | Status | Last audit | Next task |
 |---|---|---|---|---|
-| A — engine | Comprehensive declarative assertion catalogue and evaluator hardening | wave 5 in progress | Wave 4 analytics audited with 99 engine tests and integrated as `a6fbbed` + `45211dd`; comparison, accepted baselines, trends, flake detection, and OpenAPI coverage are available | Exhaustive assertion UI, generated case catalogue, then headless/CI orchestration |
-| B — authoring | Execute authored workflows through the real runner, environments, and data rows | wave 5 in progress | Wave 4 workflow authoring audited with 12 focused tests and integrated as `560c511`; ordered phases, extraction, conditions, safe teardown settings, and hydration-safe references are available | Workflow reports and then broader deterministic case generation |
-| C — AI platform | Typed supervised runner tools and immutable AI activity provenance | wave 4 in progress | Review-only draft generation audited with 20 focused tests and integrated as `5a52704`; sanitized prompts, bounded schemas, stable draft IDs, budgets, and authenticated route are available | Root review/promotion UI; no model-selection surface while paused |
+| A — engine | Structural, composable request-mutation plans | wave 6 in progress | Expanded declarative assertions integrated as `8891a8f`; 233 engine regressions cover HTTP, body, collection, temporal, schema, payload, normalization, and safety behavior | Connect mutation plans to schema-driven generated cases, then headless/CI orchestration |
+| B — authoring | Seeded OpenAPI valid/boundary/invalid value generation | wave 6 in progress | Executable multi-row workflows integrated as `f5e9b34`; one shared transport now covers individual, suite, and workflow runs with immutable phase/iteration evidence | Compose generated values, mutations, and assertions into customizable endpoint cases |
+| C — AI platform | Redacted failure explanation and deterministic coverage-gap prioritization | wave 5 in progress | Supervised agent tools integrated as `d4b56b0`; scope, confirmation grants, budgets, cancellation, provenance, and adversarial boundaries are available | Connect trusted data adapters and activity UI without restoring model selection |
 
 ## Primary integration board
 
 | Area | Status | Current behavior | Next integration |
 |---|---|---|---|
 | Global navigation | implemented | Responsive active Testing link and backend-aware Tests/Suites/Runs/AI workspace routes; AI exposes policy, budget, privacy, and draft controls while model selection is paused. | Connect review/promotion and supervised-agent activity; perform consolidated UI verification only after feature implementation completes. |
-| Test execution | implemented, static verification passed | Run one case, one endpoint, suites, or all enabled backend cases through the existing proxy/auth path, with metadata-driven variants, active-environment and secret-reference resolution, visible progress/cancel controls, 30-second timeout, conservative 429/503 retries, bounded evidence, extraction contracts, and setup/teardown workflow primitives. | Connect selectable data tables and Stream B workflow authoring to the coordinator. |
+| Test execution | implemented, static verification passed | Run one case, one endpoint, suites, all enabled backend cases, or a multi-row workflow through the same proxy/auth path, with environment/data/secret templates, visible progress/cancel controls, timeouts, conservative retries, bounded evidence, extraction chaining, conditions, and safe setup/teardown behavior. | Connect structural mutation plans and comprehensive generated cases. |
 | Reports wiring | implemented, final UI verification deferred | Completed runs are persisted as immutable redacted reports; run/case re-run, filtering, deletion, cURL replay, JSON/JUnit/HTML exports, latest-run comparison, p50/p95 trends, flaky-test evidence, and endpoint/OpenAPI coverage are connected. | Add accepted-baseline controls and direct links from regressions to detailed evidence. |
 | Proxy evidence | implemented, verification pending | Test responses include upstream headers, with `set-cookie` redacted server-side. | Add transport timing when the runner supports it. |
-| Backend page | authoring available | Backend configuration continues to show endpoint test authoring. | Replace the long page with Overview/Endpoints/Tests/Runs tabs. |
+| Backend page | authoring available | Backends, endpoints, tests, suites/workflows, runs/quality, and AI are separated into developer-oriented workspace routes. Every declarative assertion has grouped typed authoring controls. | Add comprehensive generation controls and final responsive verification. |
 
 ## File ownership for parallel wave 1
 
@@ -357,3 +358,8 @@ or model policy) while the primary task retains all navigation and AI UI work.
 | 2026-07-26 | Primary connected the audited analytics to a Runs → Quality view with pass/failure trends, p50/p95 latency, latest-run regression/fix comparison, flaky-test confidence, and operation/status/negative/live coverage. Seventeen focused analytics tests, TypeScript, ESLint, and file-size checks passed; browser verification remains intentionally deferred. |
 | 2026-07-26 | Primary expanded Swagger/OpenAPI import evidence for robust generation: endpoints now retain bounded parameter, request-body, and response schemas (required fields, enum, format, length/range, array, composition, and related constraints) with local-reference resolution, recursion/size limits, and unsafe-key removal. A value-free endpoint-to-AI operation adapter reuses the same evidence without credentials. Seventeen focused parser/adapter tests, TypeScript, ESLint, and the under-600-line gate passed. |
 | 2026-07-26 | Primary connected AI draft generation without restoring model selection: developers choose an endpoint and customizable coverage goals, review bounded evidence-grounded drafts, inspect assertions/risk/safety/provenance, and explicitly approve selected cases into the test catalogue as disabled. Approval provenance is separately bounded and persisted without prompts, bodies, or credentials. Eighteen focused AI tests, TypeScript, ESLint, diff hygiene, and file-size checks passed. |
+| 2026-07-26 | Stream B executable workflows passed standards/spec audits and were integrated as `f5e9b34`: enabled data rows, environment and secret preflight, ordered setup/test/teardown, conditions, extraction chaining, retry/cancellation, safe teardown, global stop-on-failure, redacted errors, and durable workflow/iteration evidence now use the shared transport. Forty-three focused tests and a production build passed. |
+| 2026-07-26 | Stream A comprehensive declarative assertions passed standards/spec audits and were integrated as `8891a8f`. Primary resolved workflow-aware just-in-time assertions while preserving deterministic injected time. The merged application passed 354 tests, TypeScript, and full lint. |
+| 2026-07-26 | Primary added grouped typed authoring controls for every declarative assertion kind, automatic migration of legacy assertions on edit, invalid-input retention for correction, and normalized persistence. One hundred twenty focused assertion/editor/coverage tests, TypeScript, lint, and the under-600-line gate passed. |
+| 2026-07-26 | Stream C supervised AI tools passed standards/spec/security audits and were integrated as `d4b56b0`: versioned tools, exact backend/test/endpoint/method/suite scope, expiring server-scoped confirmations, frozen run grants, budgets, cancellation, bounded/redacted evidence, immutable activity, and a safe unconnected route default. No model-selection UI or live execution was added. |
+| 2026-07-26 | Primary closed two integration gaps before broader generation: team endpoint sync now retains bounded parameter/request/response schema evidence and rejects unsafe/oversized metadata; floating panels now recover stale off-screen coordinates, recenter stranded title bars, clamp drag/resize below the header, and cap their viewport height. |
