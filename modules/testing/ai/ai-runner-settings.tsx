@@ -6,14 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { NumberInput } from "@/components/ui/number-input";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAiSettingsStore } from "@/lib/stores/ai-settings-store";
 import { AiDraftGenerator } from "./ai-draft-generator";
@@ -64,19 +56,7 @@ export function AiRunnerSettings({ backendId }: { backendId: string }) {
 
       <Card>
         <CardHeader><CardTitle>Run policy</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <Field>
-            <FieldLabel>AI task</FieldLabel>
-            <Select value={settings.task} onValueChange={(task: "generation" | "agent") => updateSettings(backendId, { task })}>
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="generation">Generate test drafts</SelectItem>
-                  <SelectItem value="agent">Supervised test agent</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
+        <CardContent className="grid gap-4 md:grid-cols-3">
           <Field>
             <FieldLabel htmlFor="ai-max-requests">Maximum requests</FieldLabel>
             <NumberInput id="ai-max-requests" min={1} max={100} value={settings.maxRequests} onValueChange={(v) => updateSettings(backendId, { maxRequests: v ?? 1 })} />
@@ -89,7 +69,7 @@ export function AiRunnerSettings({ backendId }: { backendId: string }) {
             <FieldLabel htmlFor="ai-max-cost">Maximum cost (USD)</FieldLabel>
             <NumberInput id="ai-max-cost" min={0.01} max={100} step={0.01} value={settings.maxCostUsd} onValueChange={(v) => updateSettings(backendId, { maxCostUsd: v ?? 0.01 })} />
           </Field>
-          <div className="flex flex-wrap gap-2 md:col-span-2 xl:col-span-4">
+          <div className="flex flex-wrap gap-2 md:col-span-3">
             <Badge variant="outline"><ShieldCheck /> Data collection denied</Badge>
             <Badge variant="outline"><ShieldCheck /> Zero-data-retention requested</Badge>
             <Badge variant="outline">Fallbacks policy-controlled</Badge>
