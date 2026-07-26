@@ -38,7 +38,11 @@ describe("parseOpenApiText", () => {
               summary: "Update user",
               parameters: [
                 { name: "id", in: "path", required: true, example: "7" },
-                { name: "page", in: "query", schema: { type: "integer", default: 2 } },
+                {
+                  name: "page",
+                  in: "query",
+                  schema: { type: "integer", minimum: 1, maximum: 100, default: 2 },
+                },
               ],
               requestBody: {
                 content: {
@@ -51,7 +55,14 @@ describe("parseOpenApiText", () => {
                 "200": {
                   description: "Updated",
                   content: {
-                    "application/json": { example: { ok: true } },
+                    "application/json": {
+                      schema: {
+                        type: "object",
+                        required: ["ok"],
+                        properties: { ok: { type: "boolean" } },
+                      },
+                      example: { ok: true },
+                    },
                   },
                 },
               },
@@ -66,12 +77,35 @@ describe("parseOpenApiText", () => {
     const operation = spec.operations[0];
     expect(operation.pathParams).toEqual({ id: "7" });
     expect(operation.queryParams[0]).toMatchObject({ name: "page", value: "2", enabled: true });
+    expect(operation.parameterDefinitions).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        name: "page",
+        location: "query",
+        schema: { type: "integer", minimum: 1, maximum: 100, default: 2 },
+      }),
+    ]));
     expect(operation.headers).toEqual({ "x-api-key": "" });
     expect(JSON.parse(operation.bodyTemplate)).toEqual({
       name: "Ada",
       createdAt: "1970-01-01T00:00:00.000Z",
     });
+    expect(operation.requestBodyDefinition).toMatchObject({
+      required: false,
+      contentType: "application/json",
+      schema: {
+        type: "object",
+        properties: {
+          name: { type: "string", example: "Ada" },
+          createdAt: { type: "string", format: "date-time" },
+        },
+      },
+    });
     expect(JSON.parse(operation.responses[0].example!)).toEqual({ ok: true });
+    expect(operation.responses[0].schema).toEqual({
+      type: "object",
+      required: ["ok"],
+      properties: { ok: { type: "boolean" } },
+    });
   });
 
   test("normalizes Swagger 2.0 host, body parameters and responses", () => {
@@ -111,8 +145,16 @@ describe("parseOpenApiText", () => {
 
     expect(spec.baseUrls).toEqual(["https://legacy.example.com/api"]);
     expect(spec.operations[0].requestContentType).toBe("application/json");
+    expect(spec.operations[0].requestBodyDefinition?.schema).toEqual({
+      type: "object",
+      properties: { amount: { type: "integer", default: 10 } },
+    });
     expect(JSON.parse(spec.operations[0].bodyTemplate)).toEqual({ amount: 10 });
     expect(JSON.parse(spec.operations[0].responses[0].example!)).toEqual({ id: "" });
+    expect(spec.operations[0].responses[0].schema).toEqual({
+      type: "object",
+      properties: { id: { type: "string" } },
+    });
   });
 
   test("terminates recursive schemas and preserves deterministic examples", () => {

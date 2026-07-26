@@ -1,5 +1,7 @@
 import type {
+  EndpointParameterDefinition,
   EndpointQueryParam,
+  EndpointRequestBodyDefinition,
   EndpointResponseDefinition,
   HttpMethod,
 } from "@/lib/endpoints/types";
@@ -23,8 +25,10 @@ export type ParsedOperation = {
   requestContentType?: string;
   pathParams: Record<string, string>;
   queryParams: EndpointQueryParam[];
+  parameterDefinitions: EndpointParameterDefinition[];
   headers: Record<string, string>;
   responses: EndpointResponseDefinition[];
+  requestBodyDefinition?: EndpointRequestBodyDefinition;
   auth: ParsedAuthHint[];
   warnings: string[];
 };

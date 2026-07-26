@@ -8,7 +8,9 @@ import type { EndpointConfig } from "@/lib/endpoints/types";
 export type {
   EndpointConfig,
   EndpointImportMeta,
+  EndpointParameterDefinition,
   EndpointQueryParam,
+  EndpointRequestBodyDefinition,
   EndpointResponseDefinition,
   HttpMethod,
 } from "@/lib/endpoints/types";

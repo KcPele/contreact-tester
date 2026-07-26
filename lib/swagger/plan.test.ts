@@ -41,6 +41,46 @@ describe("OpenAPI import planning", () => {
     });
   });
 
+  test("carries bounded schema metadata into imported endpoints", () => {
+    const richSource = parseOpenApiText(JSON.stringify({
+      openapi: "3.1.0",
+      info: { title: "Rich API" },
+      paths: {
+        "/items/{id}": {
+          get: {
+            parameters: [{
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            }],
+            responses: {
+              "200": {
+                description: "OK",
+                content: {
+                  "application/json": {
+                    schema: { type: "array", minItems: 1, items: { type: "string" } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    }));
+    const endpoint = planOpenApiImport(richSource, "backend-1", []).actions[0].endpoint;
+    expect(endpoint.parameterDefinitions?.[0]).toMatchObject({
+      name: "id",
+      location: "path",
+      schema: { type: "string", format: "uuid" },
+    });
+    expect(endpoint.responseDefinitions?.[0].schema).toEqual({
+      type: "array",
+      minItems: 1,
+      items: { type: "string" },
+    });
+  });
+
   test("does not overwrite a manual route unless the conflict is explicit", () => {
     const manual: EndpointConfig = {
       id: "manual",

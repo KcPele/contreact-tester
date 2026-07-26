@@ -65,8 +65,10 @@ function endpointBaseline(endpoint: Omit<EndpointConfig, "id"> | EndpointConfig)
     backendId: endpoint.backendId,
     pathParams: endpoint.pathParams ?? {},
     queryParams: endpoint.queryParams ?? [],
+    parameterDefinitions: endpoint.parameterDefinitions ?? [],
     headers: endpoint.headers ?? {},
     requestContentType: endpoint.requestContentType,
+    requestBodyDefinition: endpoint.requestBodyDefinition,
     responseDefinitions: endpoint.responseDefinitions ?? [],
   };
 }
@@ -114,8 +116,10 @@ function endpointFromOperation(
     backendId: profileId,
     pathParams: operation.pathParams,
     queryParams: operation.queryParams,
+    parameterDefinitions: operation.parameterDefinitions,
     headers: operation.headers,
     requestContentType: operation.requestContentType,
+    requestBodyDefinition: operation.requestBodyDefinition,
     responseDefinitions: operation.responses,
   } satisfies Omit<EndpointConfig, "id" | "importMeta">;
   return {

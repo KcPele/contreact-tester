@@ -1,7 +1,16 @@
 import { parseJsonPreserving, stringifyJsonLossless } from "@/lib/json";
 import type { HttpMethod } from "@/lib/endpoints/types";
 import { stableHash, stableJson } from "./hash";
+import {
+  chooseJsonMedia,
+  record,
+  serverUrls,
+  strings,
+  swaggerBaseUrls,
+  type JsonObject,
+} from "./parse-structures";
 import { querySerialization } from "./query-style";
+import { extractBoundedSchemaMetadata } from "./schema-metadata";
 import {
   OpenApiImportError,
   type ParsedAuthHint,
@@ -23,24 +32,11 @@ const METHODS = new Set<HttpMethod>([
   "OPTIONS",
 ]);
 
-type JsonObject = Record<string, unknown>;
 type ParseContext = {
   document: JsonObject;
   warnings: string[];
   schemaNodes: number;
 };
-
-function record(value: unknown): JsonObject | undefined {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as JsonObject)
-    : undefined;
-}
-
-function strings(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string")
-    : [];
-}
 
 function jsonPointer(document: JsonObject, ref: string): unknown {
   if (!ref.startsWith("#/")) return undefined;
@@ -52,6 +48,17 @@ function jsonPointer(document: JsonObject, ref: string): unknown {
     current = object[key];
   }
   return current;
+}
+
+function schemaMetadata(
+  input: unknown,
+  context: ParseContext,
+  warnings: string[]
+): unknown | undefined {
+  return extractBoundedSchemaMetadata(input, {
+    resolveLocalRef: (reference) => jsonPointer(context.document, reference),
+    onWarning: (warning) => warnings.push(warning),
+  });
 }
 
 function dereference(
@@ -220,40 +227,6 @@ function mergedParameters(
   return [...merged.values()];
 }
 
-function materializeServer(
-  raw: unknown,
-  warnings: string[],
-  label: string
-): string | undefined {
-  const server = record(raw);
-  if (!server || typeof server.url !== "string") return undefined;
-  const variables = record(server.variables) ?? {};
-  return server.url.replace(/\{([^{}]+)\}/g, (_match, name: string) => {
-    const variable = record(variables[name]);
-    if (variable && variable.default !== undefined) return String(variable.default);
-    warnings.push(`${label}: server variable “${name}” has no default.`);
-    return `{${name}}`;
-  });
-}
-
-function serverUrls(raw: unknown, warnings: string[], label: string): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .map((server) => materializeServer(server, warnings, label))
-    .filter((url): url is string => Boolean(url));
-}
-
-function chooseJsonMedia(content: unknown): [string, JsonObject] | undefined {
-  const media = record(content);
-  if (!media) return undefined;
-  const entries = Object.entries(media).filter(([, value]) => record(value));
-  const selected =
-    entries.find(([type]) => type.toLowerCase() === "application/json") ??
-    entries.find(([type]) => type.toLowerCase().includes("+json")) ??
-    entries.find(([type]) => type.toLowerCase().includes("json"));
-  return selected as [string, JsonObject] | undefined;
-}
-
 function requestBody(
   operation: JsonObject,
   parameters: JsonObject[],
@@ -273,6 +246,12 @@ function requestBody(
     return {
       bodyTemplate: templateText(schemaExample(body.schema, context, "request")),
       requestContentType: strings(operation.consumes)[0] ?? strings(root.consumes)[0],
+      requestBodyDefinition: {
+        required: body.required === true,
+        contentType: strings(operation.consumes)[0] ?? strings(root.consumes)[0],
+        schema: schemaMetadata(body.schema, context, warnings),
+        example: schemaExample(body.schema, context, "request"),
+      },
     };
   }
 
@@ -294,14 +273,24 @@ function requestBody(
     definition.example ??
     firstExample(definition.examples) ??
     schemaExample(definition.schema, context, "request");
-  return { bodyTemplate: templateText(example), requestContentType: contentType };
+  return {
+    bodyTemplate: templateText(example),
+    requestContentType: contentType,
+    requestBodyDefinition: {
+      required: body.required === true,
+      contentType,
+      schema: schemaMetadata(definition.schema, context, warnings),
+      example,
+    },
+  };
 }
 
 function responseDefinitions(
   operation: JsonObject,
   root: JsonObject,
   isSwagger2: boolean,
-  context: ParseContext
+  context: ParseContext,
+  warnings: string[]
 ) {
   const responses = record(operation.responses) ?? {};
   return Object.entries(responses).map(([status, raw]) => {
@@ -318,6 +307,7 @@ function responseDefinitions(
         description: typeof response.description === "string" ? response.description : "",
         contentType,
         example: example === undefined ? undefined : templateText(example),
+        schema: schemaMetadata(response.schema, context, warnings),
       };
     }
     const media = chooseJsonMedia(response.content);
@@ -331,6 +321,7 @@ function responseDefinitions(
       description: typeof response.description === "string" ? response.description : "",
       contentType: media?.[0],
       example: example === undefined ? undefined : templateText(example),
+      schema: schemaMetadata(media?.[1].schema, context, warnings),
     };
   });
 }
@@ -378,19 +369,6 @@ function authHints(
     }
   }
   return hints;
-}
-
-function swaggerBaseUrls(root: JsonObject, warnings: string[]): string[] {
-  if (typeof root.host !== "string") return [];
-  const schemes = strings(root.schemes);
-  if (schemes.length === 0) {
-    schemes.push("https");
-    warnings.push("Swagger 2.0 omitted schemes; HTTPS was assumed.");
-  }
-  const basePath = typeof root.basePath === "string" ? root.basePath : "";
-  return schemes.map(
-    (scheme) => `${scheme}://${root.host}${basePath}`.replace(/\/$/, "")
-  );
 }
 
 export function parseOpenApiText(text: string): ParsedSpec {
@@ -458,11 +436,27 @@ export function parseOpenApiText(text: string): ParsedSpec {
       const parameters = mergedParameters(pathItem, operation, context);
       const pathParams: Record<string, string> = {};
       const queryParams: ParsedOperation["queryParams"] = [];
+      const parameterDefinitions: ParsedOperation["parameterDefinitions"] = [];
       const headers: Record<string, string> = {};
       for (const parameter of parameters) {
         const name = String(parameter.name ?? "");
         if (!name) continue;
         const value = parameterValue(parameter, context);
+        const location = String(parameter.in);
+        if (["path", "query", "header", "cookie"].includes(location)) {
+          const definitionSchema = record(parameter.schema) ?? parameter;
+          parameterDefinitions.push({
+            name,
+            location: location as "path" | "query" | "header" | "cookie",
+            required: parameter.required === true || location === "path",
+            description: typeof parameter.description === "string"
+              ? parameter.description.slice(0, 2_000)
+              : undefined,
+            schema: schemaMetadata(definitionSchema, context, operationWarnings),
+            example: parameter.example ?? definitionSchema.example ??
+              definitionSchema.default,
+          });
+        }
         if (parameter.in === "path") pathParams[name] = value;
         else if (parameter.in === "query") {
           const serialization = querySerialization(parameter, isSwagger2, name);
@@ -551,8 +545,15 @@ export function parseOpenApiText(text: string): ParsedSpec {
         ...body,
         pathParams,
         queryParams,
+        parameterDefinitions,
         headers,
-        responses: responseDefinitions(operation, root, isSwagger2, context),
+        responses: responseDefinitions(
+          operation,
+          root,
+          isSwagger2,
+          context,
+          operationWarnings
+        ),
         auth,
         warnings: operationWarnings,
       });

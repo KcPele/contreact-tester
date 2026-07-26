@@ -16,11 +16,28 @@ export type EndpointQueryParam = {
   explode?: boolean;
 };
 
+export type EndpointParameterDefinition = {
+  name: string;
+  location: "path" | "query" | "header" | "cookie";
+  required: boolean;
+  description?: string;
+  schema?: unknown;
+  example?: unknown;
+};
+
+export type EndpointRequestBodyDefinition = {
+  required: boolean;
+  contentType?: string;
+  schema?: unknown;
+  example?: unknown;
+};
+
 export type EndpointResponseDefinition = {
   status: string;
   description: string;
   contentType?: string;
   example?: string;
+  schema?: unknown;
 };
 
 export type EndpointImportMeta = {
@@ -46,9 +63,12 @@ export type EndpointConfig = {
   pathParams?: Record<string, string>;
   /** Structured query values appended and encoded at Play time. */
   queryParams?: EndpointQueryParam[];
+  /** Bounded OpenAPI metadata used for deterministic case generation. */
+  parameterDefinitions?: EndpointParameterDefinition[];
   /** Per-endpoint request headers. Secrets stored here are team-persisted. */
   headers?: Record<string, string>;
   requestContentType?: string;
+  requestBodyDefinition?: EndpointRequestBodyDefinition;
   /** Imported response documentation/examples; live responses remain separate. */
   responseDefinitions?: EndpointResponseDefinition[];
   /** Provenance used for safe, non-destructive OpenAPI re-imports. */
