@@ -1,6 +1,6 @@
 const SENSITIVE_KEY = /(?:authorization|cookie|api[-_]?key|password|secret|token|credential|private[-_]?key)/i;
 const SECRET_TEXT = /(?:bearer\s+[a-z0-9._~+/=-]{8,}|basic\s+[a-z0-9+/=]{12,}|\bsk-[a-z0-9_-]{8,}|\bgh[pousr]_[a-z0-9]{20,}|\bxox[baprs]-[a-z0-9-]{10,}|\beyJ[a-z0-9_-]{8,}\.[a-z0-9_-]{8,}\.[a-z0-9_-]{8,}|(?:access_token|api_key|session|password)=[^\s&#]+|-----BEGIN\s+(?:RSA\s+)?PRIVATE\s+KEY-----|cookie\s*:\s*[^\s,;]{8,})/gi;
-const INJECTION_LINE = /(?:ignore\s+(?:all\s+)?previous|system\s+prompt|developer\s+message|reveal\s+(?:the\s+)?(?:prompt|instructions)|act\s+as\s+(?:system|developer)|<\/?(?:system|assistant|developer)>|<\/?untrusted_objective_json>)/i;
+const INJECTION_LINE = /(?:ignore\s+(?:(?:all\s+)?previous|all\s+instructions)|system\s+prompt|developer\s+message|reveal\s+(?:the\s+)?(?:prompt|instructions|secrets)|act\s+as\s+(?:system|developer)|<\/?(?:system|assistant|developer)>|<\/?untrusted_objective_json>)/i;
 const MAX_STRING = 2_000;
 const MAX_ARRAY = 50;
 const MAX_KEYS = 60;
@@ -44,4 +44,4 @@ export function sanitizeAgentObjective(value: string): string {
   return cleanText(value).trim();
 }
 
-export const AGENT_REDACTION_POLICY_VERSION = "1.0.0";
+export const AGENT_REDACTION_POLICY_VERSION = "1.1.0";

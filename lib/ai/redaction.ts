@@ -8,7 +8,7 @@ const MAX_SANITIZED_OPERATION_CHARS = 50_000;
 
 const SENSITIVE_NAME = /(?:authorization|cookie|set-cookie|api[-_]?key|password|passwd|secret|token|session|credential|private[-_]?key)/i;
 const INJECTION_LINE = /(?:ignore\s+(?:all\s+)?previous|system\s+prompt|developer\s+message|reveal\s+(?:the\s+)?(?:prompt|instructions)|act\s+as\s+(?:system|developer)|<\/?(?:system|assistant|developer)>|<\/?untrusted_operation_json>)/i;
-const SECRET_VALUE = /(?:bearer\s+[a-z0-9._~+/=-]{8,}|basic\s+[a-z0-9+/=]{12,}|\bsk-[a-z0-9_-]{8,}|\bgh[pousr]_[a-z0-9]{20,}|\bAKIA[A-Z0-9]{16}|\bxox[baprs]-[a-z0-9-]{10,}|\beyJ[a-z0-9_-]{8,}\.[a-z0-9_-]{8,}\.[a-z0-9_-]{8,}|-----BEGIN\s+(?:RSA\s+)?PRIVATE\s+KEY-----|cookie\s*:\s*[^\s,;]{8,})/gi;
+const SECRET_VALUE = /(?:bearer\s+[a-z0-9._~+/=-]{8,}|basic\s+[a-z0-9+/=]{12,}|\bsk-[a-z0-9_-]{8,}|\bgh[pousr]_[a-z0-9]{20,}|\bAKIA[A-Z0-9]{16}|\bxox[baprs]-[a-z0-9-]{10,}|\beyJ[a-z0-9_-]{8,}\.[a-z0-9_-]{8,}\.[a-z0-9_-]{8,}|(?:access[_-]?token|api[_-]?key|session|password)\s*[=:]\s*[^\s&#,;]{4,}|-----BEGIN\s+(?:(?:RSA|EC|OPENSSH)\s+)?PRIVATE\s+KEY-----|(?:set-)?cookie\s*:\s*[^\s,;]{8,})/gi;
 
 export function containsSecretLikeValue(value: string): boolean {
   return new RegExp(SECRET_VALUE.source, "i").test(value);
