@@ -66,7 +66,10 @@ export async function POST(request: Request) {
       return jsonError("Conflict", 409);
     }
     if (existing) {
-      const { pathParams, queryParams, requestContentType, responseDefinitions, importMeta, ...base } = body.data;
+      const {
+        pathParams, queryParams, parameterDefinitions, requestContentType,
+        requestBodyDefinition, responseDefinitions, importMeta, ...base
+      } = body.data;
       const [updated] = await db
         .update(endpoints)
         .set({
@@ -75,7 +78,9 @@ export async function POST(request: Request) {
             headers: body.data.headers,
             pathParams,
             queryParams,
+            parameterDefinitions,
             requestContentType,
+            requestBodyDefinition,
             responseDefinitions,
             importMeta,
           }),
@@ -88,7 +93,10 @@ export async function POST(request: Request) {
     }
   }
 
-  const { pathParams, queryParams, requestContentType, responseDefinitions, importMeta, ...base } = body.data;
+  const {
+    pathParams, queryParams, parameterDefinitions, requestContentType,
+    requestBodyDefinition, responseDefinitions, importMeta, ...base
+  } = body.data;
   const [row] = await db
     .insert(endpoints)
     .values({
@@ -97,7 +105,9 @@ export async function POST(request: Request) {
         headers: body.data.headers,
         pathParams,
         queryParams,
+        parameterDefinitions,
         requestContentType,
+        requestBodyDefinition,
         responseDefinitions,
         importMeta,
       }),

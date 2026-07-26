@@ -9,8 +9,23 @@ describe("endpoint metadata persistence", () => {
       queryParams: [
         { name: "page", value: "2", required: false, enabled: true },
       ],
+      parameterDefinitions: [{
+        name: "id",
+        location: "path",
+        required: true,
+        schema: { type: "string", format: "uuid" },
+      }],
       requestContentType: "application/json",
-      responseDefinitions: [{ status: "200", description: "OK" }],
+      requestBodyDefinition: {
+        required: true,
+        contentType: "application/json",
+        schema: { type: "object", required: ["name"] },
+      },
+      responseDefinitions: [{
+        status: "200",
+        description: "OK",
+        schema: { type: "object", properties: { id: { type: "string" } } },
+      }],
       importMeta: {
         sourceId: "source",
         sourceTitle: "API",
@@ -24,7 +39,9 @@ describe("endpoint metadata persistence", () => {
       headers: { "x-api-key": "test" },
       pathParams: { id: "42" },
       queryParams: [{ name: "page", value: "2", required: false, enabled: true }],
+      parameterDefinitions: [{ name: "id", location: "path", required: true }],
       requestContentType: "application/json",
+      requestBodyDefinition: { required: true, contentType: "application/json" },
       responseDefinitions: [{ status: "200", description: "OK" }],
       importMeta: { operationKey: "GET /items/{id}" },
     });
@@ -47,5 +64,21 @@ describe("endpoint metadata persistence", () => {
         }),
       })
     ).toEqual({ headers: {} });
+  });
+
+  test("drops unsafe or over-budget persisted schema evidence", () => {
+    const unsafe = JSON.parse('{"parameterDefinitions":[{"name":"id","location":"query","required":false,"schema":{"__proto__":{"polluted":true}}}]}');
+    expect(decodeEndpointHeaders({
+      __contract_tester_endpoint_meta__: JSON.stringify(unsafe),
+    })).toEqual({ headers: {} });
+
+    expect(decodeEndpointHeaders({
+      __contract_tester_endpoint_meta__: JSON.stringify({
+        requestBodyDefinition: {
+          required: true,
+          schema: { type: "string", description: "x".repeat(131_073) },
+        },
+      }),
+    })).toEqual({ headers: {} });
   });
 });

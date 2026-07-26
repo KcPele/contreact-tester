@@ -1,7 +1,9 @@
 import type {
   EndpointConfig,
   EndpointImportMeta,
+  EndpointParameterDefinition,
   EndpointQueryParam,
+  EndpointRequestBodyDefinition,
   EndpointResponseDefinition,
 } from "./types";
 import { endpointMetadataSchema } from "./validation";
@@ -11,7 +13,9 @@ const META_KEY = "__contract_tester_endpoint_meta__";
 type EndpointExtras = {
   pathParams?: Record<string, string>;
   queryParams?: EndpointQueryParam[];
+  parameterDefinitions?: EndpointParameterDefinition[];
   requestContentType?: string;
+  requestBodyDefinition?: EndpointRequestBodyDefinition;
   responseDefinitions?: EndpointResponseDefinition[];
   importMeta?: EndpointImportMeta;
 };
@@ -22,7 +26,9 @@ export function encodeEndpointHeaders(
   const extras: EndpointExtras = {
     pathParams: endpoint.pathParams,
     queryParams: endpoint.queryParams,
+    parameterDefinitions: endpoint.parameterDefinitions,
     requestContentType: endpoint.requestContentType,
+    requestBodyDefinition: endpoint.requestBodyDefinition,
     responseDefinitions: endpoint.responseDefinitions,
     importMeta: endpoint.importMeta,
   };

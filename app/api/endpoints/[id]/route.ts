@@ -39,7 +39,10 @@ export async function PUT(
   });
   if (!current) return jsonError("Endpoint not found", 404);
   const currentExtras = decodeEndpointHeaders(current.headers);
-  const { pathParams, queryParams, requestContentType, responseDefinitions, importMeta, ...base } = body.data;
+  const {
+    pathParams, queryParams, parameterDefinitions, requestContentType,
+    requestBodyDefinition, responseDefinitions, importMeta, ...base
+  } = body.data;
   const [updated] = await db
     .update(endpoints)
     .set({
@@ -48,7 +51,9 @@ export async function PUT(
         headers: body.data.headers ?? currentExtras.headers,
         pathParams: pathParams ?? currentExtras.pathParams,
         queryParams: queryParams ?? currentExtras.queryParams,
+        parameterDefinitions: parameterDefinitions ?? currentExtras.parameterDefinitions,
         requestContentType: requestContentType ?? currentExtras.requestContentType,
+        requestBodyDefinition: requestBodyDefinition ?? currentExtras.requestBodyDefinition,
         responseDefinitions: responseDefinitions ?? currentExtras.responseDefinitions,
         importMeta: importMeta ?? currentExtras.importMeta,
       }),
