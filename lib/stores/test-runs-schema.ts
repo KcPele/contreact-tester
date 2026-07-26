@@ -1,17 +1,8 @@
 import { z } from "zod";
-import type { ApiTestRun } from "@/lib/testing/types";
+import { isSupportedAssertionKind } from "@/lib/testing/assertion-normalization";
+import type { AnyAssertionKind, ApiTestRun } from "@/lib/testing/types";
 
-const assertionKindSchema = z.enum([
-  "status-equals",
-  "status-in",
-  "response-time-under",
-  "header-exists",
-  "header-equals",
-  "body-path-exists",
-  "body-path-equals",
-  "body-path-type",
-  "body-schema",
-]);
+const assertionKindSchema = z.custom<AnyAssertionKind>(isSupportedAssertionKind);
 
 const headersSchema = z.record(z.string(), z.string());
 const valueTruncationSchema = z.object({

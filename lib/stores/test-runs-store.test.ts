@@ -205,6 +205,34 @@ describe("test report helpers", () => {
     });
   });
 
+  it("preserves every supported declarative assertion kind in persisted reports", () => {
+    const advancedKinds = [
+      "status-class",
+      "header-regex",
+      "cookie-attribute",
+      "body-path-schema",
+      "numeric-approx",
+      "array-unique",
+      "date-freshness",
+      "payload-size",
+    ] as const;
+    const advancedRun = run("advanced", {
+      results: [{
+        ...result("advanced"),
+        assertionResults: advancedKinds.map((kind) => ({
+          assertionId: `assertion-${kind}`,
+          label: kind,
+          kind,
+          passed: true,
+          message: `${kind} passed`,
+        })),
+      }],
+    });
+
+    expect(parsePersistedTestRuns([advancedRun])[0]?.results[0]?.assertionResults)
+      .toEqual(advancedRun.results[0].assertionResults);
+  });
+
   it("summarizes a run and filters individual case results", () => {
     const subject = run("summary", {
       trigger: "ci",
