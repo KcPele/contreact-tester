@@ -27,7 +27,78 @@ durable reports showing exactly what passed, failed, or errored.
 10. Optionally choose an OpenRouter model to generate reviewed test drafts,
     conduct a supervised bounded run, or explain deterministic failures.
 
-## MVP scope
+## Robustness expansion now in progress
+
+The product is no longer limited to the original MVP assertion list. The
+current implementation wave expands the deterministic engine and authoring UI
+into a configurable catalogue. Every generated or manually authored check must
+remain explainable, independently enableable, bounded, and safe to execute.
+
+### Assertion catalogue
+
+- HTTP status: exact, allowed set, forbidden value, class, inclusive range, and
+  explicit protection against unexpected 5xx responses.
+- Headers and cookies: exists, missing, exact value, contains, regular
+  expression, content type, and safe cookie presence/value checks where the
+  proxy has retained non-secret evidence.
+- Body presence and values: path exists/missing, equals/not-equals, contains,
+  type, string prefix/suffix/pattern/length, numeric comparison/range/approximate
+  equality, and nullability.
+- Collections and objects: length/size, contains member, subset, set equality,
+  ordered values, uniqueness, and required-property coverage.
+- Time values: valid date, before/after, within a fixed window, and freshness
+  evaluated against an injected run timestamp so replay remains deterministic.
+- Contracts and budgets: JSON Schema for the whole body or a subtree, response
+  time, and bounded response payload size.
+- Negation is supported only where it has unambiguous semantics. Invalid,
+  legacy, or partially persisted assertions are normalized to a safe disabled
+  form instead of crashing a run or silently passing.
+
+### Deterministic generated-case catalogue
+
+Generation consumes only endpoint configuration and bounded OpenAPI evidence.
+It is stable and idempotent, exposes category limits, allows categories to be
+enabled or disabled, and returns a reason for every unsafe or unrepresentable
+case it skips.
+
+- Success and documented behavior: happy path, every safely inducible response
+  status, response schema/content type, required response properties, examples,
+  latency, and payload-size guardrails.
+- Authentication and authorization: missing credentials and documented 401/403
+  expectations without persisting or fabricating secrets.
+- Required inputs: omit each required path, query, header, cookie, or body
+  property separately; never collapse distinct failures into one opaque case.
+- Primitive boundaries: wrong type, null, empty string, whitespace, Unicode,
+  emoji, control characters, enum members and a value outside the enum,
+  min/max length, numeric minimum/maximum/exclusive bounds, and `multipleOf`.
+- Collections and objects: empty array/object, min/max item and property
+  boundaries, too many items/properties, duplicate array members, omitted
+  optional fields, nullable values, and safe additional-property probes.
+- Common API shapes: malformed/unknown UUIDs and identifiers, zero/negative/high
+  pagination values, empty filters, and inert injection-shaped strings. These
+  are data-validation cases, not an active vulnerability scanner.
+- Protocol behavior: unsupported media type or method only when a non-mutating
+  and contract-supported probe is available. Mutation, deletion, replay,
+  idempotency, concurrency, load, and rate-limit cases require explicit opt-in
+  safety policy and are never inferred from an endpoint name alone.
+- Every negative case includes a configurable allowed error-status policy,
+  optional error-envelope/schema checks, content-type checks, and the invariant
+  that the service must not fail with an undocumented 5xx response.
+
+### Unknown and adversarial edge handling
+
+- Schema recursion, composition, unsupported formats, malformed examples,
+  impossible constraint intersections, unsafe object keys, and over-budget
+  schemas produce visible skips rather than exceptions or fabricated coverage.
+- Combinatorial generation is pairwise/bounded by default. Exhaustive enum and
+  boundary modes are opt-in with previewed case counts and hard ceilings.
+- Random and property-based values use stored seeds so failures reproduce.
+- Request mutation is structural and typed; arbitrary scripts are outside the
+  default trust boundary.
+- All reports retain the exact normalized assertion and mutation provenance,
+  while credentials and disallowed bodies remain omitted or redacted.
+
+## Original MVP scope
 
 ### Test cases and assertions
 
