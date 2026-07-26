@@ -150,6 +150,6 @@ export function createDeclarativeAssertion(kind: AnyAssertionKind): DeclarativeA
   } as DeclarativeApiAssertion;
 }
 
-export function assertionConfig(assertion: DeclarativeApiAssertion): Record<string, unknown> {
+export function assertionConfig(assertion: { config: Record<string, unknown> }): Record<string, unknown> {
   return assertion.config as Record<string, JsonValue | undefined>;
 }

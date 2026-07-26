@@ -1,9 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import type { ApiAssertion, ApiTestCase } from "@/lib/testing/types";
+import type { ApiTestCase } from "@/lib/testing/types";
 import { useApiTestsStore } from "@/lib/stores/api-tests-store";
-import { caseSchema, initialValue, type EditableCase } from "./test-case-editor-model";
+import {
+  caseSchema,
+  initialValue,
+  normalizedAssertions,
+  type EditableAssertion,
+  type EditableCase,
+} from "./test-case-editor-model";
 
 export function useTestCaseEditor({
   endpointId,
@@ -29,13 +35,14 @@ export function useTestCaseEditor({
       ...draft,
       name: parsed.data.name,
       description: parsed.data.description || undefined,
+      assertions: normalizedAssertions(draft.assertions),
     };
     if (testCase) updateTestCase(testCase.id, saved);
     else addTestCase({ ...saved, endpointId, source: "manual" });
     onClose();
   }
 
-  function updateAssertion(index: number, assertion: ApiAssertion) {
+  function updateAssertion(index: number, assertion: EditableAssertion) {
     setDraft((current) => ({
       ...current,
       assertions: current.assertions.map((item, itemIndex) =>

@@ -20,7 +20,7 @@ const request: TestRequestRecord = {
   headers: { authorization: "[REDACTED]" },
 };
 
-function testCase(id: string, expectedStatus = 200): ApiTestCase {
+function testCase(id: string, expectedStatus = 200): ApiTestCase<ApiAssertion> {
   const statusAssertion: ApiAssertion = {
     id: `${id}-status`,
     kind: "status-equals",

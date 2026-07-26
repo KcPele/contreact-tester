@@ -163,7 +163,7 @@ export type RequestVariant =
   | "missing-required"
   | "invalid-types";
 
-export type ApiTestCase<Assertion extends AnyApiAssertion = ApiAssertion> = {
+export type ApiTestCase<Assertion extends AnyApiAssertion = AnyApiAssertion> = {
   id: string;
   endpointId: string;
   name: string;

@@ -1,4 +1,5 @@
 import type { EndpointConfig, HttpMethod } from "@/lib/endpoints/types";
+import { normalizeAssertion } from "./assertion-normalization";
 import { ratioBasisPoints } from "./analytics-numbers";
 import { compareCodeUnits } from "./deterministic-order";
 import type { ApiTestCase, ApiTestRun } from "./types";
@@ -78,11 +79,13 @@ function concreteStatuses(endpoint: EndpointConfig): number[] {
 function assertedStatuses(testCase: ApiTestCase): number[] {
   return testCase.assertions.flatMap((assertion) => {
     if (!assertion.enabled) return [];
-    if (assertion.kind === "status-equals" && Number.isInteger(assertion.expected)) {
-      return [assertion.expected as number];
+    const normalized = normalizeAssertion(assertion);
+    if (!normalized.ok) return [];
+    if (normalized.assertion.kind === "status-equals") {
+      return [normalized.assertion.config.status];
     }
-    if (assertion.kind === "status-in" && Array.isArray(assertion.expected)) {
-      return assertion.expected.filter((status): status is number => Number.isInteger(status));
+    if (normalized.assertion.kind === "status-in") {
+      return normalized.assertion.config.statuses;
     }
     return [];
   });

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { ApiTestCase } from "@/lib/testing/types";
+import type { ApiAssertion, ApiTestCase } from "@/lib/testing/types";
 import { useAuthStore } from "./auth-store";
 import { useEndpointsStore } from "./endpoints-store";
 
@@ -17,7 +17,7 @@ vi.stubGlobal("localStorage", storage);
 
 import { useApiTestsStore } from "./api-tests-store";
 
-const generatedCase: ApiTestCase = {
+const generatedCase: ApiTestCase<ApiAssertion> = {
   id: "generated-one",
   endpointId: "endpoint-one",
   name: "Happy path",
@@ -76,8 +76,10 @@ describe("useApiTestsStore", () => {
     }]);
 
     expect(useApiTestsStore.getState().testCases).toHaveLength(2);
-    expect(useApiTestsStore.getState().testCases.find((item) => item.id === "generated-one")
-      ?.assertions[0].expected).toBe(201);
+    const storedAssertion = useApiTestsStore.getState().testCases
+      .find((item) => item.id === "generated-one")?.assertions[0];
+    expect(storedAssertion && "expected" in storedAssertion ? storedAssertion.expected : undefined)
+      .toBe(201);
   });
 
   test("preserves generated cases after the user authors an edit", () => {
