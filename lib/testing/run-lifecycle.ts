@@ -7,6 +7,9 @@ import type { ApiTestRun, TestCaseRunResult } from "./types";
 export type RunCompletionInput = {
   id: string;
   suiteId?: string;
+  workflowId?: string;
+  environmentId?: string;
+  dataTableId?: string;
   backendId: string;
   name: string;
   trigger: ApiTestRun["trigger"];
@@ -63,6 +66,9 @@ export function completeRun(
   const run = immutableSnapshot({
     id: input.id,
     suiteId: input.suiteId,
+    workflowId: input.workflowId,
+    environmentId: input.environmentId,
+    dataTableId: input.dataTableId,
     backendId: input.backendId,
     name: name.value,
     ...(name.truncation ? { nameTruncation: name.truncation } : {}),

@@ -44,11 +44,16 @@ import type {
 export type RequestExecutionResult = {
   request: TestRequestRecord;
   response: TestResponseRecord;
+  testCase?: ApiTestCase;
+  secretValues?: string[];
 };
 
 export type RequestExecutionContext = {
   signal: AbortSignal;
   variables: RuntimeVariableContext;
+  iterationId?: string;
+  dataRowId?: string;
+  executionId?: string;
 };
 
 export type RequestExecutor = (
@@ -132,6 +137,9 @@ function baseResult(
     ...(options.progressContext?.phase
       ? { phase: options.progressContext.phase }
       : {}),
+    ...(options.progressContext?.stepId ? { stepId: options.progressContext.stepId } : {}),
+    ...(options.progressContext?.iterationId ? { iterationId: options.progressContext.iterationId } : {}),
+    ...(options.progressContext?.dataRowId ? { dataRowId: options.progressContext.dataRowId } : {}),
   };
 }
 
@@ -270,7 +278,13 @@ export async function runTestCaseWithContext(
     try {
       execution = await executeWithControls(
         (signal) =>
-          executeRequest(input, { signal, variables: initialVariables }),
+          executeRequest(input, {
+            signal,
+            variables: initialVariables,
+            iterationId: options.progressContext?.iterationId,
+            dataRowId: options.progressContext?.dataRowId,
+            executionId: options.progressContext?.executionId,
+          }),
         options
       );
     } catch (error) {
@@ -321,19 +335,26 @@ export async function runTestCaseWithContext(
           break;
         }
       }
+      const executionEvidence: EvidenceOptions = {
+        ...options.evidence,
+        secretValues: [
+          ...(options.evidence?.secretValues ?? []),
+          ...(execution.secretValues ?? []),
+        ],
+      };
       const assertionResults = evaluateAssertions(
-        input.testCase.assertions,
+        execution.testCase?.assertions ?? input.testCase.assertions,
         execution.response
       );
       const extracted = applyResponseExtractions(
         initialVariables,
         execution.response,
         options.extractions ?? [],
-        options.evidence
+        executionEvidence
       );
       const extractionResults = storeExtractionResults(
         extracted.results,
-        options.evidence
+        executionEvidence
       );
       const extractionFailure = extractionResults.find((result) => !result.success);
       const status: TestCaseRunResult["status"] = extractionFailure
@@ -353,9 +374,9 @@ export async function runTestCaseWithContext(
         startedAt: started.toISOString(),
         completedAt: completed.toISOString(),
         durationMs,
-        request: redactAndBoundRequest(execution.request, options.evidence),
-        response: redactAndBoundResponse(execution.response, options.evidence),
-        assertionResults: redactAndBoundAssertions(assertionResults, options.evidence),
+        request: redactAndBoundRequest(execution.request, executionEvidence),
+        response: redactAndBoundResponse(execution.response, executionEvidence),
+        assertionResults: redactAndBoundAssertions(assertionResults, executionEvidence),
         attemptCount: attempts.length,
         attempts,
         ...(extractionResults.length > 0 ? { extractionResults } : {}),

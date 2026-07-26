@@ -153,6 +153,56 @@ describe("test report helpers", () => {
     expect(parsePersistedTestRuns([{ id: 42, results: "not-an-array" }])).toEqual([]);
   });
 
+  it("preserves workflow and iteration identity across persisted hydration", () => {
+    const workflowRun = run("workflow", {
+      workflowId: "workflow-id",
+      environmentId: "environment-id",
+      dataTableId: "table-id",
+      results: [{
+        ...result("workflow"),
+        phase: "test",
+        stepId: "step-id",
+        iterationId: "iteration-id",
+        dataRowId: "row-id",
+        attemptCount: 2,
+        attempts: [{
+          attempt: 1,
+          outcome: "response",
+          startedAt: "2026-07-22T10:00:00.000Z",
+          completedAt: "2026-07-22T10:00:00.010Z",
+          durationMs: 10,
+          statusCode: 503,
+        }],
+        extractionResults: [{
+          success: true,
+          extractionId: "extract-id",
+          variable: "session",
+          source: "body:session",
+          secret: true,
+          value: "[REDACTED]",
+        }],
+        errorCode: "extraction",
+        errorTruncation: { originalBytes: 20, storedBytes: 10 },
+      }],
+    });
+    expect(parsePersistedTestRuns([workflowRun])[0]).toMatchObject({
+      workflowId: "workflow-id",
+      environmentId: "environment-id",
+      dataTableId: "table-id",
+      results: [{
+        phase: "test",
+        stepId: "step-id",
+        iterationId: "iteration-id",
+        dataRowId: "row-id",
+        attemptCount: 2,
+        attempts: [{ attempt: 1, statusCode: 503 }],
+        extractionResults: [{ extractionId: "extract-id", value: "[REDACTED]" }],
+        errorCode: "extraction",
+        errorTruncation: { originalBytes: 20, storedBytes: 10 },
+      }],
+    });
+  });
+
   it("summarizes a run and filters individual case results", () => {
     const subject = run("summary", {
       trigger: "ci",

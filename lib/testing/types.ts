@@ -113,6 +113,9 @@ export type TestCaseRunResult = {
   attemptCount?: number;
   attempts?: TestAttemptRecord[];
   phase?: WorkflowPhase;
+  stepId?: string;
+  iterationId?: string;
+  dataRowId?: string;
   extractionResults?: StoredExtractionResult[];
   error?: string;
   errorCode?:
@@ -152,6 +155,9 @@ export type StoredExtractionResult = {
 export type ApiTestRun = {
   id: string;
   suiteId?: string;
+  workflowId?: string;
+  environmentId?: string;
+  dataTableId?: string;
   backendId: string;
   name: string;
   nameTruncation?: ValueTruncation;

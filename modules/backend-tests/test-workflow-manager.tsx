@@ -6,9 +6,16 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { TestWorkflowCard } from "./test-workflow-card";
 import { TestWorkflowEditorDialog } from "./test-workflow-editor-dialog";
 import { useTestWorkflowManager } from "./test-workflow-manager-hook";
+import type { ApiTestExecution } from "./hooks/use-api-test-execution";
 
 /** Cohesive workflow-authoring entry point for placement beneath Suites. */
-export function TestWorkflowManager({ backendId }: { backendId: string }) {
+export function TestWorkflowManager({
+  backendId,
+  execution,
+}: {
+  backendId: string;
+  execution: ApiTestExecution;
+}) {
   const manager = useTestWorkflowManager(backendId);
   const environmentNames = new Map(manager.environments.map((item) => [item.id, item.name]));
   const dataTableNames = new Map(manager.dataTables.map((item) => [item.id, item.name]));
@@ -19,9 +26,11 @@ export function TestWorkflowManager({ backendId }: { backendId: string }) {
           <h2 id="workflow-manager-heading" className="text-xl font-semibold">Workflows</h2>
           <p className="text-sm text-muted-foreground">Reuse ordered setup, test, and teardown definitions for this backend.</p>
         </div>
-        <Button type="button" onClick={() => manager.openEditor(null)}>
-          <Plus data-icon="inline-start" /> Add workflow
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" onClick={() => manager.openEditor(null)}>
+            <Plus data-icon="inline-start" /> Add workflow
+          </Button>
+        </div>
       </div>
       {manager.workflows.length === 0 ? (
         <Empty className="border">
@@ -43,6 +52,8 @@ export function TestWorkflowManager({ backendId }: { backendId: string }) {
               onDuplicate={() => manager.duplicate(workflow.id)}
               onDelete={() => manager.remove(workflow.id)}
               onToggle={(enabled) => manager.toggle(workflow.id, enabled)}
+              onRun={() => execution.runWorkflow(workflow)}
+              isRunning={execution.isRunning}
             />
           ))}
         </div>

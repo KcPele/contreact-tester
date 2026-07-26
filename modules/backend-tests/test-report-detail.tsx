@@ -173,6 +173,8 @@ function TestCaseResults({
             <span className="flex min-w-0 flex-1 flex-col gap-1 pr-2 sm:flex-row sm:items-center sm:justify-between">
               <span className="truncate">{result.testCaseName}</span>
               <span className="flex shrink-0 items-center gap-2">
+                {result.phase ? <Badge variant="secondary" className="capitalize">{result.phase}</Badge> : null}
+                {result.dataRowId ? <Badge variant="outline">Row {result.dataRowId}</Badge> : null}
                 <span className="text-xs font-normal text-muted-foreground">
                   {formatDuration(result.durationMs)}
                 </span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Pencil, Trash2 } from "lucide-react";
+import { Copy, Pencil, Play, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +15,8 @@ export function TestWorkflowCard({
   onDuplicate,
   onDelete,
   onToggle,
+  onRun,
+  isRunning,
 }: {
   workflow: ApiTestWorkflowDefinition;
   environmentName?: string;
@@ -23,6 +25,8 @@ export function TestWorkflowCard({
   onDuplicate: () => void;
   onDelete: () => void;
   onToggle: (enabled: boolean) => void;
+  onRun: () => void;
+  isRunning: boolean;
 }) {
   return (
     <Card>
@@ -45,6 +49,7 @@ export function TestWorkflowCard({
         {dataTableName && <Badge variant="outline">{dataTableName}</Badge>}
       </CardContent>
       <CardFooter className="flex flex-wrap gap-2">
+        <Button type="button" size="sm" disabled={!workflow.enabled || workflow.steps.length === 0 || isRunning} onClick={onRun}><Play data-icon="inline-start" /> Run</Button>
         <Button type="button" variant="outline" size="sm" onClick={onEdit}><Pencil data-icon="inline-start" /> Edit</Button>
         <Button type="button" variant="outline" size="sm" onClick={onDuplicate}><Copy data-icon="inline-start" /> Duplicate</Button>
         <Button type="button" variant="ghost" size="sm" onClick={onDelete}><Trash2 data-icon="inline-start" /> Delete</Button>

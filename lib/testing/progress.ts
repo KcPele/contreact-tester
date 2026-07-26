@@ -20,6 +20,9 @@ export type TestCaseProgressEvent = ProgressBase & {
   caseIndex?: number;
   totalCases?: number;
   phase?: WorkflowPhase;
+  stepId?: string;
+  iterationId?: string;
+  dataRowId?: string;
   attempt?: number;
   status?: TestCaseRunResult["status"];
 };
@@ -32,6 +35,10 @@ export type CaseProgressContext = {
   caseIndex?: number;
   totalCases?: number;
   phase?: WorkflowPhase;
+  stepId?: string;
+  iterationId?: string;
+  dataRowId?: string;
+  executionId?: string;
 };
 
 export function emitProgress(

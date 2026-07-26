@@ -1,17 +1,22 @@
 "use client";
 
-import { Layers3, Plus, X } from "lucide-react";
+import { Layers3, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { useApiTestExecution } from "./hooks/use-api-test-execution";
+import type { ApiTestExecution } from "./hooks/use-api-test-execution";
 import { TestSuiteBulkActions } from "./test-suite-bulk-actions";
 import { TestSuiteCard } from "./test-suite-card";
 import { TestSuiteEditorDialog } from "./test-suite-editor-dialog";
 import { useSuiteManager } from "./test-suite-manager-hook";
 
-export function SuiteManager({ backendId }: { backendId: string }) {
+export function SuiteManager({
+  backendId,
+  execution,
+}: {
+  backendId: string;
+  execution: ApiTestExecution;
+}) {
   const manager = useSuiteManager(backendId);
-  const execution = useApiTestExecution(backendId);
   const headingId = `test-suites-${backendId}`;
 
   return (
@@ -25,11 +30,6 @@ export function SuiteManager({ backendId }: { backendId: string }) {
             Organize test order, stop behavior, generation, and case state for this backend.
           </p>
         </div>
-        {execution.isRunning ? (
-          <Button variant="destructive" size="sm" onClick={execution.cancelRun}>
-            <X data-icon="inline-start" /> Cancel suite run
-          </Button>
-        ) : null}
       </div>
 
       <TestSuiteBulkActions

@@ -1,0 +1,98 @@
+import { buildEndpointContext, prepareEndpointExecution } from "@/lib/endpoints/execution";
+import type { EndpointConfig } from "@/lib/endpoints/types";
+import { proxyFetch, resolveUrl } from "@/lib/proxy-client";
+import type { BackendProfile } from "@/lib/stores/auth-store";
+import { redactText } from "@/lib/testing/evidence";
+import {
+  materializeRequestVariant,
+  type RequestInputDescriptor,
+} from "@/lib/testing/request-variants";
+import type { RequestExecutor } from "@/lib/testing/runner";
+import type { ApiTestCase } from "@/lib/testing/types";
+
+export type PreparedTestExecution = {
+  testCase: ApiTestCase;
+  endpoint: EndpointConfig;
+  secretValues?: string[];
+};
+
+type ExecutionSource = (
+  testCase: ApiTestCase,
+  context: Parameters<RequestExecutor>[1]
+) => PreparedTestExecution;
+
+function requestInputs(endpoint: EndpointConfig): RequestInputDescriptor[] {
+  return (endpoint.queryParams ?? [])
+    .filter((param) => param.enabled)
+    .map((param) => ({
+      location: "query" as const,
+      name: param.name,
+      required: param.required,
+    }));
+}
+
+export function createApiTestRequestExecutor({
+  backendId,
+  address,
+  chainId,
+  profile,
+  source,
+}: {
+  backendId: string;
+  address?: string;
+  chainId: number;
+  profile: BackendProfile;
+  source: ExecutionSource;
+}): RequestExecutor {
+  return async ({ testCase }, context) => {
+    const preparedSource = source(testCase, context);
+    const endpoint = preparedSource.endpoint;
+    const resolvedCase = preparedSource.testCase;
+    const endpointContext = buildEndpointContext(address, chainId, backendId);
+    const prepared = prepareEndpointExecution(endpoint, endpointContext);
+    const absoluteUrl = resolveUrl(prepared.url, profile.baseUrl);
+    const variant = materializeRequestVariant(
+      {
+        request: {
+          method: endpoint.method,
+          url: absoluteUrl,
+          headers: {
+            ...prepared.headers,
+            ...(profile.token ? { authorization: `Bearer ${profile.token}` } : {}),
+          },
+          body: prepared.body,
+        },
+        inputs: requestInputs(endpoint),
+        auth: { headerNames: ["authorization"] },
+      },
+      resolvedCase.requestVariant
+    );
+    if (!variant.supported) throw new Error(variant.reason);
+    const started = performance.now();
+    const result = await proxyFetch({
+      url: variant.request.url,
+      method: endpoint.method,
+      body: variant.request.body,
+      headers: variant.request.headers,
+      profileId: backendId,
+      auth: false,
+      signal: context.signal,
+    });
+    if ("error" in result) {
+      throw new Error(redactText(result.error, {
+        secretValues: preparedSource.secretValues,
+      }));
+    }
+    return {
+      request: variant.request,
+      response: {
+        status: result.status,
+        headers: result.headers,
+        body: result.data,
+        durationMs: Math.round(performance.now() - started),
+      },
+      testCase: resolvedCase,
+      secretValues: preparedSource.secretValues,
+    };
+  };
+}

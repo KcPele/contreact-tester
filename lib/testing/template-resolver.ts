@@ -2,6 +2,7 @@ export type TemplateContext = {
   environment: Readonly<Record<string, string>>;
   data: Readonly<Record<string, string>>;
   secrets: Readonly<Record<string, string>>;
+  runtime?: Readonly<Record<string, unknown>>;
 };
 
 export type TemplateError = {
@@ -13,9 +14,9 @@ export type TemplateResult<T> =
   | { ok: true; value: T; secretValues: string[] }
   | { ok: false; errors: TemplateError[] };
 
-const TEMPLATE = /\{\{\s*(env|data|secret)\.([A-Za-z_][\w.-]*)\s*\}\}/g;
+const TEMPLATE = /\{\{\s*(env|data|secret|runtime)\.([A-Za-z_][\w.-]*)\s*\}\}/g;
 const COMPLETE_TEMPLATE = /\{\{([^{}]*)\}\}/g;
-const VALID_EXPRESSION = /^\s*(env|data|secret)\.([A-Za-z_][\w.-]*)\s*$/;
+const VALID_EXPRESSION = /^\s*(env|data|secret|runtime)\.([A-Za-z_][\w.-]*)\s*$/;
 
 function syntaxErrors(template: string): TemplateError[] {
   const errors: TemplateError[] = [];
@@ -40,13 +41,15 @@ function syntaxErrors(template: string): TemplateError[] {
 function sourceFor(scope: string, context: TemplateContext) {
   if (scope === "env") return context.environment;
   if (scope === "data") return context.data;
-  return context.secrets;
+  if (scope === "secret") return context.secrets;
+  return context.runtime ?? {};
 }
 
 function scopeName(scope: string): string {
   if (scope === "env") return "environment";
   if (scope === "data") return "data";
-  return "secret";
+  if (scope === "secret") return "secret";
+  return "runtime";
 }
 
 export function resolveTemplate(
@@ -68,8 +71,9 @@ export function resolveTemplate(
       return _match;
     }
     const resolved = source[name];
-    if (scope === "secret" && resolved) secretValues.add(resolved);
-    return resolved;
+    const text = typeof resolved === "string" ? resolved : JSON.stringify(resolved);
+    if (scope === "secret" && text) secretValues.add(text);
+    return text;
   });
 
   if (errors.size > 0) return { ok: false, errors: [...errors.values()] };
