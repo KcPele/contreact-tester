@@ -163,6 +163,62 @@ export type RequestVariant =
   | "missing-required"
   | "invalid-types";
 
+export type RequestMutationKind =
+  | "remove"
+  | "set"
+  | "null"
+  | "empty"
+  | "whitespace"
+  | "wrong-type"
+  | "invalid-format"
+  | "outside-enum"
+  | "below-min"
+  | "above-max"
+  | "pattern-mismatch"
+  | "duplicate-array"
+  | "additional-property";
+
+export type RequestMutationTarget =
+  | { location: "path" | "header" | "cookie"; name: string }
+  | {
+      location: "query";
+      name: string;
+      /** Zero-based duplicate occurrence. Omit to target all matching values. */
+      occurrence?: number;
+    }
+  | { location: "body"; path: Array<string | number> }
+  | { location: "method" }
+  | { location: "content-type" };
+
+type RequestMutationBase = {
+  id: string;
+  target: RequestMutationTarget;
+};
+
+export type RequestMutation =
+  | (RequestMutationBase & { kind: "set"; value: JsonValue })
+  | (RequestMutationBase & {
+      kind: "additional-property";
+      property: string;
+      value: JsonValue;
+    })
+  | (RequestMutationBase & {
+      kind: Exclude<RequestMutationKind, "set" | "additional-property">;
+    });
+
+export type RequestMutationSafePolicy = {
+  methodProbe?: {
+    allowedMethods: Array<"GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS">;
+  };
+  contentTypeProbe?: { allowedMediaTypes: string[] };
+};
+
+export type RequestMutationPlan = {
+  version: 1;
+  mutations: RequestMutation[];
+  safePolicy?: RequestMutationSafePolicy;
+};
+
 export type ApiTestCase<Assertion extends AnyApiAssertion = AnyApiAssertion> = {
   id: string;
   endpointId: string;
@@ -170,6 +226,8 @@ export type ApiTestCase<Assertion extends AnyApiAssertion = AnyApiAssertion> = {
   description?: string;
   enabled: boolean;
   requestVariant: RequestVariant;
+  /** Ordered structural mutations; absent legacy cases retain requestVariant semantics. */
+  requestMutationPlan?: RequestMutationPlan;
   assertions: Assertion[];
   source: "manual" | "generated" | "openapi";
   createdAt: string;

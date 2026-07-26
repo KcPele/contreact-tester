@@ -32,6 +32,7 @@ import {
   type RetryPolicy,
 } from "./retry";
 import { immutableSnapshot } from "./snapshots";
+import { RequestMaterializationError } from "./request-variants";
 import type {
   ExecutableApiTestCase,
   TestAttemptRecord,
@@ -95,9 +96,10 @@ function errorMessage(error: unknown): string {
 
 function executionErrorCode(
   error: unknown
-): "transport" | "timeout" | "canceled" {
+): "transport" | "timeout" | "canceled" | "configuration" {
   if (error instanceof TestTimeoutError) return "timeout";
   if (error instanceof TestCanceledError) return "canceled";
+  if (error instanceof RequestMaterializationError) return "configuration";
   return "transport";
 }
 

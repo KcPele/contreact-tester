@@ -5,6 +5,7 @@ import type { BackendProfile } from "@/lib/stores/auth-store";
 import { redactText } from "@/lib/testing/evidence";
 import {
   materializeRequestVariant,
+  RequestMaterializationError,
   type RequestInputDescriptor,
 } from "@/lib/testing/request-variants";
 import type { RequestExecutor } from "@/lib/testing/runner";
@@ -63,15 +64,18 @@ export function createApiTestRequestExecutor({
           body: prepared.body,
         },
         inputs: requestInputs(endpoint),
+        endpoint,
+        secretValues: preparedSource.secretValues,
         auth: { headerNames: ["authorization"] },
       },
-      resolvedCase.requestVariant
+      resolvedCase.requestVariant,
+      resolvedCase.requestMutationPlan
     );
-    if (!variant.supported) throw new Error(variant.reason);
+    if (!variant.supported) throw new RequestMaterializationError(variant.reason);
     const started = performance.now();
     const result = await proxyFetch({
       url: variant.request.url,
-      method: endpoint.method,
+      method: variant.request.method as EndpointConfig["method"],
       body: variant.request.body,
       headers: variant.request.headers,
       profileId: backendId,

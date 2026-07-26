@@ -1,9 +1,19 @@
-import type { RequestVariant, TestRequestRecord } from "./types";
+import type { EndpointConfig } from "../endpoints/types";
+import type { RequestMutationPlan, RequestVariant, TestRequestRecord } from "./types";
+import { materializeRequestMutations } from "./request-mutations";
 import { parse, serialize } from "cookie";
 import {
   isCredentialHeaderName,
   isCredentialQueryName,
 } from "./credential-policy";
+export {
+  normalizeRequestMutationPlan,
+} from "./request-mutation-normalization";
+export {
+  materializeRequestMutations,
+  type StructuralRequestMaterializationInput,
+  type StructuralRequestMutationResult,
+} from "./request-mutations";
 
 export type RequestSchemaType =
   | "string"
@@ -27,6 +37,8 @@ export type RequestInputDescriptor = RequestInputBase &
 
 export type RequestVariantMaterializationInput = {
   request: TestRequestRecord;
+  endpoint?: EndpointConfig;
+  secretValues?: readonly string[];
   inputs?: readonly RequestInputDescriptor[];
   auth?: {
     headerNames?: readonly string[];
@@ -42,6 +54,10 @@ export type RequestVariantResult =
       selectedInput?: string;
     }
   | { supported: false; reason: string };
+
+export class RequestMaterializationError extends Error {
+  readonly name = "RequestMaterializationError";
+}
 
 const forbiddenPathSegments = new Set(["__proto__", "prototype", "constructor"]);
 const locationOrder: Record<RequestInputDescriptor["location"], number> = {
@@ -313,9 +329,27 @@ function materializeInputVariant(
 
 export function materializeRequestVariant(
   rawInput: TestRequestRecord | RequestVariantMaterializationInput,
-  variant: RequestVariant
+  variant: RequestVariant,
+  mutationPlan?: RequestMutationPlan
 ): RequestVariantResult {
   const input = normalizeInput(rawInput);
+  if (mutationPlan !== undefined) {
+    if (variant !== "default") {
+      return {
+        supported: false,
+        reason: "Structural mutation plans cannot be combined with a non-default legacy request variant",
+      };
+    }
+    if (!input.endpoint) {
+      return { supported: false, reason: "Structural mutation plans require an endpoint descriptor" };
+    }
+    return materializeRequestMutations({
+      request: input.request,
+      endpoint: input.endpoint,
+      auth: input.auth,
+      secretValues: input.secretValues,
+    }, mutationPlan);
+  }
   const request = cloneRequest(input.request);
   if (variant === "default") return { supported: true, request };
   if (variant === "without-auth") return withoutAuth(request, input);

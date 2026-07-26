@@ -162,4 +162,40 @@ describe("data-driven runner adapter", () => {
       iterations: [{ endpoint: { url: "/normalized" } }],
     });
   });
+
+  test("retains a structural mutation plan across environment materialization", () => {
+    const requestMutationPlan = {
+      version: 1 as const,
+      mutations: [{
+        id: "remove-tenant" as const,
+        kind: "remove" as const,
+        target: { location: "query" as const, name: "tenant" },
+      }],
+    };
+    const result = buildDataDrivenIterations({
+      backendId: "backend-one",
+      testCase: { ...testCase, name: "Fetch", requestMutationPlan },
+      endpoint: { id: "endpoint-one", backendId: "backend-one", name: "User", method: "GET", url: "/", body: "" },
+      environment,
+      runtimeSecrets: { "vault/staging/api-key": "do-not-store" },
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      iterations: [{ testCase: { requestMutationPlan } }],
+    });
+    expect(result.ok && result.iterations[0].testCase.requestMutationPlan).not.toBe(requestMutationPlan);
+  });
+
+  test("rejects cyclic mutation plans at the adapter boundary", () => {
+    const cyclic: Record<string, unknown> = { version: 1, mutations: [] };
+    cyclic.self = cyclic;
+    const result = buildDataDrivenIterations({
+      backendId: "backend-one",
+      testCase: { ...testCase, requestMutationPlan: cyclic as never },
+      endpoint: { id: "endpoint-one", backendId: "backend-one", name: "User", method: "GET", url: "/", body: "" },
+      environment,
+      runtimeSecrets: {},
+    });
+    expect(result).toMatchObject({ ok: false, errors: [{ expression: "requestMutationPlan" }] });
+  });
 });

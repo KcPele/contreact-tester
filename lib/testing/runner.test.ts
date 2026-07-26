@@ -13,6 +13,7 @@ import {
   TestTimeoutError,
   type RequestExecutor,
 } from "./runner";
+import { RequestMaterializationError } from "./request-variants";
 
 const request: TestRequestRecord = {
   method: "GET",
@@ -121,6 +122,25 @@ describe("runTestCase", () => {
       durationMs: 1,
       assertionResults: [],
       error: "connection refused",
+    });
+  });
+
+  test("classifies request materialization failures as non-retryable configuration errors", async () => {
+    const executor = vi.fn<RequestExecutor>(async () => {
+      throw new RequestMaterializationError("Mutation target is stale");
+    });
+    const result = await runTestCase(
+      { testCase: testCase("mutation-config"), endpointId: "endpoint-mutation-config" },
+      executor,
+      dependencies(),
+      { retry: { maxAttempts: 3, retryTransport: true } }
+    );
+    expect(executor).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({
+      status: "error",
+      errorCode: "configuration",
+      error: "Mutation target is stale",
+      attempts: [{ outcome: "transport-error" }],
     });
   });
 

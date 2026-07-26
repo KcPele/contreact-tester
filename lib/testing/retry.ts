@@ -49,10 +49,10 @@ export function resolveRetryPolicy(
 }
 
 export function shouldRetryError(
-  code: "transport" | "timeout" | "canceled",
+  code: "transport" | "timeout" | "canceled" | "configuration",
   policy: ResolvedRetryPolicy
 ): boolean {
-  if (code === "canceled") return false;
+  if (code === "canceled" || code === "configuration") return false;
   return code === "timeout" ? policy.retryTimeout : policy.retryTransport;
 }
 

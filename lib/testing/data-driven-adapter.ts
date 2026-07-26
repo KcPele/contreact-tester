@@ -9,6 +9,7 @@ import {
   type TemplateContext,
   type TemplateError,
 } from "./template-resolver";
+import { normalizeRequestMutationPlan } from "./request-mutation-normalization";
 import type {
   ApiTestCase,
   ApiTestDataRow,
@@ -44,6 +45,7 @@ const adapterInputSchema = z.object({
     name: z.string(),
     enabled: z.boolean(),
     requestVariant: z.enum(["default", "without-auth", "missing-required", "invalid-types"]),
+    requestMutationPlan: z.unknown().optional(),
     description: z.string().optional(),
     assertions: z.array(z.object({
       id: z.string().min(1),
@@ -166,6 +168,22 @@ export function buildDataDrivenIterations(
     };
   }
   const validated = parsed.data;
+  const normalizedPlan = validated.testCase.requestMutationPlan === undefined
+    ? undefined
+    : normalizeRequestMutationPlan(validated.testCase.requestMutationPlan);
+  if (normalizedPlan && !normalizedPlan.ok) {
+    return {
+      ok: false,
+      errors: [{
+        expression: "requestMutationPlan",
+        message: `Request mutation plan is invalid: ${normalizedPlan.reason}`,
+      }],
+    };
+  }
+  const validatedTestCase = {
+    ...validated.testCase,
+    requestMutationPlan: normalizedPlan?.ok ? normalizedPlan.plan : undefined,
+  } as ApiTestCase;
   if (validated.testCase.endpointId !== validated.endpoint.id) {
     return {
       ok: false,
@@ -186,7 +204,7 @@ export function buildDataDrivenIterations(
   const missingSecrets = referencedSecretErrors(
     validated.environment,
     validated.runtimeSecrets,
-    validated.testCase,
+    validatedTestCase,
     validated.endpoint
   );
   if (missingSecrets.length > 0) return { ok: false, errors: missingSecrets };
@@ -201,7 +219,7 @@ export function buildDataDrivenIterations(
       secrets: secrets(validated.environment, validated.runtimeSecrets),
     };
     const endpoint = resolveEndpoint(validated.endpoint, context);
-    const testCase = resolveCase(validated.testCase, context);
+    const testCase = resolveCase(validatedTestCase, context);
     if (!endpoint.ok || !testCase.ok) {
       if (!endpoint.ok) errors.push(...endpoint.errors);
       if (!testCase.ok) errors.push(...testCase.errors);
@@ -209,13 +227,17 @@ export function buildDataDrivenIterations(
     }
     endpoint.secretValues.forEach((value) => redactionValues.add(value));
     testCase.secretValues.forEach((value) => redactionValues.add(value));
+    const resolvedTestCase = testCase.value as ApiTestCase;
+    if (normalizedPlan?.ok) {
+      resolvedTestCase.requestMutationPlan = structuredClone(normalizedPlan.plan);
+    }
     iterations.push({
       id: row && validated.table
         ? `${validated.testCase.id}:${validated.table.id}:${row.id}`
         : validated.testCase.id,
       ...(row ? { rowId: row.id } : {}),
       endpoint: endpoint.value as EndpointConfig,
-      testCase: testCase.value as ApiTestCase,
+      testCase: resolvedTestCase,
     });
   }
   if (errors.length > 0) {
