@@ -10,6 +10,7 @@ export type ProxyResult =
       status: number;
       headers: Record<string, string>;
       data: unknown;
+      bodyBytes: number;
     }
   | { ok: false; status: 0; error: string };
 
@@ -17,6 +18,10 @@ export function resolveUrl(url: string, baseUrl: string): string {
   if (/^https?:\/\//.test(url)) return url;
   if (!baseUrl) return url;
   return `${baseUrl.replace(/\/$/, "")}/${url.replace(/^\//, "")}`;
+}
+
+export function utf8BodyBytes(value: string): number {
+  return new TextEncoder().encode(value).byteLength;
 }
 
 /**
@@ -99,6 +104,7 @@ export async function proxyFetch({
     status: envelope.status,
     headers: envelope.headers ?? {},
     data,
+    bodyBytes: utf8BodyBytes(envelope.bodyText),
   };
 }
 

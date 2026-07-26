@@ -31,6 +31,7 @@ function result(
       status: 200,
       headers: { "set-cookie": "session=also-secret", "content-type": "application/json" },
       body: { nested: { value: "original" } },
+      bodyBytes: 31,
       durationMs: 25,
     },
     assertionResults: [
@@ -194,6 +195,7 @@ describe("test report helpers", () => {
         stepId: "step-id",
         iterationId: "iteration-id",
         dataRowId: "row-id",
+        response: { bodyBytes: 31 },
         attemptCount: 2,
         attempts: [{ attempt: 1, statusCode: 503 }],
         extractionResults: [{ extractionId: "extract-id", value: "[REDACTED]" }],

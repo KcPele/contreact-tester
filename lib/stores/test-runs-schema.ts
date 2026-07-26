@@ -58,6 +58,7 @@ const responseSchema = z.object({
   status: z.number(),
   headers: headersSchema,
   body: z.unknown(),
+  bodyBytes: z.number().int().nonnegative().optional(),
   durationMs: z.number(),
   truncation: evidenceTruncationSchema.optional(),
 });

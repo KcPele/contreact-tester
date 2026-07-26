@@ -89,6 +89,7 @@ export function createApiTestRequestExecutor({
         status: result.status,
         headers: result.headers,
         body: result.data,
+        bodyBytes: result.bodyBytes,
         durationMs: Math.round(performance.now() - started),
       },
       testCase: resolvedCase,
