@@ -28,18 +28,13 @@ function NumberInput({
   value: externalValue,
   onValueChange,
   onChange,
+  onFocus,
   onBlur,
   ...props
 }: NumberInputProps) {
-  const [internal, setInternal] = React.useState(() => String(externalValue ?? ""));
+  const externalText = externalValue == null ? "" : String(externalValue);
+  const [internal, setInternal] = React.useState(externalText);
   const [focused, setFocused] = React.useState(false);
-
-  // Sync from parent when not focused (e.g. external reset)
-  React.useEffect(() => {
-    if (!focused) {
-      setInternal(externalValue == null || externalValue === "" ? "" : String(externalValue));
-    }
-  }, [externalValue, focused]);
 
   function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
     const raw = event.target.value;
@@ -52,25 +47,23 @@ function NumberInput({
   }
 
   function handleFocus(event: React.FocusEvent<HTMLInputElement>) {
+    setInternal(externalText);
     setFocused(true);
-    props.onFocus?.(event);
+    onFocus?.(event);
   }
 
   function handleBlur(event: React.FocusEvent<HTMLInputElement>) {
     setFocused(false);
-    // Re-sync with parent value on blur
-    if (externalValue != null && externalValue !== "") {
-      setInternal(String(externalValue));
-    }
     onBlur?.(event);
   }
 
   return (
     <input
+      {...props}
       type="number"
       inputMode="decimal"
       data-slot="input"
-      value={internal}
+      value={focused ? internal : externalText}
       onChange={handleChange}
       onFocus={handleFocus}
       onBlur={handleBlur}
@@ -81,7 +74,6 @@ function NumberInput({
         "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
         className,
       )}
-      {...props}
     />
   );
 }
