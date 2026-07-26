@@ -39,6 +39,7 @@ type PanelsStore = {
   closePanel: (id: PanelId) => void;
   setMinimized: (id: PanelId, minimized: boolean) => void;
   bringToFront: (id: PanelId) => void;
+  centerPanel: (id: PanelId) => void;
   setRect: (
     id: PanelId,
     rect: Partial<Pick<PanelState, "x" | "y" | "w" | "h">>
@@ -69,6 +70,15 @@ function centeredRect(w: number, h: number, openCount: number) {
     x: Math.round(Math.min(Math.max(x, 16), Math.max(16, vw - w - 16))),
     y: Math.round(Math.min(Math.max(y, 72), Math.max(72, vh - h - 16))),
   };
+}
+
+export function panelNeedsRecentering(
+  panel: Pick<PanelState, "x" | "y" | "w">,
+  viewport: { width: number; height: number }
+): boolean {
+  const titleBarVisibleHorizontally = panel.x < viewport.width - 80 && panel.x + panel.w > 80;
+  const titleBarVisibleVertically = panel.y >= 72 && panel.y <= viewport.height - 48;
+  return !titleBarVisibleHorizontally || !titleBarVisibleVertically;
 }
 
 export const usePanelsStore = create<PanelsStore>()(
@@ -151,6 +161,15 @@ export const usePanelsStore = create<PanelsStore>()(
           zTop: zTop + 1,
           panels: { ...panels, [id]: { ...panel, z: zTop + 1 } },
         });
+      },
+      centerPanel: (id) => {
+        const { panels } = get();
+        const panel = panels[id];
+        if (!panel) return;
+        const openCount = Object.values(panels).filter(
+          (candidate) => candidate.open && !candidate.minimized && candidate.id !== id
+        ).length;
+        set({ panels: { ...panels, [id]: { ...panel, ...centeredRect(panel.w, panel.h, openCount) } } });
       },
       setRect: (id, rect) =>
         set((s) => ({

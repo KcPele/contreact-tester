@@ -1,10 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Rnd } from "react-rnd";
 import { Minus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { usePanelsStore, type PanelState } from "@/lib/stores/panels-store";
+import {
+  panelNeedsRecentering,
+  usePanelsStore,
+  type PanelState,
+} from "@/lib/stores/panels-store";
 import { PanelIdContext } from "./panel-context";
 
 /**
@@ -31,15 +35,22 @@ export function FloatingPanel({
   const setMinimized = usePanelsStore((s) => s.setMinimized);
   const closePanel = usePanelsStore((s) => s.closePanel);
   const bringToFront = usePanelsStore((s) => s.bringToFront);
+  const centerPanel = usePanelsStore((s) => s.centerPanel);
+
+  useEffect(() => {
+    if (panelNeedsRecentering(panel, { width: window.innerWidth, height: window.innerHeight })) {
+      centerPanel(panel.id);
+    }
+  }, [centerPanel, panel, panel.id]);
 
   if (!panel.open || panel.minimized) return null;
 
   // PanelHost provides a fixed, viewport-sized offset parent. Keeping Rnd
   // absolute inside it avoids react-rnd subtracting the document scroll from
   // controlled coordinates during mount. Clamp back into view on release.
-  const clamp = (x: number, y: number, w: number) => ({
-    x: Math.min(Math.max(x, 80 - w), window.innerWidth - 80),
-    y: Math.min(Math.max(y, 0), window.innerHeight - 48),
+  const clamp = (x: number, y: number, w: number, h: number) => ({
+    x: Math.min(Math.max(x, 16), Math.max(16, window.innerWidth - w - 16)),
+    y: Math.min(Math.max(y, 72), Math.max(72, window.innerHeight - h - 16)),
   });
 
   return (
@@ -47,17 +58,19 @@ export function FloatingPanel({
       position={{ x: panel.x, y: panel.y }}
       size={{ width: panel.w, height: panel.h }}
       onDragStop={(_e, d) =>
-        setRect(panel.id, clamp(d.x, d.y, panel.w))
+        setRect(panel.id, clamp(d.x, d.y, panel.w, panel.h))
       }
       onResizeStop={(_e, _dir, ref, _delta, position) =>
         setRect(panel.id, {
           w: ref.offsetWidth,
           h: ref.offsetHeight,
-          ...clamp(position.x, position.y, ref.offsetWidth),
+          ...clamp(position.x, position.y, ref.offsetWidth, ref.offsetHeight),
         })
       }
       minWidth={380}
       minHeight={240}
+      maxWidth="calc(100vw - 2rem)"
+      maxHeight="calc(100dvh - 5.5rem)"
       dragHandleClassName="ct-panel-handle"
       cancel="button, input, textarea, select, [data-no-drag]"
       style={{

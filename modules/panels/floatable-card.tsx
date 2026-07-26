@@ -37,6 +37,7 @@ export function FloatableCard({
   const closePanel = usePanelsStore((s) => s.closePanel);
   const setMinimized = usePanelsStore((s) => s.setMinimized);
   const bringToFront = usePanelsStore((s) => s.bringToFront);
+  const centerPanel = usePanelsStore((s) => s.centerPanel);
 
   if (isFloating) {
     return (
@@ -57,6 +58,7 @@ export function FloatableCard({
             variant="outline"
             onClick={() => {
               setMinimized(panelId, false);
+              centerPanel(panelId);
               bringToFront(panelId);
             }}
           >
