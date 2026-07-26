@@ -252,7 +252,7 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
           if (!next) reset();
         }}
       >
-        <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-4xl">
+        <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle className="font-heading">Import Swagger / OpenAPI</DialogTitle>
             <DialogDescription>

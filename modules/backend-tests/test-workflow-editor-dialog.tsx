@@ -60,7 +60,7 @@ export function TestWorkflowEditorDialog({
   });
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-screen overflow-y-auto sm:max-w-4xl">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>{workflow ? "Edit workflow" : "Add workflow"}</DialogTitle>
           <DialogDescription>Compose setup, test, and teardown cases without adding executable code.</DialogDescription>

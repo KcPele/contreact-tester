@@ -147,14 +147,15 @@ The near-term sequence is:
 
 1. complete and trust deterministic authoring, execution, and reports;
 2. add a server-only OpenRouter gateway and normalized model catalogue;
-3. add a capability-aware model picker and project/run defaults;
+3. use a server-configured OpenRouter model while model selection is paused;
 4. generate schema-validated draft tests that require review;
 5. let a supervised agent invoke only typed, policy-checked runner tools;
 6. keep AI activity, cost, and provenance beside—not inside—test outcomes.
 
 Primary-task UI ownership covers the global Testing navigation, backend-level
-Tests/Suites/Runs tabs, AI Runner surfaces, model settings, responsive layouts,
-accessible interaction, and context-preserving routes.
+Tests/Suites/Runs tabs, AI Runner surfaces, responsive layouts, accessible
+interaction, and context-preserving routes. Model-selection UI is explicitly
+paused; new AI features must use server configuration without restoring it.
 
 ## Parallel work board
 
@@ -162,15 +163,15 @@ This table is updated by the primary supervising task after every audit.
 
 | Stream | Current task | Status | Last audit | Next task |
 |---|---|---|---|---|
-| A — engine | Run comparison, baselines, trends, flake detection, and coverage analytics | wave 4 in progress | Wave 3 audited with 75 focused engine tests and integrated as `b67a45f`; progress, cancellation, bounded retries, extraction, and setup/teardown contracts connected | Comparison/coverage/trends dashboard, then headless/CI orchestration |
-| B — authoring | Workflow authoring, ordered phases, extraction, conditionals, and environment/data selection | wave 4 in progress | Wave 3 audited with 21 focused tests and integrated as `8821b05`; environment profiles, reference-only secrets, typed templates, CSV data tables, and stable row controls are connected | Connect workflow definitions to the execution coordinator and Suites workspace |
-| C — AI platform | Schema-validated, versioned AI test-draft generation | wave 3 in progress | OpenRouter foundation audited with 38 focused tests and integrated as `a00e27a`; server-only key, model catalogue, policies, budgets, privacy, cost, and safe retry/error contracts verified | Typed supervised runner tools and AI run provenance |
+| A — engine | Comprehensive declarative assertion catalogue and evaluator hardening | wave 5 in progress | Wave 4 analytics audited with 99 engine tests and integrated as `a6fbbed` + `45211dd`; comparison, accepted baselines, trends, flake detection, and OpenAPI coverage are available | Exhaustive assertion UI, generated case catalogue, then headless/CI orchestration |
+| B — authoring | Execute authored workflows through the real runner, environments, and data rows | wave 5 in progress | Wave 4 workflow authoring audited with 12 focused tests and integrated as `560c511`; ordered phases, extraction, conditions, safe teardown settings, and hydration-safe references are available | Workflow reports and then broader deterministic case generation |
+| C — AI platform | Typed supervised runner tools and immutable AI activity provenance | wave 4 in progress | Review-only draft generation audited with 20 focused tests and integrated as `5a52704`; sanitized prompts, bounded schemas, stable draft IDs, budgets, and authenticated route are available | Root review/promotion UI; no model-selection surface while paused |
 
 ## Primary integration board
 
 | Area | Status | Current behavior | Next integration |
 |---|---|---|---|
-| Global navigation | implemented | Responsive active Testing link and backend-aware Tests/Suites/Runs/AI workspace routes; AI now has model catalogue, policy, budget, privacy, and per-backend selection UI. | Connect reviewable draft generation when Stream C Wave 3 lands; perform consolidated UI verification after feature implementation completes. |
+| Global navigation | implemented | Responsive active Testing link and backend-aware Tests/Suites/Runs/AI workspace routes; AI exposes policy, budget, privacy, and draft controls while model selection is paused. | Connect review/promotion and supervised-agent activity; perform consolidated UI verification only after feature implementation completes. |
 | Test execution | implemented, static verification passed | Run one case, one endpoint, suites, or all enabled backend cases through the existing proxy/auth path, with metadata-driven variants, active-environment and secret-reference resolution, visible progress/cancel controls, 30-second timeout, conservative 429/503 retries, bounded evidence, extraction contracts, and setup/teardown workflow primitives. | Connect selectable data tables and Stream B workflow authoring to the coordinator. |
 | Reports wiring | implemented and browser-verified | Completed runs are persisted as immutable redacted reports; run/case re-run, filtering, deletion, copyable redacted cURL replay commands, and JSON/JUnit XML/readable HTML exports are connected. | Add live progress events, comparisons, and direct links to completed reports. |
 | Proxy evidence | implemented, verification pending | Test responses include upstream headers, with `set-cookie` redacted server-side. | Add transport timing when the runner supports it. |
@@ -280,3 +281,5 @@ or model policy) while the primary task retains all navigation and AI UI work.
 | 2026-07-22 | Stream C OpenRouter foundation passed two review rounds and 38 focused tests, then was integrated as `a00e27a`. Primary added the backend-scoped AI model catalogue/settings surface with capability filtering, budgets, privacy defaults, and server-configuration guidance. Stream C immediately began schema-validated draft generation. Per user direction, further browser/UI verification is deferred until all active feature waves are integrated. |
 | 2026-07-22 | Stream A Wave 3 passed audit with 75 focused tests and was integrated as `b67a45f`: typed progress, correct external cancellation, bounded status retries, attempt history, response extraction, immutable variables, and safe setup/test/teardown orchestration. Primary connected progress, cancel controls, and conservative 429/503 retry behavior to test and suite execution; focused engine tests, TypeScript, and ESLint passed. Stream A immediately began comparison, baseline, trend, flake, and coverage analytics. |
 | 2026-07-22 | Stream B Wave 3 passed audit with 21 focused tests and was integrated as `8821b05`: named backend environments, public variables, reference-only secrets, explicit `env`/`data`/`secret` templates, stable data rows, and CSV import/export. Primary exposed environments and data under Suites and connected active-environment plus backend-token reference resolution to every manual test/suite run. Twenty-six focused tests, TypeScript, ESLint, diff hygiene, and file-size checks passed. Stream B immediately began workflow authoring. |
+| 2026-07-26 | Preserved Wave 4 work was reconciled onto the user-refactored module layout. Analytics landed as `a6fbbed` + `45211dd`; schema-validated review-only AI drafts as `5a52704`; workflow authoring as `560c511`. Forty-one focused integration tests and TypeScript passed after the merge. |
+| 2026-07-26 | Per user direction, model-selection UI remains paused, all dialogs now inherit a viewport-safe maximum height and scrolling boundary, and browser/UI testing remains deferred until active feature streams are complete. Streams restarted on GPT-5.6-sol/medium for comprehensive assertions, executable workflows, and supervised AI tools. |

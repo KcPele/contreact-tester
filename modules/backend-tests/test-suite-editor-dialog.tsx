@@ -54,7 +54,7 @@ export function TestSuiteEditorDialog({
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-screen overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{suite ? "Edit test suite" : "Add test suite"}</DialogTitle>
           <DialogDescription>

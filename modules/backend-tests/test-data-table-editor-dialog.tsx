@@ -31,7 +31,7 @@ export function TestDataTableEditorDialog({
   const editor = useTestDataTableEditor(backendId, table, () => onOpenChange(false));
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{table ? "Edit data table" : "Add data table"}</DialogTitle>
           <DialogDescription>Each enabled row becomes one deterministic parameterized iteration.</DialogDescription>
