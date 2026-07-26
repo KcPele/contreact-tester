@@ -212,7 +212,7 @@ materialization
 
 ## AI automation scope
 
-The provider, security, model-selection, agent-tool, budget, record, and UI
+The provider, security, server-model, agent-tool, budget, record, and UI
 contract lives in `2026-07-22-openrouter-ai-test-automation-design.md`.
 
 The near-term sequence is:

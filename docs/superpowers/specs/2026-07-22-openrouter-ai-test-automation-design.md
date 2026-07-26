@@ -9,9 +9,10 @@ Parent roadmap: `2026-07-22-backend-testing-automation-roadmap.md`
 
 Add an optional AI layer that can design, run, and explain API tests through
 OpenRouter while preserving deterministic assertions as the source of truth.
-A developer can choose an eligible model, ask it to test one endpoint or a
-backend, review its proposed plan, approve execution, and inspect a report
-that records both deterministic evidence and the AI activity that produced it.
+The application uses one server-configured model while user-facing model
+selection is paused. A developer can ask it to test one endpoint or a backend,
+review its proposed plan, approve execution, and inspect a report that records
+both deterministic evidence and the AI activity that produced it.
 
 The AI layer must never be required to create or run ordinary automated tests.
 If OpenRouter is unconfigured, unavailable, or over budget, manual authoring
@@ -35,19 +36,18 @@ and deterministic execution continue to work unchanged.
 ### 3.1 Generate tests with AI
 
 1. Open a backend or endpoint and choose **Generate with AI**.
-2. Select a model or use the project default.
-3. Choose goals such as happy path, negative inputs, auth, boundaries,
+2. Choose goals such as happy path, negative inputs, auth, boundaries,
    workflows, schema conformance, or failure recovery.
-4. Preview exactly what endpoint metadata and redacted examples will be sent.
-5. Set limits for proposed cases, AI tokens, estimated cost, and run requests.
-6. Generate a draft plan with rationale and coverage labels.
-7. Accept, edit, or reject each proposal; nothing is silently saved.
-8. Save approved cases to the deterministic test catalogue.
+3. Preview exactly what endpoint metadata and redacted examples will be sent.
+4. Set limits for proposed cases, AI tokens, estimated cost, and run requests.
+5. Generate a draft plan with rationale and coverage labels.
+6. Accept, edit, or reject each proposal; nothing is silently saved.
+7. Save approved cases to the deterministic test catalogue.
 
 ### 3.2 Supervised AI run
 
 1. Choose **Run with AI** for an endpoint, suite, or backend.
-2. Review the model, environment, test budget, request ceiling, and safety tier.
+2. Review the environment, test budget, request ceiling, and safety tier.
 3. The agent inspects only the allowed schemas and redacted examples.
 4. It creates draft cases or selects existing cases through typed tools.
 5. Protected or newly generated actions pause for approval.
@@ -94,7 +94,8 @@ Required UX behavior:
 - Show breadcrumbs and a compact backend switcher instead of forcing users
   through the catalogue for every context change.
 - Put **Run**, **Generate**, and **Explain** beside the object they affect.
-- Keep advanced model/provider controls collapsed behind clear defaults.
+- Do not expose model/provider selection while it is paused. Show only whether
+  the server-configured AI capability is available and which safety limits apply.
 - Show a persistent cost/request estimate before an AI run begins.
 - Display queued, waiting-for-approval, running, stopped, completed, and failed
   states consistently with deterministic runs.
@@ -129,10 +130,10 @@ server, and expose only normalized safe fields to the browser:
 - prompt, completion, request, image, and cache pricing;
 - compatibility with tools, JSON mode, and structured outputs.
 
-The model picker must filter to text-output models that support the capability
-needed by the task. Test generation requires strict structured outputs. Agent
-runs require both structured outputs and tool calling. Do not show an
-incompatible model as selectable merely because it appears in the catalogue.
+The server must reject a configured model that lacks the capability needed by
+the task. Test generation requires strict structured outputs. Agent runs
+require both structured outputs and tool calling. The browser receives only a
+capability/availability result, not a selectable model catalogue.
 
 ### 5.3 Completion requests
 
@@ -162,9 +163,9 @@ Organization policy can configure:
 - allowed models and maximum spend per day, month, project, user, and run;
 - whether redacted request or response bodies may be shared at all.
 
-The UI must explain when privacy restrictions make a selected model
-unavailable and offer eligible alternatives. It must not silently relax a
-privacy or provider policy to make a request succeed.
+The UI must explain when privacy restrictions or missing capabilities make the
+server-configured model unavailable. It must not offer an in-browser override
+or silently relax a privacy or provider policy to make a request succeed.
 
 ## 6. Agent tools
 
@@ -227,7 +228,7 @@ an assertion failure.
 Persist an immutable `AiActivityRecord` beside the deterministic run:
 
 - activity and related run IDs;
-- selected model and resolved model/provider when returned;
+- server-configured model and resolved model/provider when returned;
 - model-catalog snapshot or capability hash;
 - prompt-template name/version and hash;
 - generation parameters, fallback list, and provider policy;
@@ -296,11 +297,11 @@ services. Provider mapping stays isolated from the deterministic runner.
 
 ## 12. Delivery slices
 
-### Slice A — settings and model catalogue
+### Slice A — server AI configuration
 
 - Server-only OpenRouter configuration health check.
-- Normalized, cached model endpoint.
-- Capability-aware model picker and project default.
+- Server-side model capability validation and a browser-safe availability endpoint.
+- One server-configured model; user-facing model selection remains paused.
 - Provider/privacy/budget policy with disabled-state explanations.
 
 ### Slice B — reviewed AI generation

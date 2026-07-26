@@ -398,7 +398,7 @@ The UI should remain coherent instead of adding unrelated tools to one page.
 | Tests | Endpoint test cases and assertion authoring. |
 | Suites | Ordered workflows, setup/teardown, data, and run configuration. |
 | Runs | Active runs, history, comparison, artifacts, replay, and failure triage. |
-| AI Runner | Model selection, reviewed test generation, supervised exploratory runs, budgets, and AI activity history. |
+| AI Runner | Server-configured AI, reviewed test generation, supervised exploratory runs, budgets, and AI activity history. User-facing model selection is paused. |
 | Monitors | Schedules, locations/runners, SLOs, maintenance windows, and alerts. |
 | Performance | Traffic profiles, thresholds, execution, and metric analysis. |
 | Security | Policies, authorized targets, scans, findings, and suppressions. |
