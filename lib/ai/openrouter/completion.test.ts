@@ -13,6 +13,10 @@ function input(): AiCompletionInput<{ cases: number }> {
     messages: [
       { role: "system", content: "system-v1" },
       { role: "user", content: "design tests" },
+      {
+        role: "assistant",
+        toolCalls: [{ id: "call-1", name: "list_endpoints", arguments: { backendId: "b-1" } }],
+      },
       { role: "tool", content: "tool result", toolCallId: "call-1" },
     ],
     output: {
@@ -69,6 +73,18 @@ describe("OpenRouter completion mapping", () => {
       messages: [
         { role: "system", content: "system-v1" },
         { role: "user", content: "design tests" },
+        {
+          role: "assistant",
+          content: null,
+          tool_calls: [{
+            id: "call-1",
+            type: "function",
+            function: {
+              name: "list_endpoints",
+              arguments: '{"backendId":"b-1"}',
+            },
+          }],
+        },
         { role: "tool", content: "tool result", tool_call_id: "call-1" },
       ],
       response_format: {
@@ -238,5 +254,21 @@ describe("OpenRouter completion mapping", () => {
         10
       )
     ).toThrow(expect.objectContaining({ code: "rate_limited" }));
+  });
+
+  it("rejects excessively deep provider tool arguments before dispatch", () => {
+    let nested: Record<string, unknown> = { value: true };
+    for (let depth = 0; depth < 14; depth += 1) nested = { child: nested };
+    expect(() => parseOpenRouterCompletion({
+      id: "generation-deep", model: "primary/model",
+      choices: [{
+        finish_reason: "tool_calls",
+        message: { role: "assistant", content: null, tool_calls: [{
+          id: "call-deep", type: "function",
+          function: { name: "list_endpoints", arguments: JSON.stringify(nested) },
+        }] },
+      }],
+      usage: { prompt_tokens: 10, completion_tokens: 2, total_tokens: 12 },
+    }, input(), 10)).toThrow(AiGatewayError);
   });
 });

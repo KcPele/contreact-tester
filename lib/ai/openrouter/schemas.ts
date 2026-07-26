@@ -54,11 +54,11 @@ export const openRouterEmbeddedErrorSchema = z.object({
 }).passthrough();
 
 const openRouterToolCallSchema = z.object({
-  id: z.string(),
+  id: z.string().min(1).max(128),
   type: z.literal("function"),
   function: z.object({
-    name: z.string(),
-    arguments: z.string(),
+    name: z.string().min(1).max(128),
+    arguments: z.string().max(64_000),
   }).passthrough(),
 }).passthrough();
 
@@ -72,7 +72,7 @@ export const openRouterChatResponseSchema = z.object({
     message: z.object({
       role: z.literal("assistant"),
       content: z.string().nullable(),
-      tool_calls: z.array(openRouterToolCallSchema).optional(),
+      tool_calls: z.array(openRouterToolCallSchema).max(128).optional(),
     }).passthrough(),
   }).passthrough()).min(1),
   usage: z.object({

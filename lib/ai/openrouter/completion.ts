@@ -19,9 +19,21 @@ function messageToOpenRouter(message: AiMessage) {
       ...(message.name ? { name: message.name } : {}),
     };
   }
+  if (message.role === "assistant" && message.toolCalls?.length) {
+    return {
+      role: message.role,
+      content: message.content ?? null,
+      tool_calls: message.toolCalls.map((call) => ({
+        id: call.id,
+        type: "function" as const,
+        function: { name: call.name, arguments: JSON.stringify(call.arguments) },
+      })),
+      ...(message.name ? { name: message.name } : {}),
+    };
+  }
   return {
     role: message.role,
-    content: message.content,
+    content: message.content ?? "",
     ...(message.name ? { name: message.name } : {}),
   };
 }
@@ -72,7 +84,21 @@ export function buildOpenRouterChatRequest<T>(input: AiCompletionInput<T>) {
 
 function parseToolArguments(value: string): unknown {
   try {
-    return JSON.parse(value);
+    const parsed = JSON.parse(value) as unknown;
+    const queue: Array<{ value: unknown; depth: number }> = [{ value: parsed, depth: 0 }];
+    let visited = 0;
+    while (queue.length > 0) {
+      const current = queue.pop();
+      if (!current) break;
+      visited += 1;
+      if (visited > 5_000 || current.depth > 12) throw new Error("Tool arguments are too complex.");
+      if (current.value && typeof current.value === "object") {
+        for (const child of Object.values(current.value as Record<string, unknown>)) {
+          queue.push({ value: child, depth: current.depth + 1 });
+        }
+      }
+    }
+    return parsed;
   } catch (error) {
     throw invalidOpenRouterOutput(error);
   }

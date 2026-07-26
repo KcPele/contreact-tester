@@ -24,11 +24,27 @@ const strictObjectJsonSchema = z.object({
   }
 });
 
+const assistantToolCallSchema = z.object({
+  id: identifier,
+  type: z.literal("function"),
+  function: z.object({ name: identifier, arguments: boundedText }),
+});
+
 const messageSchema = z.union([
   z.object({
-    role: z.enum(["system", "user", "assistant"]),
+    role: z.enum(["system", "user"]),
     content: boundedText,
     name: identifier.optional(),
+  }),
+  z.object({
+    role: z.literal("assistant"),
+    content: boundedText.nullable(),
+    tool_calls: z.array(assistantToolCallSchema).min(1).max(128).optional(),
+    name: identifier.optional(),
+  }).superRefine((message, context) => {
+    if (!message.content && !message.tool_calls?.length) {
+      context.addIssue({ code: "custom", message: "Assistant messages cannot be empty." });
+    }
   }),
   z.object({
     role: z.literal("tool"),

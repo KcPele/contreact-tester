@@ -57,8 +57,15 @@ export type AiPrivacyPreferences = {
 
 export type AiJsonSchema = Record<string, unknown>;
 
+export type AiToolCall = {
+  id: string;
+  name: string;
+  arguments: unknown;
+};
+
 export type AiMessage =
-  | { role: "system" | "user" | "assistant"; content: string; name?: string }
+  | { role: "system" | "user"; content: string; name?: string }
+  | { role: "assistant"; content?: string; toolCalls?: AiToolCall[]; name?: string }
   | { role: "tool"; content: string; toolCallId: string; name?: string };
 
 export type AiToolDefinition = {
@@ -92,12 +99,6 @@ export type AiCompletionInput<T> = {
   userId?: string;
   timeoutMs?: number;
   signal?: AbortSignal;
-};
-
-export type AiToolCall = {
-  id: string;
-  name: string;
-  arguments: unknown;
 };
 
 export type AiUsage = {
