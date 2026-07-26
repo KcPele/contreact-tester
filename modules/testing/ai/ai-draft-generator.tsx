@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -80,11 +81,13 @@ export function AiDraftGenerator({ backendId }: { backendId: string }) {
                   <SelectValue placeholder="Choose an endpoint" />
                 </SelectTrigger>
                 <SelectContent>
-                  {drafts.endpoints.map((endpoint) => (
-                    <SelectItem key={endpoint.id} value={endpoint.id}>
-                      {endpoint.method} · {endpoint.name}
-                    </SelectItem>
-                  ))}
+                  <SelectGroup>
+                    {drafts.endpoints.map((endpoint) => (
+                      <SelectItem key={endpoint.id} value={endpoint.id}>
+                        {endpoint.method} · {endpoint.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
                 </SelectContent>
               </Select>
               <div className="flex flex-wrap gap-2" aria-label="AI generation goals">

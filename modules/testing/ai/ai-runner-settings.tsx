@@ -9,6 +9,7 @@ import { NumberInput } from "@/components/ui/number-input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -69,8 +70,10 @@ export function AiRunnerSettings({ backendId }: { backendId: string }) {
             <Select value={settings.task} onValueChange={(task: "generation" | "agent") => updateSettings(backendId, { task })}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="generation">Generate test drafts</SelectItem>
-                <SelectItem value="agent">Supervised test agent</SelectItem>
+                <SelectGroup>
+                  <SelectItem value="generation">Generate test drafts</SelectItem>
+                  <SelectItem value="agent">Supervised test agent</SelectItem>
+                </SelectGroup>
               </SelectContent>
             </Select>
           </Field>
