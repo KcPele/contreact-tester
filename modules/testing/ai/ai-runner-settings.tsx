@@ -1,10 +1,8 @@
 "use client";
 
-// import { useState } from "react";
-import { Bot, ShieldCheck, Sparkles } from "lucide-react";
+import { Bot, ShieldCheck } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { NumberInput } from "@/components/ui/number-input";
@@ -16,9 +14,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-// import { evaluateModelPolicy } from "@/lib/ai/model-policy";
 import { useAiSettingsStore } from "@/lib/stores/ai-settings-store";
-// import { AiModelCard } from "./ai-model-card";
+import { AiDraftGenerator } from "./ai-draft-generator";
 import { useAiModelCatalogue } from "./use-ai-model-catalogue";
 
 export function AiRunnerSettings({ backendId }: { backendId: string }) {
@@ -26,18 +23,6 @@ export function AiRunnerSettings({ backendId }: { backendId: string }) {
   const updateSettings = useAiSettingsStore((state) => state.updateSettings);
   const settings = backends[backendId] ?? useAiSettingsStore.getState().settingsFor(backendId);
   const catalogue = useAiModelCatalogue();
-  // Commented out – model selection is disabled for now; kimi-k2 is used by default.
-  // const [search, setSearch] = useState("");
-  // const eligible = useMemo(() => {
-  //   const models = catalogue.data?.models ?? [];
-  //   return evaluateModelPolicy(models, settings.task, {
-  //     minOutputTokens: 1_024,
-  //   }).eligible.filter((model) => {
-  //     const query = search.trim().toLowerCase();
-  //     return !query || `${model.name} ${model.id} ${model.authorId}`.toLowerCase().includes(query);
-  //   });
-  // }, [catalogue.data?.models, search, settings.task]);
-
   if (catalogue.isLoading) {
     return <Skeleton className="min-h-[28rem] rounded-xl" />;
   }
@@ -71,14 +56,9 @@ export function AiRunnerSettings({ backendId }: { backendId: string }) {
           <p className="text-sm text-muted-foreground">OpenRouter automation</p>
           <h2 id="ai-runner-title" className="font-heading text-xl font-semibold">AI Runner</h2>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            Choose a policy-compatible model. AI creates reviewable drafts; deterministic assertions remain the source of pass or fail.
+            The server-configured model creates reviewable drafts; deterministic assertions remain the source of pass or fail.
           </p>
         </div>
-        {/* Commented out – model selection is disabled for now
-        <Button variant="outline" size="sm" onClick={() => catalogue.refetch()}>
-          <RefreshCw data-icon="inline-start" /> Refresh models
-        </Button>
-        */}
       </div>
 
       <Card>
@@ -114,49 +94,7 @@ export function AiRunnerSettings({ backendId }: { backendId: string }) {
         </CardContent>
       </Card>
 
-      {/* ── Model selection (commented out – kimi-k2 is the default) ─────────
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-          <div>
-            <h3 className="font-heading font-semibold">Eligible models</h3>
-            <p className="text-sm text-muted-foreground">
-              Only models supporting strict structured output
-              {settings.task === "agent" ? " and tools" : ""} are shown.
-            </p>
-          </div>
-        </div>
-        <Field>
-          <FieldLabel>Model</FieldLabel>
-          <Select
-            value={settings.modelId ?? "moonshotai/kimi-k2"}
-            onValueChange={(modelId: string) =>
-              updateSettings(backendId, { modelId })
-            }
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Select a model" />
-            </SelectTrigger>
-            <SelectContent className="max-h-60">
-              {(catalogue.data?.models ?? []).map((model) => (
-                <SelectItem key={model.id} value={model.id}>
-                  {model.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-      </div>
-      ────────────────────────────────────────────────────────────────────── */}
-
-      <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><Sparkles className="size-4" /> AI test drafts</CardTitle></CardHeader>
-        <CardContent className="flex flex-col items-start gap-3">
-          <p className="text-sm text-muted-foreground">Generated cases will appear as drafts with model, prompt, cost, and approval provenance before anything can be saved or run.</p>
-          <Button>
-            <Sparkles data-icon="inline-start" /> Generate drafts
-          </Button>
-        </CardContent>
-      </Card>
+      <AiDraftGenerator backendId={backendId} />
     </section>
   );
 }
