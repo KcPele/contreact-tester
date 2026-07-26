@@ -349,6 +349,9 @@ export function redactAndBoundResponse(
     status: response.status,
     headers: headers.headers,
     body: body.value,
+    ...(Number.isSafeInteger(response.bodyBytes) && (response.bodyBytes ?? -1) >= 0
+      ? { bodyBytes: response.bodyBytes }
+      : {}),
     durationMs: response.durationMs,
     ...(Object.keys(truncation).length > 0 ? { truncation } : {}),
   };

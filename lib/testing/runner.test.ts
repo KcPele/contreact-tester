@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import type {
   ApiAssertion,
   ApiTestCase,
+  ExecutableApiTestCase,
   TestRequestRecord,
   TestResponseRecord,
 } from "./types";
@@ -80,6 +81,28 @@ describe("runTestCase", () => {
     expect(result.response?.body).toEqual({ ok: true });
     expect(Object.isFrozen(result)).toBe(true);
     expect(Object.isFrozen(result.response?.body)).toBe(true);
+  });
+
+  test("executes declarative advanced assertions through the runner contract", async () => {
+    const definition: ExecutableApiTestCase = {
+      ...testCase("advanced"),
+      assertions: [{
+        id: "advanced-class",
+        kind: "status-class",
+        label: "Successful status class",
+        enabled: true,
+        config: { class: 2 },
+      }],
+    };
+    const result = await runTestCase(
+      { testCase: definition, endpointId: definition.endpointId },
+      async () => ({ request, response: response(204, 5) }),
+      dependencies()
+    );
+    expect(result).toMatchObject({
+      status: "passed",
+      assertionResults: [{ kind: "status-class", passed: true }],
+    });
   });
 
   test("classifies thrown transport failures as error results", async () => {

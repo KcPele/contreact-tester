@@ -8,16 +8,16 @@ import {
   type RequestInputDescriptor,
 } from "@/lib/testing/request-variants";
 import type { RequestExecutor } from "@/lib/testing/runner";
-import type { ApiTestCase } from "@/lib/testing/types";
+import type { ExecutableApiTestCase } from "@/lib/testing/types";
 
 export type PreparedTestExecution = {
-  testCase: ApiTestCase;
+  testCase: ExecutableApiTestCase;
   endpoint: EndpointConfig;
   secretValues?: string[];
 };
 
 type ExecutionSource = (
-  testCase: ApiTestCase,
+  testCase: ExecutableApiTestCase,
   context: Parameters<RequestExecutor>[1]
 ) => PreparedTestExecution;
 

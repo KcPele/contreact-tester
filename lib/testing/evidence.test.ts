@@ -116,4 +116,13 @@ describe("evidence bounds", () => {
     expect(new TextEncoder().encode(stored.body as string).byteLength).toBe(20);
     expect(stored.truncation?.body?.originalBytes).toBeGreaterThan(20);
   });
+
+  test("persists only JSON-safe exact payload-size evidence", () => {
+    const base: TestResponseRecord = {
+      status: 200, headers: {}, body: null, durationMs: 1,
+    };
+    expect(redactAndBoundResponse({ ...base, bodyBytes: 42 }).bodyBytes).toBe(42);
+    expect(redactAndBoundResponse({ ...base, bodyBytes: Number.NaN }).bodyBytes).toBeUndefined();
+    expect(redactAndBoundResponse({ ...base, bodyBytes: -1 }).bodyBytes).toBeUndefined();
+  });
 });

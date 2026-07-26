@@ -9,6 +9,143 @@ export type AssertionKind =
   | "body-path-type"
   | "body-schema";
 
+export type AdvancedAssertionKind =
+  | "status-class"
+  | "status-between"
+  | "status-not"
+  | "header-missing"
+  | "header-contains"
+  | "header-regex"
+  | "content-type"
+  | "cookie-exists"
+  | "cookie-attribute"
+  | "body-path-missing"
+  | "body-path-not-equals"
+  | "body-path-contains"
+  | "string-prefix"
+  | "string-suffix"
+  | "string-regex"
+  | "string-length"
+  | "numeric-gt"
+  | "numeric-gte"
+  | "numeric-lt"
+  | "numeric-lte"
+  | "numeric-between"
+  | "numeric-approx"
+  | "array-length"
+  | "array-contains"
+  | "array-contains-all"
+  | "array-set-equals"
+  | "array-order-equals"
+  | "array-unique"
+  | "object-size"
+  | "object-contains"
+  | "date-valid"
+  | "date-before"
+  | "date-after"
+  | "date-within-window"
+  | "date-freshness"
+  | "body-path-schema"
+  | "payload-size";
+
+export type AnyAssertionKind = AssertionKind | AdvancedAssertionKind;
+
+export type JsonPrimitive = string | number | boolean | null;
+export type JsonValue =
+  | JsonPrimitive
+  | JsonValue[]
+  | { [key: string]: JsonValue };
+export type JsonObject = { [key: string]: JsonValue };
+export type JsonSchema = JsonObject | boolean;
+
+export type BodyValueType =
+  | "array"
+  | "boolean"
+  | "integer"
+  | "null"
+  | "number"
+  | "object"
+  | "string";
+
+export type RegexFlags = "" | "i" | "m" | "u" | "im" | "iu" | "mu" | "imu";
+
+export type SizeRangeConfig =
+  | { path: string; min: number; max?: number }
+  | { path: string; min?: number; max: number };
+
+export type AssertionConfigMap = {
+  "status-equals": { status: number };
+  "status-in": { statuses: number[] };
+  "response-time-under": { maxMs: number };
+  "header-exists": { name: string };
+  "header-equals": { name: string; value: string };
+  "body-path-exists": { path: string };
+  "body-path-equals": { path: string; value: JsonValue };
+  "body-path-type": { path: string; valueType: BodyValueType };
+  "body-schema": { schema: JsonSchema };
+  "status-class": { class: 1 | 2 | 3 | 4 | 5 };
+  "status-between": { min: number; max: number };
+  "status-not": { statuses: number[] };
+  "header-missing": { name: string };
+  "header-contains": { name: string; value: string; caseSensitive?: boolean };
+  "header-regex": { name: string; pattern: string; flags?: RegexFlags };
+  "content-type": { mediaType: string };
+  "cookie-exists": { name: string };
+  "cookie-attribute":
+    | { name: string; attribute: "httponly" | "secure"; value?: boolean }
+    | {
+      name: string;
+      attribute: "domain" | "expires" | "max-age" | "path" | "samesite";
+      value: string;
+    };
+  "body-path-missing": { path: string };
+  "body-path-not-equals": { path: string; value: JsonValue };
+  "body-path-contains": { path: string; value: JsonValue };
+  "string-prefix": { path: string; value: string; caseSensitive?: boolean };
+  "string-suffix": { path: string; value: string; caseSensitive?: boolean };
+  "string-regex": { path: string; pattern: string; flags?: RegexFlags };
+  "string-length": SizeRangeConfig;
+  "numeric-gt": { path: string; value: number };
+  "numeric-gte": { path: string; value: number };
+  "numeric-lt": { path: string; value: number };
+  "numeric-lte": { path: string; value: number };
+  "numeric-between": {
+    path: string;
+    min: number;
+    max: number;
+    inclusiveMin?: boolean;
+    inclusiveMax?: boolean;
+  };
+  "numeric-approx": { path: string; value: number; tolerance: number };
+  "array-length": SizeRangeConfig;
+  "array-contains": { path: string; value: JsonValue };
+  "array-contains-all": { path: string; values: JsonValue[] };
+  "array-set-equals": { path: string; values: JsonValue[] };
+  "array-order-equals": { path: string; values: JsonValue[] };
+  "array-unique": { path: string };
+  "object-size": SizeRangeConfig;
+  "object-contains": { path: string; value: JsonObject };
+  "date-valid": { path: string };
+  "date-before": { path: string; value: string | number };
+  "date-after": { path: string; value: string | number };
+  "date-within-window": { path: string; start: string | number; end: string | number };
+  "date-freshness": { path: string; maxAgeMs: number; allowFutureMs?: number };
+  "body-path-schema": { path: string; schema: JsonSchema };
+  "payload-size":
+    | { operator: "lt" | "lte" | "gt" | "gte"; value: number }
+    | { operator: "between"; min: number; max: number };
+};
+
+export type DeclarativeApiAssertion = {
+  [Kind in AnyAssertionKind]: {
+    id: string;
+    kind: Kind;
+    label: string;
+    enabled: boolean;
+    config: AssertionConfigMap[Kind];
+  };
+}[AnyAssertionKind];
+
 export type ApiAssertion = {
   id: string;
   kind: AssertionKind;
@@ -18,24 +155,28 @@ export type ApiAssertion = {
   expected?: unknown;
 };
 
+export type AnyApiAssertion = ApiAssertion | DeclarativeApiAssertion;
+
 export type RequestVariant =
   | "default"
   | "without-auth"
   | "missing-required"
   | "invalid-types";
 
-export type ApiTestCase = {
+export type ApiTestCase<Assertion extends AnyApiAssertion = ApiAssertion> = {
   id: string;
   endpointId: string;
   name: string;
   description?: string;
   enabled: boolean;
   requestVariant: RequestVariant;
-  assertions: ApiAssertion[];
+  assertions: Assertion[];
   source: "manual" | "generated" | "openapi";
   createdAt: string;
   updatedAt: string;
 };
+
+export type ExecutableApiTestCase = ApiTestCase<AnyApiAssertion>;
 
 export type ApiTestSuite = {
   id: string;
@@ -51,7 +192,7 @@ export type ApiTestSuite = {
 export type AssertionResult = {
   assertionId: string;
   label: string;
-  kind: AssertionKind;
+  kind: AnyAssertionKind;
   passed: boolean;
   expected?: unknown;
   actual?: unknown;
@@ -93,6 +234,8 @@ export type TestResponseRecord = {
   status: number;
   headers: Record<string, string>;
   body: unknown;
+  /** Raw response payload size when the executor can provide it exactly. */
+  bodyBytes?: number;
   durationMs: number;
   truncation?: EvidenceTruncation;
 };
@@ -175,7 +318,7 @@ export type ApiTestRun = {
 };
 
 export type TestExecutionInput = {
-  testCase: ApiTestCase;
+  testCase: ExecutableApiTestCase;
   endpointId: string;
 };
 

@@ -33,7 +33,7 @@ import {
 } from "./retry";
 import { immutableSnapshot } from "./snapshots";
 import type {
-  ApiTestCase,
+  ExecutableApiTestCase,
   TestAttemptRecord,
   TestCaseRunResult,
   TestExecutionInput,
@@ -44,7 +44,7 @@ import type {
 export type RequestExecutionResult = {
   request: TestRequestRecord;
   response: TestResponseRecord;
-  testCase?: ApiTestCase;
+  testCase?: ExecutableApiTestCase;
   secretValues?: string[];
 };
 
@@ -122,7 +122,7 @@ function emitCase(
 }
 
 function baseResult(
-  testCase: ApiTestCase,
+  testCase: ExecutableApiTestCase,
   endpointId: string,
   dependencies: RunnerDependencies,
   options: RunnerOptions
@@ -344,7 +344,8 @@ export async function runTestCaseWithContext(
       };
       const assertionResults = evaluateAssertions(
         execution.testCase?.assertions ?? input.testCase.assertions,
-        execution.response
+        execution.response,
+        { now: () => completed.getTime() }
       );
       const extracted = applyResponseExtractions(
         initialVariables,
