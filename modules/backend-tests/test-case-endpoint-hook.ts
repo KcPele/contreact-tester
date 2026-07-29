@@ -4,14 +4,13 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { EndpointConfig } from "@/lib/endpoints/types";
 import { useApiTestsStore } from "@/lib/stores/api-tests-store";
-import {
-  generateRecommendedCases,
-  type GeneratedCaseSkip,
-} from "@/lib/testing/generate-cases";
+import type {
+  ComprehensiveCaseSkip,
+  ComprehensiveGenerationResult,
+} from "@/lib/testing/comprehensive-cases";
 
 export function useTestCaseEndpoint(
-  endpoint: EndpointConfig,
-  hasAuthentication: boolean
+  endpoint: EndpointConfig
 ) {
   const allTestCases = useApiTestsStore((state) => state.testCases);
   const testCases = useMemo(
@@ -20,33 +19,24 @@ export function useTestCaseEndpoint(
   );
   const upsertGeneratedCases = useApiTestsStore((state) => state.upsertGeneratedCases);
   const [adding, setAdding] = useState(false);
-  const [skipped, setSkipped] = useState<GeneratedCaseSkip[]>([]);
-  const [responseTimeLimitMs, setResponseTimeLimitMs] = useState(2_000);
+  const [generationOpen, setGenerationOpen] = useState(false);
+  const [skipped, setSkipped] = useState<ComprehensiveCaseSkip[]>([]);
 
-  function generate() {
-    const result = generateRecommendedCases(endpoint, {
-      hasAuthentication,
-      responseTimeLimitMs,
-    });
+  function applyGeneration(result: ComprehensiveGenerationResult) {
     upsertGeneratedCases(endpoint.id, result.cases);
     setSkipped(result.skipped);
     toast.success(
-      `${result.cases.length} recommended ${result.cases.length === 1 ? "case" : "cases"} ready`
+      `${result.cases.length} comprehensive ${result.cases.length === 1 ? "case" : "cases"} ready`
     );
-  }
-
-  function updateResponseTimeLimit(value: string) {
-    const parsed = Number(value);
-    if (Number.isInteger(parsed) && parsed > 0) setResponseTimeLimitMs(parsed);
   }
 
   return {
     testCases,
     adding,
     setAdding,
+    generationOpen,
+    setGenerationOpen,
     skipped,
-    responseTimeLimitMs,
-    updateResponseTimeLimit,
-    generate,
+    applyGeneration,
   };
 }

@@ -13,11 +13,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { NumberInput } from "@/components/ui/number-input";
 import type { EndpointConfig } from "@/lib/endpoints/types";
 import { TestCaseCard } from "./test-case-card";
 import { TestCaseEditorDialog } from "./test-case-editor-dialog";
+import { TestGenerationDialog } from "./test-generation-dialog";
 import { useTestCaseEndpoint } from "./test-case-endpoint-hook";
 
 export function TestCaseEndpointSection({
@@ -27,7 +26,7 @@ export function TestCaseEndpointSection({
   endpoint: EndpointConfig;
   hasAuthentication: boolean;
 }) {
-  const authoring = useTestCaseEndpoint(endpoint, hasAuthentication);
+  const authoring = useTestCaseEndpoint(endpoint);
 
   return (
     <Card>
@@ -38,7 +37,7 @@ export function TestCaseEndpointSection({
         </CardTitle>
         <CardDescription className="truncate font-mono">{endpoint.url}</CardDescription>
         <CardAction className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" size="xs" onClick={authoring.generate}>
+          <Button variant="outline" size="xs" onClick={() => authoring.setGenerationOpen(true)}>
             <WandSparkles data-icon="inline-start" />
             Generate
           </Button>
@@ -49,18 +48,6 @@ export function TestCaseEndpointSection({
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <Field orientation="responsive">
-          <FieldLabel htmlFor={`response-time-${endpoint.id}`}>Response-time baseline</FieldLabel>
-          <NumberInput
-            id={`response-time-${endpoint.id}`}
-            min={1}
-            className="max-w-32"
-            value={authoring.responseTimeLimitMs}
-            onChange={(event) => authoring.updateResponseTimeLimit(event.target.value)}
-          />
-          <FieldDescription>Milliseconds used by generated timing cases.</FieldDescription>
-        </Field>
-
         {authoring.skipped.length > 0 ? (
           <Alert>
             <AlertCircle />
@@ -68,7 +55,9 @@ export function TestCaseEndpointSection({
             <AlertDescription>
               <ul className="flex list-disc flex-col gap-1 pl-4">
                 {authoring.skipped.map((item) => (
-                  <li key={`${item.kind}:${item.reason}`}>{item.reason}</li>
+                  <li key={`${item.category ?? "general"}:${item.stableKey ?? item.reason}`}>
+                    {item.reason}
+                  </li>
                 ))}
               </ul>
             </AlertDescription>
@@ -84,7 +73,7 @@ export function TestCaseEndpointSection({
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-              <Button size="sm" onClick={authoring.generate}>
+              <Button size="sm" onClick={() => authoring.setGenerationOpen(true)}>
                 <WandSparkles data-icon="inline-start" />
                 Generate recommended cases
               </Button>
@@ -104,6 +93,15 @@ export function TestCaseEndpointSection({
           endpointId={endpoint.id}
           open
           onOpenChange={authoring.setAdding}
+        />
+      ) : null}
+      {authoring.generationOpen ? (
+        <TestGenerationDialog
+          endpoint={endpoint}
+          hasAuthentication={hasAuthentication}
+          open
+          onOpenChange={authoring.setGenerationOpen}
+          onGenerate={authoring.applyGeneration}
         />
       ) : null}
     </Card>
