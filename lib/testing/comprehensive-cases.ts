@@ -8,6 +8,12 @@ import {
 } from "./generation/generate-endpoint-values";
 import { generateRecommendedCases } from "./generate-cases";
 import { validateJsonValue } from "./assertion-safety";
+import {
+  isCredentialBodyKey,
+  isCredentialCookieName,
+  isCredentialHeaderName,
+  isCredentialQueryName,
+} from "./credential-policy";
 import type {
   AnyApiAssertion,
   AnyAssertionKind,
@@ -245,6 +251,12 @@ function mutationFromValue(value: GeneratedBoundaryValue): RequestMutation | und
   let target: RequestMutationTarget;
   if (value.provenance.source === "parameter") {
     if (!value.provenance.location || !value.provenance.name) return undefined;
+    if (
+      isCredentialBodyKey(value.provenance.name) ||
+      (value.provenance.location === "header" && isCredentialHeaderName(value.provenance.name)) ||
+      (value.provenance.location === "query" && isCredentialQueryName(value.provenance.name)) ||
+      (value.provenance.location === "cookie" && isCredentialCookieName(value.provenance.name))
+    ) return undefined;
     target = { location: value.provenance.location, name: value.provenance.name };
   } else {
     const path = bodyPath(value.provenance.schemaPath);
