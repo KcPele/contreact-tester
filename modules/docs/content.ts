@@ -94,6 +94,188 @@ export const DOC_SECTIONS: DocSection[] = [
     ],
   },
   {
+    id: "swagger-import",
+    title: "Import Swagger / OpenAPI",
+    paragraphs: [
+      "On a backend page, click Import OpenAPI to create endpoints from an OpenAPI 3.x or Swagger 2 JSON document. Choose a local JSON file or paste the document, then click Preview specification. Nothing is added during preview.",
+      "Choose the server that should become the backend base URL, filter operations by tag, and review each proposed add or update. Select only the routes you want and confirm the import. Existing endpoints are matched deterministically, so a later import can update contract metadata without creating duplicate routes.",
+      "Imported endpoints retain bounded parameter, request-body, response, content-type, and schema evidence. That metadata powers generated boundary cases and contract assertions; examples and unsafe or oversized schema fragments are skipped rather than trusted blindly.",
+    ],
+    bullets: [
+      {
+        term: "Preview first",
+        text: "Inspect the operation count, server, tags, warnings, and exact add/update plan before changing the backend.",
+      },
+      {
+        term: "Selective import",
+        text: "Import a whole service or only the operations relevant to the current testing workspace.",
+      },
+      {
+        term: "Re-import safely",
+        text: "Review updates when the API contract changes; manual request samples and credentials are not inferred from the specification.",
+      },
+    ],
+  },
+  {
+    id: "testing-overview",
+    title: "Automated backend testing",
+    paragraphs: [
+      "Open Testing from the main navigation and choose a backend. Each backend has four focused areas: Tests for authoring and execution, Suites for bulk organization and data-driven workflows, Runs & reports for evidence and quality analytics, and AI Runner for reviewed AI-assisted drafts.",
+      "Tests use the same backend profile, base URL, proxy transport, authentication flow, and endpoint materialization as Play. A result is decided only by deterministic assertions. Expected 4xx responses can pass when they match the case; transport failures and unexpected server errors remain visible failures.",
+    ],
+    bullets: [
+      {
+        term: "Tests",
+        text: "Generate, add, edit, duplicate, enable, disable, run, and delete any number of cases per endpoint.",
+      },
+      {
+        term: "Suites",
+        text: "Order reusable cases, stop on failure when desired, run workflows, and manage environments and data tables.",
+      },
+      {
+        term: "Runs & reports",
+        text: "Inspect immutable redacted evidence, assertion outcomes, regressions, latency, flaky behavior, and API coverage.",
+      },
+      {
+        term: "AI Runner",
+        text: "Create review-only drafts using the server-configured model; nothing is saved or executed until you approve it.",
+      },
+    ],
+  },
+  {
+    id: "test-generation",
+    title: "Generate comprehensive test cases",
+    paragraphs: [
+      "In Testing → Tests, click Generate beside an endpoint. The preview combines baseline behavior, missing authentication, one-at-a-time required-input omissions, valid schema boundaries, and invalid schema boundaries. Choose the categories you need, set a replay seed, cap the case count, define latency and payload budgets, and configure the 4xx statuses accepted for rejected input.",
+      "Generation is deterministic and idempotent: the same endpoint, options, and seed produce the same stable cases. Re-running generation updates untouched generated definitions instead of duplicating them. Unsupported formats, recursive schemas, impossible constraints, unsafe keys, and cases beyond the configured budget appear as explicit skips.",
+      "Cases that structurally remove or alter request values are disabled by default. Review their target and mutation badges before enabling them, especially on state-changing endpoints.",
+    ],
+    bullets: [
+      {
+        term: "Baseline",
+        text: "Checks documented success behavior, content type, response schema, latency, payload size, and protection against unexpected 5xx responses.",
+      },
+      {
+        term: "Required inputs",
+        text: "Omits each required path, query, header, cookie, or body property independently so one failure cannot hide another.",
+      },
+      {
+        term: "Boundaries",
+        text: "Covers representable types, formats, enums, strings, numeric limits, arrays, objects, nullability, and schema composition with a stored seed.",
+      },
+      {
+        term: "Safety",
+        text: "Credential-like targets, prototype keys, conflicting mutations, unsafe methods, and oversized plans fail closed.",
+      },
+    ],
+  },
+  {
+    id: "assertions",
+    title: "Assertions & reusable templates",
+    paragraphs: [
+      "Open a test case to add as many assertions as the behavior requires. Assertions are independent and can be disabled without deletion. Each result records the normalized rule, expected value, actual value, and a readable pass or failure message.",
+      "Click Templates in the test editor to apply a validated policy pattern instead of rebuilding common checks. Templates cover response envelopes, pagination, caching, CORS, cookies, security headers, observability, lifecycle behavior, rate limits, resource shapes, time freshness, schemas, latency, and payload budgets. Applying the same template again updates its stable assertions rather than duplicating them.",
+    ],
+    bullets: [
+      {
+        term: "HTTP",
+        text: "Exact, allowed, forbidden, class, and range statuses; header presence/value/pattern; content type; and cookie checks.",
+      },
+      {
+        term: "Body values",
+        text: "Path presence, equality, type, nullability, string rules, numeric comparison/ranges, dates, and freshness.",
+      },
+      {
+        term: "Collections",
+        text: "Length, membership, subset, set equality, ordering, uniqueness, and required-property coverage.",
+      },
+      {
+        term: "Contracts & budgets",
+        text: "Whole-body or subtree JSON Schema, response-time ceilings, and exact raw payload-size limits.",
+      },
+    ],
+  },
+  {
+    id: "suites-workflows",
+    title: "Suites, environments & workflows",
+    paragraphs: [
+      "Use Testing → Suites to group cases into an ordered suite. Drag cases into the intended order, enable stop-on-failure when later calls depend on earlier ones, and run the suite from its card. Bulk controls can generate baseline cases across selected endpoints and change their enabled state together.",
+      "Under Environments & data, create named environments with public variables and reference-only secrets, then choose the active environment for a backend. Data tables import or export CSV rows and let the same workflow run against many inputs without copying cases.",
+      "Workflows connect setup, test, and teardown steps. Steps can have run conditions, conservative retry behavior, response extractions, and typed runtime variables. Teardown marked safe after cancellation still runs, while secret values remain references and report evidence stays redacted.",
+    ],
+    bullets: [
+      {
+        term: "{{env.name}}",
+        text: "Resolve a public value from the selected environment.",
+      },
+      {
+        term: "{{data.column}}",
+        text: "Resolve the current enabled data-table row.",
+      },
+      {
+        term: "{{secret.name}}",
+        text: "Resolve a configured runtime secret reference without storing its value in the test definition.",
+      },
+      {
+        term: "Runtime extraction",
+        text: "Capture a status, header, or body path from one step and use it in later workflow conditions or requests.",
+      },
+    ],
+  },
+  {
+    id: "running-tests",
+    title: "Run automated tests",
+    paragraphs: [
+      "Run one case from its row, every enabled case for an endpoint, a suite, a workflow, or all enabled tests for the backend. The runner executes deterministically through the existing proxy and auth path, shows live progress, and offers cancellation while a run is active.",
+      "Each request has a timeout and bounded retry policy. Retries are conservative and intended for transient statuses such as 429 or 503, not assertion failures. Workflows preserve step and iteration evidence; a suite with stop-on-failure marks the untouched remainder as skipped instead of silently dropping it.",
+    ],
+    bullets: [
+      {
+        term: "Passed",
+        text: "The request completed and every enabled deterministic assertion passed, including tests that intentionally expect an error response.",
+      },
+      {
+        term: "Failed",
+        text: "The request completed but one or more assertions did not match the response.",
+      },
+      {
+        term: "Error",
+        text: "Transport, timeout, configuration, or execution failed before a valid assertion outcome could be produced.",
+      },
+      {
+        term: "Skipped",
+        text: "The case was disabled, its workflow condition was false, or an earlier stop-on-failure prevented execution.",
+      },
+    ],
+  },
+  {
+    id: "reports-quality",
+    title: "Reports, evidence & quality",
+    paragraphs: [
+      "Every completed run becomes an immutable report under Testing → Runs & reports. Select a run to see summary counts, duration, each case, every assertion result, and the bounded resolved request and response evidence. Credentials and sensitive headers are redacted before persistence.",
+      "Re-run the whole report or one failed case after a fix. Copy a shell-safe cURL command from the redacted request, or export the report as JSON, JUnit XML, or self-contained HTML for CI and sharing. Delete one report or clear history with confirmation when it is no longer needed.",
+      "Open the Quality tab for pass/failure trends, p50 and p95 latency, latest-run regressions and fixes, flaky-test confidence, and endpoint/OpenAPI coverage by operation, status, negative behavior, and live execution.",
+    ],
+  },
+  {
+    id: "ai-automation",
+    title: "AI-assisted testing",
+    paragraphs: [
+      "AI Runner uses the model configured on the server. Model selection is intentionally not exposed in the UI right now. Choose an endpoint and coverage goals to generate schema-validated drafts grounded in bounded endpoint evidence.",
+      "Drafts show their proposed assertions, risk, safety notes, and provenance. Review and explicitly approve selected drafts before they enter the test catalogue; approved AI cases are disabled initially. AI never decides whether a test passed, never receives credentials, and cannot bypass the deterministic runner's scope, confirmation, or budget controls.",
+      "Failure explanation and coverage-gap analysis are designed as bounded, redacted assistants around deterministic results. They do not replace assertions, mutate historical reports, or silently execute live requests.",
+    ],
+  },
+  {
+    id: "portable-projects",
+    title: "Export or import a testing project",
+    paragraphs: [
+      "From any backend Testing page, click Project. Export downloads a versioned JSON manifest containing that backend's portable endpoint contracts, cases, suites, workflows, environments, and data tables. It deliberately excludes base URLs, auth configuration, tokens, secret locators and values, run history, AI records, and raw request or response samples.",
+      "On Import, choose a JSON manifest and select an ID conflict policy. Skip existing preserves local definitions, Replace substitutes colliding definitions with their portable versions, and Import with new IDs keeps both by remapping the imported graph. Review the complete dry-run action list, then explicitly confirm the import.",
+      "Replace is intentionally destructive to local request samples because portable manifests do not carry them. Use Skip for routine sharing, Rename when comparing variants, and Replace only when the portable contract should become authoritative. Imports are size-bounded, strict, digest-checked, and rejected on malformed references, unsafe keys, cross-backend collisions, or credential-shaped content.",
+    ],
+  },
+  {
     id: "bindings",
     title: "Drag & drop bindings",
     paragraphs: [
