@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { ApiTestCase } from "@/lib/testing/types";
+import type { DeclarativeApiAssertion } from "@/lib/testing/types";
 import { useApiTestsStore } from "@/lib/stores/api-tests-store";
 import {
   caseSchema,
@@ -58,5 +59,33 @@ export function useTestCaseEditor({
     }));
   }
 
-  return { draft, setDraft, error, save, updateAssertion, removeAssertion };
+  function addTemplateAssertions(assertions: readonly DeclarativeApiAssertion[]) {
+    setDraft((current) => {
+      const incoming = new Map(assertions.map((assertion) => [assertion.id, assertion]));
+      const existing = current.assertions.map((assertion) => {
+        const replacement = incoming.get(assertion.id);
+        if (!replacement) return assertion;
+        incoming.delete(assertion.id);
+        return replacement as EditableAssertion;
+      });
+      return {
+        ...current,
+        assertions: [
+          ...existing,
+          ...[...incoming.values()].map((assertion) => assertion as EditableAssertion),
+        ],
+      };
+    });
+    setError(null);
+  }
+
+  return {
+    draft,
+    setDraft,
+    error,
+    save,
+    updateAssertion,
+    removeAssertion,
+    addTemplateAssertions,
+  };
 }

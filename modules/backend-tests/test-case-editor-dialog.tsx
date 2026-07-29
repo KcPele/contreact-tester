@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { useState } from "react";
+import { Layers3, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,6 +24,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import type { ApiTestCase, RequestVariant } from "@/lib/testing/types";
 import { TestCaseAssertionRow } from "./test-case-assertion-row";
+import { AssertionTemplateDialog } from "./assertion-template-dialog";
 import { useTestCaseEditor } from "./test-case-editor-hook";
 import { newAssertion } from "./test-case-editor-model";
 
@@ -37,7 +39,16 @@ export function TestCaseEditorDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { draft, setDraft, error, save, updateAssertion, removeAssertion } =
+  const [templateOpen, setTemplateOpen] = useState(false);
+  const {
+    draft,
+    setDraft,
+    error,
+    save,
+    updateAssertion,
+    removeAssertion,
+    addTemplateAssertions,
+  } =
     useTestCaseEditor({
       endpointId,
       testCase,
@@ -93,20 +104,31 @@ export function TestCaseEditorDialog({
             </Select>
           </Field>
           <Field>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <FieldLabel>Assertions</FieldLabel>
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() => setDraft({
-                  ...draft,
-                  assertions: [...draft.assertions, newAssertion()],
-                })}
-              >
-                <Plus data-icon="inline-start" />
-                Add assertion
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  onClick={() => setTemplateOpen(true)}
+                >
+                  <Layers3 data-icon="inline-start" />
+                  Templates
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  onClick={() => setDraft({
+                    ...draft,
+                    assertions: [...draft.assertions, newAssertion()],
+                  })}
+                >
+                  <Plus data-icon="inline-start" />
+                  Add assertion
+                </Button>
+              </div>
             </div>
             <div className="flex flex-col gap-3">
               {draft.assertions.map((assertion, index) => (
@@ -127,6 +149,14 @@ export function TestCaseEditorDialog({
           <Button onClick={save}>Save test case</Button>
         </DialogFooter>
       </DialogContent>
+      {templateOpen ? (
+        <AssertionTemplateDialog
+          namespace={testCase?.id ?? `${endpointId}.draft`}
+          open
+          onOpenChange={setTemplateOpen}
+          onApply={addTemplateAssertions}
+        />
+      ) : null}
     </Dialog>
   );
 }
