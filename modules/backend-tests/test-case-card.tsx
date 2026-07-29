@@ -50,6 +50,14 @@ export function TestCaseCard({ testCase }: { testCase: ApiTestCase }) {
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           <Badge variant="secondary">{testCase.requestVariant}</Badge>
+          {testCase.requestMutationPlan ? (
+            <Badge variant="outline">
+              {testCase.requestMutationPlan.mutations.length} structural mutation{testCase.requestMutationPlan.mutations.length === 1 ? "" : "s"}
+            </Badge>
+          ) : null}
+          {testCase.requestMutationPlan && !testCase.enabled ? (
+            <Badge variant="secondary">Review before enabling</Badge>
+          ) : null}
           <Badge variant="secondary">
             {testCase.assertions.length} assertion{testCase.assertions.length === 1 ? "" : "s"}
           </Badge>
