@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Bundled CLI output — generated, not source.
     "dist/**",
+    "packages/cli/dist/**",
   ]),
 ]);
 

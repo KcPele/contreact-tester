@@ -45,3 +45,6 @@ next-env.d.ts
 
 # CLI build output
 packages/cli/dist
+
+# Playwright verification artifacts
+.playwright-mcp/
