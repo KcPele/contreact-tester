@@ -33,10 +33,14 @@ export type TestingProjectStoreSnapshot = {
   dataTables: readonly ApiTestDataTable[];
 };
 
-export type TestingProjectStoreCollections = Omit<
-  TestingProjectStoreSnapshot,
-  "backend" | "defaultBackendId"
->;
+export type TestingProjectStoreCollections = {
+  endpoints: EndpointConfig[];
+  testCases: ApiTestCase[];
+  suites: ApiTestSuite[];
+  workflows: ApiTestWorkflowDefinition[];
+  environments: ApiTestEnvironment[];
+  dataTables: ApiTestDataTable[];
+};
 
 export type TestingProjectUiResult<T> =
   | { ok: true; value: T }

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { normalizeAssertion } from "../assertion-normalization";
 import { parseBodyPathSegments } from "../body-path";
 import { normalizeRequestMutationPlan } from "../request-mutation-normalization";
-import type { ApiTestCase } from "../types";
+import type { ApiTestCase, RequestMutationPlan } from "../types";
 import { canonicalStringify, digestTestingProjectContent, manifestContent } from "./canonical";
 import { UNSAFE_JSON_KEYS } from "./internal";
 import { portableSchemaIsCanonical } from "./schema";
@@ -295,9 +295,9 @@ function normalizeCases(cases: z.infer<typeof testCaseSchema>[]): {
     if (new Set(assertions.map((item) => item.id)).size !== assertions.length) {
       errors.push({ path: `testCases.${caseIndex}.assertions`, message: "Assertion IDs must be unique" });
     }
-    let requestMutationPlan = testCase.requestMutationPlan;
-    if (requestMutationPlan !== undefined) {
-      const plan = normalizeRequestMutationPlan(requestMutationPlan);
+    let requestMutationPlan: RequestMutationPlan | undefined;
+    if (testCase.requestMutationPlan !== undefined) {
+      const plan = normalizeRequestMutationPlan(testCase.requestMutationPlan);
       if (!plan.ok) errors.push({ path: `testCases.${caseIndex}.requestMutationPlan`, message: plan.reason });
       else requestMutationPlan = plan.plan;
     }
