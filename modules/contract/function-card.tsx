@@ -15,6 +15,7 @@ import { useReadCall } from "./hooks/use-read-call";
 import { useWriteCall } from "./hooks/use-write-call";
 import { ParamField } from "./param-field";
 import { ReadResult, WriteResult } from "./result-display";
+import { SaveAsTestButton } from "./save-as-test-button";
 import type { FunctionMeta } from "./types";
 import { VALUE_FIELD_PATH } from "./types";
 
@@ -88,15 +89,17 @@ function ReadAction({
 
   return (
     <div className="flex flex-col gap-3">
-      <Button
-        variant="secondary"
-        className="self-start"
-        disabled={!state.allValid || call.isLoading}
-        onClick={() => call.query(state.buildArgs())}
-      >
-        {call.isLoading ? <Spinner data-icon="inline-start" /> : null}
-        Query
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="secondary"
+          disabled={!state.allValid || call.isLoading}
+          onClick={() => call.query(state.buildArgs())}
+        >
+          {call.isLoading ? <Spinner data-icon="inline-start" /> : null}
+          Query
+        </Button>
+        <SaveAsTestButton contract={contract} meta={meta} state={state} />
+      </div>
       <ReadResult
         result={call.result}
         error={call.error}
@@ -181,6 +184,7 @@ function WriteAction({
           <ClipboardCopy data-icon="inline-start" />
           Copy calldata
         </Button>
+        <SaveAsTestButton contract={contract} meta={meta} state={state} />
       </div>
       {gas.result ? (
         <dl className="flex items-center gap-4 rounded-md bg-muted px-3 py-2 font-mono text-xs">

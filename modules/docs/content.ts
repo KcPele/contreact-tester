@@ -45,6 +45,25 @@ export const DOC_SECTIONS: DocSection[] = [
     ],
   },
   {
+    id: "contract-testing",
+    title: "Contract testing",
+    detailSlug: "contract-testing",
+    paragraphs: [
+      "Any function call you configure can be captured as a saved test case: the signature, its exact inputs, an execution mode, and a caller identity. Cases live in the Tests tab of the contract page and reuse the same run and report model as backend tests.",
+      "Assertions compare the ABI way — BigInt-safe so uint256 ranges never lose precision, decimal-aware so \"1.0\" matches 1, and checksum-insensitive so addresses match regardless of casing.",
+    ],
+    bullets: [
+      {
+        term: "Save as test",
+        text: "captures the current validated inputs of any function card as a test case.",
+      },
+      {
+        term: "Modes",
+        text: "read calls state, simulate runs without mining, and write always requires an explicit per-run opt-in.",
+      },
+    ],
+  },
+  {
     id: "panels",
     title: "Floating panels",
     paragraphs: [

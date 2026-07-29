@@ -31,11 +31,13 @@ import { CallAsWalletToggle } from "./call-as-wallet-toggle";
 import { PanelHost } from "@/modules/panels/panel-host";
 import { CHAINS } from "@/lib/chains";
 import { useContractsStore } from "@/lib/stores/contracts-store";
+import { useContractTestsStore } from "@/lib/stores/contract-tests-store";
 import { usePanelsStore, useBackendPlacement } from "@/lib/stores/panels-store";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useContractFns } from "./hooks/use-contract-fns";
 import { useDragMapping } from "./hooks/use-drag-mapping";
 import { ReadSection } from "./read-section";
+import { TestsSection } from "./tests-section";
 import { WriteSection } from "./write-section";
 import type { SavedContract } from "@/modules/dashboard/types";
 import type { DropData } from "@/components/shared/dnd-wrappers";
@@ -89,6 +91,13 @@ function LoadedContractView({ contract }: { contract: SavedContract }) {
   const drag = useDragMapping();
   const { docked, minimized } = useBackendPlacement();
   const showDockedBackend = docked && !minimized;
+  const testCount = useContractTestsStore((s) =>
+    s.testCases.reduce(
+      (count, testCase) =>
+        testCase.contractId === contract.id ? count + 1 : count,
+      0
+    )
+  );
 
   // A small movement threshold so clicks on draggable leaves (e.g. the auth
   // form's token-path picker) don't start drags.
@@ -167,6 +176,7 @@ function LoadedContractView({ contract }: { contract: SavedContract }) {
                 Read ({autoReads.length + reads.length})
               </TabsTrigger>
               <TabsTrigger value="write">Write ({writes.length})</TabsTrigger>
+              <TabsTrigger value="tests">Tests ({testCount})</TabsTrigger>
             </TabsList>
             <TabsContent value="read" className="pt-4">
               <ReadSection
@@ -184,6 +194,9 @@ function LoadedContractView({ contract }: { contract: SavedContract }) {
               >
                 <WriteSection contract={contract} writes={writes} />
               </FloatableCard>
+            </TabsContent>
+            <TabsContent value="tests" className="pt-4">
+              <TestsSection contract={contract} />
             </TabsContent>
           </Tabs>
 

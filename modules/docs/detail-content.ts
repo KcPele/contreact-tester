@@ -12,11 +12,13 @@ import {
   OPENAPI_IMPORT_DETAIL,
 } from "./details/backend-configuration";
 import { CONTRACT_INTERACTIONS_DETAIL } from "./details/contracts";
+import { CONTRACT_TESTING_DETAIL } from "./details/contract-testing";
 import { headlessTestingDetail } from "./details/headless-testing";
 import type { DocDetail } from "./detail-types";
 
 export const DOC_DETAILS = [
   CONTRACT_INTERACTIONS_DETAIL,
+  CONTRACT_TESTING_DETAIL,
   BACKEND_AUTH_DETAIL,
   ENDPOINT_CONFIGURATION_DETAIL,
   OPENAPI_IMPORT_DETAIL,
