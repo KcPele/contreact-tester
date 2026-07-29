@@ -170,7 +170,7 @@ describe("generateAiTestDrafts", () => {
         resolvedModel: "acme/structured-v2",
         provider: "provider-a",
         promptName: "api-test-draft-generation",
-        promptVersion: "1.0.0",
+        promptVersion: "1.1.0",
         requestId: "request-123",
         generatedAt: "2026-07-22T12:00:00.000Z",
         usage: { totalTokens: 150 },

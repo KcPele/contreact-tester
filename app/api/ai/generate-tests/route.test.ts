@@ -21,6 +21,12 @@ vi.mock("@/lib/testing/ai/generate-tests", () => ({
   generateAiTestDrafts: mocks.generateDrafts,
 }));
 
+import {
+  AI_DRAFT_LIMITS,
+  AI_DRAFT_PRIVACY,
+  AI_DRAFT_PROVIDER,
+  readAiDraftModel,
+} from "@/lib/ai/draft-policy";
 import { AiGatewayError } from "@/lib/ai/errors";
 import { POST } from "./route";
 
@@ -34,8 +40,6 @@ const session = {
 
 function validBody() {
   return {
-    model: "acme/structured",
-    fallbackModels: [],
     operation: {
       endpointId: "endpoint-1",
       method: "GET",
@@ -49,25 +53,6 @@ function validBody() {
       responses: [],
     },
     goals: ["happy-path"],
-    limits: {
-      maxCases: 3,
-      maxAssertionsPerCase: 4,
-      maxOutputTokens: 1_000,
-      maxTotalTokens: 5_000,
-      maxCostUsd: 0.1,
-      timeoutMs: 10_000,
-    },
-    provider: {
-      allowFallbacks: false,
-      maxPromptUsdPerMillionTokens: 10,
-      maxCompletionUsdPerMillionTokens: 20,
-    },
-    privacy: {
-      dataCollection: "deny",
-      zeroDataRetention: true,
-      shareRequestBodies: false,
-      shareResponseBodies: false,
-    },
   };
 }
 
@@ -136,13 +121,33 @@ describe("POST /api/ai/generate-tests", () => {
       data: { draftOnly: true, requiresReview: true },
     });
     expect(mocks.generateDrafts).toHaveBeenCalledWith(
-      expect.objectContaining({ model: "acme/structured" }),
+      expect.objectContaining({
+        model: readAiDraftModel(),
+        limits: AI_DRAFT_LIMITS,
+        provider: AI_DRAFT_PROVIDER,
+        privacy: AI_DRAFT_PRIVACY,
+      }),
       mocks.gateway,
       expect.objectContaining({
         userId: expect.stringMatching(/^ai-user-/),
         signal: expect.any(AbortSignal),
       })
     );
+  });
+
+  it("refuses client-supplied model, budget, routing or privacy overrides", async () => {
+    const overrides = [
+      { model: "acme/expensive" },
+      { limits: { maxCostUsd: 25 } },
+      { provider: { allowFallbacks: true } },
+      { privacy: { zeroDataRetention: false } },
+    ];
+
+    for (const override of overrides) {
+      const response = await POST(request({ ...validBody(), ...override }));
+      expect(response.status).toBe(400);
+    }
+    expect(mocks.generateDrafts).not.toHaveBeenCalled();
   });
 
   it("fails safely when OpenRouter is not configured", async () => {

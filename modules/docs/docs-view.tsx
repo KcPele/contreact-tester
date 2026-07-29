@@ -87,6 +87,19 @@ export function DocsView() {
                   {section.code}
                 </pre>
               ) : null}
+              {section.detailSlug ? (
+                <div className="flex border-t pt-4">
+                  <Button asChild variant="outline">
+                    <Link
+                      href={`/docs/${section.detailSlug}`}
+                      aria-label={`Read more about ${section.title}`}
+                    >
+                      Read more
+                      <ArrowRight data-icon="inline-end" />
+                    </Link>
+                  </Button>
+                </div>
+              ) : null}
             </section>
           ))}
         </div>

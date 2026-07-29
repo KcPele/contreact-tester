@@ -1,20 +1,12 @@
 "use client";
 
-import { Bot, ShieldCheck } from "lucide-react";
+import { Bot } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { NumberInput } from "@/components/ui/number-input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAiSettingsStore } from "@/lib/stores/ai-settings-store";
 import { AiDraftGenerator } from "./ai-draft-generator";
 import { useAiModelCatalogue } from "./use-ai-model-catalogue";
 
 export function AiRunnerSettings({ backendId }: { backendId: string }) {
-  const backends = useAiSettingsStore((state) => state.backends);
-  const updateSettings = useAiSettingsStore((state) => state.updateSettings);
-  const settings = backends[backendId] ?? useAiSettingsStore.getState().settingsFor(backendId);
   const catalogue = useAiModelCatalogue();
   if (catalogue.isLoading) {
     return <Skeleton className="min-h-[28rem] rounded-xl" />;
@@ -53,29 +45,6 @@ export function AiRunnerSettings({ backendId }: { backendId: string }) {
           </p>
         </div>
       </div>
-
-      <Card>
-        <CardHeader><CardTitle>Run policy</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-3">
-          <Field>
-            <FieldLabel htmlFor="ai-max-requests">Maximum requests</FieldLabel>
-            <NumberInput id="ai-max-requests" min={1} max={100} value={settings.maxRequests} onValueChange={(v) => updateSettings(backendId, { maxRequests: v ?? 1 })} />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="ai-max-tokens">Maximum tokens</FieldLabel>
-            <NumberInput id="ai-max-tokens" min={1000} max={1_000_000} step={1000} value={settings.maxTokens} onValueChange={(v) => updateSettings(backendId, { maxTokens: v ?? 1000 })} />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="ai-max-cost">Maximum cost (USD)</FieldLabel>
-            <NumberInput id="ai-max-cost" min={0.01} max={100} step={0.01} value={settings.maxCostUsd} onValueChange={(v) => updateSettings(backendId, { maxCostUsd: v ?? 0.01 })} />
-          </Field>
-          <div className="flex flex-wrap gap-2 md:col-span-3">
-            <Badge variant="outline"><ShieldCheck /> Data collection denied</Badge>
-            <Badge variant="outline"><ShieldCheck /> Zero-data-retention requested</Badge>
-            <Badge variant="outline">Fallbacks policy-controlled</Badge>
-          </div>
-        </CardContent>
-      </Card>
 
       <AiDraftGenerator backendId={backendId} />
     </section>

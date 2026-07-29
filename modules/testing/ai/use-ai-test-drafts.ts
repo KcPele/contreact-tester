@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { z } from "zod";
 import type { EndpointConfig } from "@/lib/endpoints/types";
 import { useAiDraftApprovalsStore, createAiDraftApproval } from "@/lib/stores/ai-draft-approvals-store";
-import { useAiSettingsStore } from "@/lib/stores/ai-settings-store";
 import { useApiTestsStore } from "@/lib/stores/api-tests-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
@@ -24,8 +23,6 @@ export const AI_DRAFT_GOALS = [
 ] as const;
 
 export type AiDraftGoal = (typeof AI_DRAFT_GOALS)[number];
-
-const DEFAULT_AI_MODEL = process.env.NEXT_PUBLIC_DEFAULT_AI_MODEL ?? "moonshotai/kimi-k2";
 
 const assertionSchema = z.object({
   id: z.string(),
@@ -115,12 +112,6 @@ const responseSchema = z.object({
   }),
 });
 
-function boundedInteger(value: number, min: number, max: number, fallback: number) {
-  return Number.isFinite(value)
-    ? Math.min(max, Math.max(min, Math.round(value)))
-    : fallback;
-}
-
 function endpointUsesAuthentication(endpoint: EndpointConfig, hasToken: boolean) {
   if (hasToken) return true;
   const names = [
@@ -148,9 +139,6 @@ export function useAiTestDrafts(backendId: string) {
   const allEndpoints = useEndpointsStore((state) => state.endpoints);
   const defaultProfileId = useAuthStore((state) => state.defaultProfileId);
   const profile = useAuthStore((state) => state.profiles[backendId]);
-  const settings = useAiSettingsStore((state) =>
-    state.backends[backendId] ?? state.settingsFor(backendId)
-  );
   const upsertGeneratedCases = useApiTestsStore((state) => state.upsertGeneratedCases);
   const recordApprovals = useAiDraftApprovalsStore((state) => state.recordApprovals);
   const endpoints = useMemo(() => allEndpoints.filter(
@@ -169,39 +157,14 @@ export function useAiTestDrafts(backendId: string) {
     );
   }
 
+  // Model, budget, routing and privacy are server policy — see lib/ai/draft-policy.ts.
   function generate() {
     if (!endpoint) return;
-    const maxOutputTokens = boundedInteger(settings.maxTokens - 512, 256, 12_000, 8_000);
-    const maxTotalTokens = Math.max(
-      maxOutputTokens + 1,
-      boundedInteger(settings.maxTokens, 512, 50_000, 50_000)
-    );
     mutation.mutate({
-      model: DEFAULT_AI_MODEL,
-      fallbackModels: [],
       operation: endpointToAiOperation(endpoint, {
         hasAuthentication: endpointUsesAuthentication(endpoint, Boolean(profile?.token)),
       }),
       goals,
-      limits: {
-        maxCases: boundedInteger(settings.maxRequests, 1, 12, 10),
-        maxAssertionsPerCase: 10,
-        maxOutputTokens,
-        maxTotalTokens,
-        maxCostUsd: Math.min(25, Math.max(0.01, settings.maxCostUsd)),
-        timeoutMs: 60_000,
-      },
-      provider: {
-        allowFallbacks: false,
-        maxPromptUsdPerMillionTokens: 10,
-        maxCompletionUsdPerMillionTokens: 10,
-      },
-      privacy: {
-        dataCollection: "deny",
-        zeroDataRetention: true,
-        shareRequestBodies: false,
-        shareResponseBodies: false,
-      },
     });
   }
 

@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
+import { buildAiDraftRequest } from "@/lib/ai/draft-policy";
 import { AiGatewayError, type AiGatewayErrorCode } from "@/lib/ai/errors";
 import { OpenRouterClient } from "@/lib/ai/openrouter/client";
 import { readOpenRouterConfiguration } from "@/lib/ai/openrouter/config";
 import {
-  generateTestDraftRequestSchema,
+  generateTestDraftClientRequestSchema,
   MAX_GENERATE_TEST_REQUEST_CHARS,
 } from "@/lib/ai/schemas/generate-test-request";
 import { jsonError, jsonOk } from "@/lib/api-helpers";
@@ -78,7 +79,7 @@ export async function POST(request: Request) {
     }
     return jsonError("Invalid JSON request body", 400);
   }
-  const parsed = generateTestDraftRequestSchema.safeParse(body);
+  const parsed = generateTestDraftClientRequestSchema.safeParse(body);
   if (!parsed.success) return jsonError("Invalid AI test draft request", 400);
 
   let configuration;
@@ -97,7 +98,7 @@ export async function POST(request: Request) {
 
   try {
     const result = await generateAiTestDrafts(
-      parsed.data,
+      buildAiDraftRequest(parsed.data),
       new OpenRouterClient(configuration.config),
       {
         userId: `ai-user-${stableHash(`${session.teamId}:${session.userId}`)}`,

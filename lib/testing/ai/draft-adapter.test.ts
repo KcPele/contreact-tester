@@ -135,6 +135,35 @@ describe("convertAiTestDrafts", () => {
     );
   });
 
+  it("keeps grounded drafts when another AI proposal is not supported by the endpoint", () => {
+    const unsupported = proposedCase("Unsupported auth variant");
+    unsupported.requestVariant = "without-auth";
+    unsupported.evidenceReferences = ["authentication"];
+
+    const result = convertAiTestDrafts(
+      {
+        cases: [proposedCase("Happy path"), unsupported],
+        coverageNotes: [],
+        warnings: [],
+      },
+      {
+        endpointId: "endpoint-1",
+        maxCases: 5,
+        maxAssertionsPerCase: 5,
+        promptVersion: "1.0.0",
+        ...GENERATOR,
+        timestamp: "2026-07-22T12:00:00.000Z",
+        evidence: EVIDENCE,
+      }
+    );
+
+    expect(result.drafts).toHaveLength(1);
+    expect(result.drafts[0]?.testCase.name).toBe("Happy path");
+    expect(result.warnings).toEqual(expect.arrayContaining([
+      expect.stringMatching(/unsupported auth variant.*omitted/i),
+    ]));
+  });
+
   it("rejects assertions that cannot map safely to the deterministic domain", () => {
     const invalid = proposedCase("Invalid");
     invalid.assertions[0].expected = "200" as never;

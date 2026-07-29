@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { AlertTriangle, FileJson, Upload } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { useMemo, useRef, useState } from "react";
+import { AlertTriangle, FileJson, Link2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +36,7 @@ import {
 } from "@/lib/swagger/plan";
 import type { ParsedSpec } from "@/lib/swagger/types";
 import { cn } from "@/lib/utils";
+import { fetchOpenApiDocument } from "./openapi-url-import";
 
 const ACTION_LABELS = {
   create: "new",
@@ -69,6 +71,7 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
   const replaceEndpoints = useEndpointsStore((state) => state.replaceEndpoints);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");
   const [spec, setSpec] = useState<ParsedSpec | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [serverUrl, setServerUrl] = useState("");
@@ -77,6 +80,29 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
   const [tagFilter, setTagFilter] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [explicitConflicts, setExplicitConflicts] = useState<Set<string>>(new Set());
+  const urlRequestRef = useRef<AbortController | null>(null);
+  const urlImport = useMutation({
+    mutationFn: async (url: string) => {
+      urlRequestRef.current?.abort();
+      const controller = new AbortController();
+      urlRequestRef.current = controller;
+      try {
+        return await fetchOpenApiDocument(url, controller.signal);
+      } finally {
+        if (urlRequestRef.current === controller) urlRequestRef.current = null;
+      }
+    },
+    onMutate: () => setError(null),
+    onSuccess: (result) => {
+      setSourceUrl(result.sourceUrl);
+      setText(result.text);
+      parse(result.text);
+    },
+    onError: (caught) => {
+      if (caught instanceof Error && caught.name === "AbortError") return;
+      setError(caught instanceof Error ? caught.message : "The specification URL could not be loaded.");
+    },
+  });
 
   const plan = useMemo(
     () =>
@@ -104,7 +130,10 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
   }, [plan, tagFilter]);
 
   function reset() {
+    urlRequestRef.current?.abort();
+    urlRequestRef.current = null;
     setText("");
+    setSourceUrl("");
     setSpec(null);
     setError(null);
     setServerUrl("");
@@ -113,6 +142,7 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
     setTagFilter("");
     setSelected(new Set());
     setExplicitConflicts(new Set());
+    urlImport.reset();
   }
 
   function parse(textToParse: string) {
@@ -256,8 +286,8 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
           <DialogHeader>
             <DialogTitle className="font-heading">Import Swagger / OpenAPI</DialogTitle>
             <DialogDescription>
-              Preview routes before adding them to {profile?.name ?? "this backend"}. JSON only;
-              local references are supported.
+              Preview routes before adding them to {profile?.name ?? "this backend"}. Import JSON
+              from a file, a public URL, or pasted text; local references are supported.
             </DialogDescription>
           </DialogHeader>
 
@@ -281,6 +311,46 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
                   onChange={(event) => void readFile(event.target.files?.[0])}
                 />
               </label>
+              <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
+                <span className="h-px flex-1 bg-border" />
+                or
+                <span className="h-px flex-1 bg-border" />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label htmlFor="openapi-url" className="text-sm font-medium">
+                  Import from URL
+                </label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <div className="relative flex-1">
+                    <Link2 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="openapi-url"
+                      type="url"
+                      value={sourceUrl}
+                      onChange={(event) => setSourceUrl(event.target.value)}
+                      placeholder="https://api.example.com/openapi.json"
+                      className="pl-9 font-mono text-xs"
+                      disabled={urlImport.isPending}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!sourceUrl.trim() || urlImport.isPending}
+                    onClick={() => urlImport.mutate(sourceUrl.trim())}
+                  >
+                    {urlImport.isPending ? "Loading…" : "Fetch & preview"}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Public HTTP or HTTPS JSON URL · maximum 5 MB
+                </p>
+              </div>
+              <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
+                <span className="h-px flex-1 bg-border" />
+                or
+                <span className="h-px flex-1 bg-border" />
+              </div>
               <div className="flex flex-col gap-2">
                 <label htmlFor="openapi-json" className="text-sm font-medium">
                   Or paste JSON
@@ -302,7 +372,7 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
               {error ? (
                 <Alert variant="destructive">
                   <AlertTriangle />
-                  <AlertTitle>Could not import this file</AlertTitle>
+                  <AlertTitle>Could not load specification</AlertTitle>
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               ) : null}

@@ -1,0 +1,40 @@
+import { AI_TESTING_DETAIL, PROJECT_PORTABILITY_DETAIL } from "./details/ai-and-portability";
+import { ASSERTIONS_DETAIL } from "./details/assertions";
+import {
+  REPORTS_QUALITY_DETAIL,
+  RUNNING_TESTS_DETAIL,
+  SUITES_WORKFLOWS_DETAIL,
+  TEST_GENERATION_DETAIL,
+} from "./details/automated-testing";
+import {
+  BACKEND_AUTH_DETAIL,
+  ENDPOINT_CONFIGURATION_DETAIL,
+  OPENAPI_IMPORT_DETAIL,
+} from "./details/backend-configuration";
+import { CONTRACT_INTERACTIONS_DETAIL } from "./details/contracts";
+import type { DocDetail } from "./detail-types";
+
+export const DOC_DETAILS = [
+  CONTRACT_INTERACTIONS_DETAIL,
+  BACKEND_AUTH_DETAIL,
+  ENDPOINT_CONFIGURATION_DETAIL,
+  OPENAPI_IMPORT_DETAIL,
+  TEST_GENERATION_DETAIL,
+  ASSERTIONS_DETAIL,
+  SUITES_WORKFLOWS_DETAIL,
+  RUNNING_TESTS_DETAIL,
+  REPORTS_QUALITY_DETAIL,
+  AI_TESTING_DETAIL,
+  PROJECT_PORTABILITY_DETAIL,
+] as const satisfies readonly DocDetail[];
+
+export type DocDetailSlug = (typeof DOC_DETAILS)[number]["slug"];
+
+export function getDocDetail(slug: string): DocDetail | undefined {
+  return DOC_DETAILS.find((detail) => detail.slug === slug);
+}
+
+export function nextDocDetail(slug: string): DocDetail | undefined {
+  const index = DOC_DETAILS.findIndex((detail) => detail.slug === slug);
+  return index >= 0 ? DOC_DETAILS[index + 1] : undefined;
+}

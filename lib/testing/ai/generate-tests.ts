@@ -108,6 +108,7 @@ export async function generateAiTestDrafts(
   const startedAt = Date.now();
   const request = validateRequest(value);
   const sanitized = sanitizeOperationForAi(request.operation, request.privacy);
+  const evidence = deriveDraftEvidence(sanitized.operation);
   const prompt = buildTestDraftPrompt({
     operation: sanitized.operation,
     goals: request.goals,
@@ -116,6 +117,17 @@ export async function generateAiTestDrafts(
       maxAssertionsPerCase: request.limits.maxAssertionsPerCase,
     },
     sanitizationWarnings: sanitized.warnings,
+    draftConstraints: {
+      allowedEvidenceReferences: evidence.references,
+      allowedRequestVariants: [
+        "default",
+        ...(evidence.hasAuthentication ? ["without-auth"] : []),
+        ...(evidence.hasRequiredInputs ? ["missing-required"] : []),
+        ...(evidence.hasTypedInputs ? ["invalid-types"] : []),
+      ],
+      documentedStatusCodes: evidence.statusCodes,
+      bodyPathsByStatus: evidence.bodyPathsByStatus,
+    },
   });
   const estimatedPromptTokens = prompt.messages.reduce(
     (total, message) => total + new TextEncoder().encode(message.content).length,
@@ -224,7 +236,7 @@ export async function generateAiTestDrafts(
     generatorName: TEST_DRAFT_GENERATOR_NAME,
     generatorVersion: TEST_DRAFT_GENERATOR_VERSION,
     timestamp: generatedAt,
-    evidence: deriveDraftEvidence(sanitized.operation),
+    evidence,
   });
   return {
     draftOnly: true,

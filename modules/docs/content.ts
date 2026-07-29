@@ -1,9 +1,12 @@
+import type { DocDetailSlug } from "./detail-content";
+
 export type DocSection = {
   id: string;
   title: string;
   paragraphs: string[];
   bullets?: { term: string; text: string }[];
   code?: string;
+  detailSlug?: DocDetailSlug;
 };
 
 export const DOC_SECTIONS: DocSection[] = [
@@ -18,6 +21,7 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "contract-pages",
     title: "Contract pages",
+    detailSlug: "contract-interactions",
     paragraphs: [
       "Each contract page splits the ABI into Read and Write tabs. Zero-input getters are called automatically and shown in the Contract state card. Every function renders typed, validated inputs derived from the ABI — addresses, integers with range checks, bytes with length checks, booleans, tuples as grouped fieldsets, and arrays as add/remove rows.",
     ],
@@ -51,6 +55,7 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "backend-auth",
     title: "Backend & authentication",
+    detailSlug: "backend-authentication",
     paragraphs: [
       "Backends are named profiles — a base URL, its auth flows, its token, and its endpoints. Each contract is assigned a profile: pick an existing one from the selector to reuse everything (including the session token), duplicate it as a starting point for a different backend, or create a fresh one. Editing a profile only affects the contracts assigned to it.",
       "Endpoint paths resolve against the profile's base URL. All requests go through a local proxy route, so CORS never gets in the way and the profile's bearer token is attached automatically after sign-in.",
@@ -87,6 +92,7 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "endpoints",
     title: "Endpoints & Play",
+    detailSlug: "endpoint-configuration",
     paragraphs: [
       "Add an endpoint with a method, URL or path, and a JSON body — the form opens as a floating panel you can move anywhere, and its Format button pretty-prints the body (it even fixes unquoted keys and trailing commas). The saved body renders on the card as editable fields — each one is also a drop target. Hitting Play refreshes every bound body field from its source, sends the request, and flattens the JSON response into a draggable field tree.",
       "Big numbers are safe end to end: responses are parsed losslessly, so a uint256 amount or deadline keeps every digit when you drag it.",
@@ -96,8 +102,9 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "swagger-import",
     title: "Import Swagger / OpenAPI",
+    detailSlug: "openapi-import",
     paragraphs: [
-      "On a backend page, click Import OpenAPI to create endpoints from an OpenAPI 3.x or Swagger 2 JSON document. Choose a local JSON file or paste the document, then click Preview specification. Nothing is added during preview.",
+      "On a backend page, click Import OpenAPI to create endpoints from an OpenAPI 3.x or Swagger 2 JSON document. Choose a local JSON file, fetch a public HTTP or HTTPS JSON URL, or paste the document, then preview the specification. Nothing is added during preview.",
       "Choose the server that should become the backend base URL, filter operations by tag, and review each proposed add or update. Select only the routes you want and confirm the import. Existing endpoints are matched deterministically, so a later import can update contract metadata without creating duplicate routes.",
       "Imported endpoints retain bounded parameter, request-body, response, content-type, and schema evidence. That metadata powers generated boundary cases and contract assertions; examples and unsafe or oversized schema fragments are skipped rather than trusted blindly.",
     ],
@@ -145,6 +152,7 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "test-generation",
     title: "Generate comprehensive test cases",
+    detailSlug: "test-generation",
     paragraphs: [
       "In Testing → Tests, click Generate beside an endpoint. The preview combines baseline behavior, missing authentication, one-at-a-time required-input omissions, valid schema boundaries, and invalid schema boundaries. Choose the categories you need, set a replay seed, cap the case count, define latency and payload budgets, and configure the 4xx statuses accepted for rejected input.",
       "Generation is deterministic and idempotent: the same endpoint, options, and seed produce the same stable cases. Re-running generation updates untouched generated definitions instead of duplicating them. Unsupported formats, recursive schemas, impossible constraints, unsafe keys, and cases beyond the configured budget appear as explicit skips.",
@@ -172,6 +180,7 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "assertions",
     title: "Assertions & reusable templates",
+    detailSlug: "assertions",
     paragraphs: [
       "Open a test case to add as many assertions as the behavior requires. Assertions are independent and can be disabled without deletion. Each result records the normalized rule, expected value, actual value, and a readable pass or failure message.",
       "Click Templates in the test editor to apply a validated policy pattern instead of rebuilding common checks. Templates cover response envelopes, pagination, caching, CORS, cookies, security headers, observability, lifecycle behavior, rate limits, resource shapes, time freshness, schemas, latency, and payload budgets. Applying the same template again updates its stable assertions rather than duplicating them.",
@@ -198,6 +207,7 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "suites-workflows",
     title: "Suites, environments & workflows",
+    detailSlug: "suites-and-workflows",
     paragraphs: [
       "Use Testing → Suites to group cases into an ordered suite. Drag cases into the intended order, enable stop-on-failure when later calls depend on earlier ones, and run the suite from its card. Bulk controls can generate baseline cases across selected endpoints and change their enabled state together.",
       "Under Environments & data, create named environments with public variables and reference-only secrets, then choose the active environment for a backend. Data tables import or export CSV rows and let the same workflow run against many inputs without copying cases.",
@@ -225,6 +235,7 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "running-tests",
     title: "Run automated tests",
+    detailSlug: "running-tests",
     paragraphs: [
       "Run one case from its row, every enabled case for an endpoint, a suite, a workflow, or all enabled tests for the backend. The runner executes deterministically through the existing proxy and auth path, shows live progress, and offers cancellation while a run is active.",
       "Each request has a timeout and bounded retry policy. Retries are conservative and intended for transient statuses such as 429 or 503, not assertion failures. Workflows preserve step and iteration evidence; a suite with stop-on-failure marks the untouched remainder as skipped instead of silently dropping it.",
@@ -251,6 +262,7 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "reports-quality",
     title: "Reports, evidence & quality",
+    detailSlug: "reports-and-quality",
     paragraphs: [
       "Every completed run becomes an immutable report under Testing → Runs & reports. Select a run to see summary counts, duration, each case, every assertion result, and the bounded resolved request and response evidence. Credentials and sensitive headers are redacted before persistence.",
       "Re-run the whole report or one failed case after a fix. Copy a shell-safe cURL command from the redacted request, or export the report as JSON, JUnit XML, or self-contained HTML for CI and sharing. Delete one report or clear history with confirmation when it is no longer needed.",
@@ -260,6 +272,7 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "ai-automation",
     title: "AI-assisted testing",
+    detailSlug: "ai-assisted-testing",
     paragraphs: [
       "AI Runner uses the model configured on the server. Model selection is intentionally not exposed in the UI right now. Choose an endpoint and coverage goals to generate schema-validated drafts grounded in bounded endpoint evidence.",
       "Drafts show their proposed assertions, risk, safety notes, and provenance. Review and explicitly approve selected drafts before they enter the test catalogue; approved AI cases are disabled initially. AI never decides whether a test passed, never receives credentials, and cannot bypass the deterministic runner's scope, confirmation, or budget controls.",
@@ -269,6 +282,7 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "portable-projects",
     title: "Export or import a testing project",
+    detailSlug: "project-portability",
     paragraphs: [
       "From any backend Testing page, click Project. Export downloads a versioned JSON manifest containing that backend's portable endpoint contracts, cases, suites, workflows, environments, and data tables. It deliberately excludes base URLs, auth configuration, tokens, secret locators and values, run history, AI records, and raw request or response samples.",
       "On Import, choose a JSON manifest and select an ID conflict policy. Skip existing preserves local definitions, Replace substitutes colliding definitions with their portable versions, and Import with new IDs keeps both by remapping the imported graph. Review the complete dry-run action list, then explicitly confirm the import.",

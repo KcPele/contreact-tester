@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
+import { ASSERTION_EDITOR_CATALOGUE } from "@/modules/backend-tests/assertion-editor-catalogue";
 import { DOC_SECTIONS } from "./content";
+import { DOC_DETAILS, getDocDetail } from "./detail-content";
+import { ASSERTION_DOC_KINDS } from "./details/assertions";
 
 describe("in-app documentation", () => {
   test("keeps section anchors unique and navigation-safe", () => {
@@ -26,5 +29,33 @@ describe("in-app documentation", () => {
     ];
 
     expect(required.every((id) => ids.has(id))).toBe(true);
+  });
+
+  test("links only substantial summaries to complete detail pages", () => {
+    const linked = DOC_SECTIONS.filter((section) => section.detailSlug);
+
+    expect(linked.length).toBe(DOC_DETAILS.length);
+    for (const section of linked) {
+      const detail = getDocDetail(section.detailSlug!);
+      expect(detail?.overviewSectionId).toBe(section.id);
+      expect(detail?.sections.length).toBeGreaterThan(0);
+    }
+  });
+
+  test("keeps detail routes and their local section anchors unique", () => {
+    const slugs = DOC_DETAILS.map((detail) => detail.slug);
+
+    expect(new Set(slugs).size).toBe(slugs.length);
+    expect(slugs.every((slug) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))).toBe(true);
+    for (const detail of DOC_DETAILS) {
+      const ids = detail.sections.map((section) => section.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+
+  test("documents every assertion available in the test editor", () => {
+    expect([...ASSERTION_DOC_KINDS].sort()).toEqual(
+      Object.keys(ASSERTION_EDITOR_CATALOGUE).sort()
+    );
   });
 });

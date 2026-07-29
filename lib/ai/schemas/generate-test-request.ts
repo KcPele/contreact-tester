@@ -50,19 +50,34 @@ const providerSchema = z.strictObject({
   maxCompletionUsdPerMillionTokens: z.number().finite().nonnegative().max(1_000),
 });
 
+const goalsSchema = z.array(z.enum([
+  "happy-path",
+  "negative-inputs",
+  "authentication",
+  "boundaries",
+  "schema-conformance",
+  "failure-recovery",
+  "performance",
+])).min(1).max(7);
+
+/**
+ * What a browser may ask for. Model, budget, routing and privacy are server
+ * policy (see lib/ai/draft-policy.ts) and are deliberately absent here.
+ */
+export const generateTestDraftClientRequestSchema = z.strictObject({
+  operation: operationSchema,
+  goals: goalsSchema,
+});
+
+export type GenerateTestDraftClientRequest = z.infer<
+  typeof generateTestDraftClientRequestSchema
+>;
+
 export const generateTestDraftRequestSchema = z.strictObject({
   model: z.string().trim().min(1).max(256),
   fallbackModels: z.array(z.string().trim().min(1).max(256)).max(5),
   operation: operationSchema,
-  goals: z.array(z.enum([
-    "happy-path",
-    "negative-inputs",
-    "authentication",
-    "boundaries",
-    "schema-conformance",
-    "failure-recovery",
-    "performance",
-  ])).min(1).max(7),
+  goals: goalsSchema,
   limits: z.strictObject({
     maxCases: z.number().int().min(1).max(12),
     maxAssertionsPerCase: z.number().int().min(1).max(10),

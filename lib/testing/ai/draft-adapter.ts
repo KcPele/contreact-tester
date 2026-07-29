@@ -127,6 +127,10 @@ function invalidDraft(): never {
   });
 }
 
+function isInvalidDraft(error: unknown): error is AiGatewayError {
+  return error instanceof AiGatewayError && error.code === "invalid_output";
+}
+
 function assertionExpected(
   kind: AssertionKind,
   expected: unknown,
@@ -306,8 +310,22 @@ export function convertAiTestDrafts(
   if (supported.length > limited.length) {
     warnings.add(`Proposals were reduced to the configured case limit of ${options.maxCases}.`);
   }
+  const drafts: AiGeneratedTestDraft[] = [];
+  let invalidProposalCount = 0;
+  for (const [index, proposed] of limited.entries()) {
+    try {
+      drafts.push(convertCase(proposed, options, index, warnings));
+    } catch (error) {
+      if (!isInvalidDraft(error)) throw error;
+      invalidProposalCount += 1;
+      warnings.add(
+        `“${proposed.title}” was omitted because it was not supported by the endpoint documentation.`
+      );
+    }
+  }
+  if (drafts.length === 0 && invalidProposalCount > 0) return invalidDraft();
   return {
-    drafts: limited.map((proposed, index) => convertCase(proposed, options, index, warnings)),
+    drafts,
     coverageNotes: [...parsed.data.coverageNotes],
     warnings: [...warnings],
   };
