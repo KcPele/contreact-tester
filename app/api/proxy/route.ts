@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { UAParser } from "ua-parser-js";
+import { isSameOriginMockTarget, resolveProxiedMock } from "@/lib/mock/proxy-mock";
 
 const proxyRequestSchema = z.object({
   url: z.url({ protocol: /^https?$/ }),
@@ -135,6 +136,14 @@ export async function POST(request: Request) {
     forwarded["x-api-browser-info"] = JSON.stringify(
       buildBrowserInfo(request, method, url)
     );
+  }
+
+  // A target pointing back at this app's own mock is resolved in process: a
+  // server-side fetch carries no cookie, so it would otherwise be rejected as
+  // unauthenticated and the app could not use its own mock.
+  if (isSameOriginMockTarget(url, request.url)) {
+    const mocked = await resolveProxiedMock(url, method);
+    return NextResponse.json(mocked);
   }
 
   try {

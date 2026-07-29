@@ -1,0 +1,21 @@
+{
+  "assertions": [
+    {
+      "config": {
+        "status": 404
+      },
+      "enabled": true,
+      "id": "t-missing-1",
+      "kind": "status-equals",
+      "label": "status is 404"
+    }
+  ],
+  "createdAt": "2026-07-29T00:00:00.000Z",
+  "enabled": true,
+  "endpointId": "e-missing",
+  "id": "t-missing-404",
+  "name": "GET a missing post returns 404",
+  "requestVariant": "default",
+  "source": "manual",
+  "updatedAt": "2026-07-29T00:00:00.000Z"
+}

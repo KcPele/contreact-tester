@@ -12,6 +12,7 @@ import {
   OPENAPI_IMPORT_DETAIL,
 } from "./details/backend-configuration";
 import { CONTRACT_INTERACTIONS_DETAIL } from "./details/contracts";
+import { headlessTestingDetail } from "./details/headless-testing";
 import type { DocDetail } from "./detail-types";
 
 export const DOC_DETAILS = [
@@ -26,6 +27,7 @@ export const DOC_DETAILS = [
   REPORTS_QUALITY_DETAIL,
   AI_TESTING_DETAIL,
   PROJECT_PORTABILITY_DETAIL,
+  headlessTestingDetail,
 ] as const satisfies readonly DocDetail[];
 
 export type DocDetailSlug = (typeof DOC_DETAILS)[number]["slug"];

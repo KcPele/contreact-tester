@@ -1,0 +1,49 @@
+{
+  "assertions": [
+    {
+      "config": {
+        "status": 200
+      },
+      "enabled": true,
+      "id": "t-post-ok-1",
+      "kind": "status-equals",
+      "label": "status is 200"
+    },
+    {
+      "config": {
+        "path": "title"
+      },
+      "enabled": true,
+      "id": "t-post-ok-2",
+      "kind": "body-path-exists",
+      "label": "body has title"
+    },
+    {
+      "config": {
+        "path": "id",
+        "valueType": "number"
+      },
+      "enabled": true,
+      "id": "t-post-ok-3",
+      "kind": "body-path-type",
+      "label": "id is a number"
+    },
+    {
+      "config": {
+        "maxMs": 5000
+      },
+      "enabled": true,
+      "id": "t-post-ok-4",
+      "kind": "response-time-under",
+      "label": "responds under 5s"
+    }
+  ],
+  "createdAt": "2026-07-29T00:00:00.000Z",
+  "enabled": true,
+  "endpointId": "e-post",
+  "id": "t-post-ok",
+  "name": "GET /posts/1 returns a post",
+  "requestVariant": "default",
+  "source": "manual",
+  "updatedAt": "2026-07-29T00:00:00.000Z"
+}

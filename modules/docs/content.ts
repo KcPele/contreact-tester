@@ -330,6 +330,30 @@ export const DOC_SECTIONS: DocSection[] = [
     ],
   },
   {
+    id: "headless-testing",
+    title: "Headless testing and CI",
+    detailSlug: "headless-testing",
+    paragraphs: [
+      "Tests authored here can run outside the app. Export a backend's testing project from Testing → Project, commit it, and the same assertions run on every pull request — failing the build when the API breaks, without anyone opening this app.",
+      "The same command also serves a mock API from your imported schemas, so a client can be built before the endpoint ships and a pull request can be gated without depending on a shared environment.",
+    ],
+    bullets: [
+      {
+        term: "Run in CI",
+        text: "the Project dialog's third tab shows the exact commands, with your base-URL variable already filled in.",
+      },
+      {
+        term: "Committed form",
+        text: "unpack splits the export into one file per endpoint, test and suite so changes review like code.",
+      },
+      {
+        term: "Mock server",
+        text: "serves type-correct responses generated from your documented schemas, on loopback only.",
+      },
+    ],
+    code: "pnpm dlx contract-tester-cli unpack project.json testing/\npnpm dlx contract-tester-cli run testing/\npnpm dlx contract-tester-cli mock testing/ --port 4010",
+  },
+  {
     id: "deployment",
     title: "Deployment",
     paragraphs: [

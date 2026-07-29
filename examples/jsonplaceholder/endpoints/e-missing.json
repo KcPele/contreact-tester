@@ -1,0 +1,13 @@
+{
+  "backendId": "jsonplaceholder",
+  "id": "e-missing",
+  "method": "GET",
+  "name": "Missing post",
+  "parameters": [],
+  "path": "/posts/999999",
+  "responses": [
+    {
+      "status": "404"
+    }
+  ]
+}

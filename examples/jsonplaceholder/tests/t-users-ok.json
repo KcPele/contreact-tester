@@ -1,0 +1,30 @@
+{
+  "assertions": [
+    {
+      "config": {
+        "status": 200
+      },
+      "enabled": true,
+      "id": "t-users-ok-1",
+      "kind": "status-equals",
+      "label": "status is 200"
+    },
+    {
+      "config": {
+        "path": "0.id"
+      },
+      "enabled": true,
+      "id": "t-users-ok-2",
+      "kind": "body-path-exists",
+      "label": "first user has an id"
+    }
+  ],
+  "createdAt": "2026-07-29T00:00:00.000Z",
+  "enabled": true,
+  "endpointId": "e-users",
+  "id": "t-users-ok",
+  "name": "GET /users returns a list",
+  "requestVariant": "default",
+  "source": "manual",
+  "updatedAt": "2026-07-29T00:00:00.000Z"
+}

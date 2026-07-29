@@ -1,0 +1,28 @@
+{
+  "backendId": "jsonplaceholder",
+  "id": "e-users",
+  "method": "GET",
+  "name": "List users",
+  "parameters": [],
+  "path": "/users",
+  "responses": [
+    {
+      "contentType": "application/json",
+      "schema": {
+        "items": {
+          "properties": {
+            "id": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "status": "200"
+    }
+  ]
+}

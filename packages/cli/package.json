@@ -1,0 +1,27 @@
+{
+  "name": "contract-tester-cli",
+  "version": "0.1.0",
+  "description": "Run Contract Tester API test projects headlessly, and serve a mock from their schemas.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "contract-tester": "./dist/contract-tester.mjs"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "api-testing",
+    "contract-testing",
+    "openapi",
+    "ci",
+    "mock-server"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

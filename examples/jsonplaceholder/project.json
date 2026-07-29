@@ -1,0 +1,14 @@
+{
+  "backend": {
+    "baseUrlReference": "jsonplaceholder",
+    "id": "jsonplaceholder",
+    "name": "JSONPlaceholder"
+  },
+  "contentDigest": "sha256:37f2b4f1426d028d26b53b3c0111ce54d26bf4c102a7c8f4a1e9cff4dfb3deb8",
+  "generatedBy": {
+    "generatedAt": "2026-07-29T00:00:00.000Z",
+    "name": "contract-tester-example",
+    "version": "1.0.0"
+  },
+  "schemaVersion": 1
+}

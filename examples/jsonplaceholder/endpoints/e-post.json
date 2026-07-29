@@ -1,0 +1,29 @@
+{
+  "backendId": "jsonplaceholder",
+  "id": "e-post",
+  "method": "GET",
+  "name": "Get post",
+  "parameters": [],
+  "path": "/posts/1",
+  "responses": [
+    {
+      "contentType": "application/json",
+      "schema": {
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "type": "object"
+      },
+      "status": "200"
+    }
+  ]
+}

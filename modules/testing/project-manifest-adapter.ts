@@ -46,6 +46,12 @@ export type TestingProjectUiResult<T> =
   | { ok: true; value: T }
   | { ok: false; errors: ManifestValidationError[] };
 
+/**
+ * Opaque key the runner maps to `CT_BASE_URL_BACKEND_BASE_URL`. Exported so the
+ * UI can show the exact variable name instead of hardcoding a copy of it.
+ */
+export const PROJECT_BASE_URL_REFERENCE = "BACKEND_BASE_URL";
+
 const currentSnapshotMetadata = {
   name: "contract-tester-import",
   version: "1",
@@ -72,7 +78,7 @@ export function selectBackendTestingProject(
     backend: {
       id: backendId,
       name: source.backend.name,
-      baseUrlReference: "BACKEND_BASE_URL",
+      baseUrlReference: PROJECT_BASE_URL_REFERENCE,
     },
     endpoints: structuredClone(endpoints),
     testCases: structuredClone(

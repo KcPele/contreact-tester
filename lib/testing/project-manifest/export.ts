@@ -35,7 +35,8 @@ function endpointPath(endpoint: EndpointConfig): string {
   return absolute ? absolute[1] || "/" : withoutQuery || "/";
 }
 
-function endpointDefinition(endpoint: EndpointConfig, backendId: string): PortableEndpointDefinition {
+/** Also used by the in-app mock server to reuse the same sanitised evidence. */
+export function endpointDefinition(endpoint: EndpointConfig, backendId: string): PortableEndpointDefinition {
   return {
     id: endpoint.id,
     backendId,

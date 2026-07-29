@@ -1,0 +1,121 @@
+name: API tests
+
+# The three-stage shift-left model:
+#   pre-commit  spec lint + changed-endpoint tests   (local hook, not this file)
+#   pull request  full contract suite against MOCKS  — no shared environment,
+#                 so a merge decision never depends on staging being healthy
+#   pre-deploy    smoke suite against the real deployed environment
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Which stage to run
+        type: choice
+        options: [pull-request, pre-deploy]
+        default: pre-deploy
+
+env:
+  PROJECT: testing
+
+jobs:
+  contract-suite:
+    name: Contract suite (mocked)
+    if: github.event_name != 'workflow_dispatch' || inputs.stage == 'pull-request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write   # required to upload SARIF
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+
+      - name: Start mock server
+        run: |
+          pnpm dlx contract-tester-cli mock "$PROJECT" --port 4010 &
+          for _ in $(seq 1 30); do
+            curl -sf -o /dev/null "http://127.0.0.1:4010/" && break
+            sleep 0.2
+          done
+
+      # The mock is the target, so no real base URL or credential is needed.
+      # On a pull request, narrow to the endpoints and tests that actually
+      # changed. Anything unmappable fails open and runs the full suite.
+      - name: Collect changed project files
+        if: github.event_name == 'pull_request'
+        id: changed
+        run: |
+          git fetch --depth=1 origin "${{ github.base_ref }}"
+          FILES=$(git diff --name-only "origin/${{ github.base_ref }}" -- "$PROJECT" | paste -sd, -)
+          echo "files=$FILES" >> "$GITHUB_OUTPUT"
+
+      - name: Run contract suite
+        env:
+          CT_BASE_URL_CORE: http://127.0.0.1:4010
+        run: |
+          pnpm dlx contract-tester-cli run "$PROJECT" \
+            --reporter cli,junit,sarif \
+            --out test-results \
+            --no-stop-on-failure \
+            ${{ steps.changed.outputs.files && format('--changed {0}', steps.changed.outputs.files) || '' }}
+
+      - name: Upload SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: test-results/contract-tester.sarif
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-reports
+          path: test-results/
+
+  smoke:
+    name: Smoke suite (deployed environment)
+    if: github.event_name == 'push' || inputs.stage == 'pre-deploy'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+
+      # Real target and real credentials, supplied by the environment only —
+      # the committed manifest carries neither.
+      - name: Run smoke suite
+        env:
+          CT_BASE_URL_CORE: ${{ vars.API_BASE_URL }}
+          CT_SECRET_API_TOKEN: ${{ secrets.API_TOKEN }}
+        run: |
+          pnpm dlx contract-tester-cli run "$PROJECT" \
+            --suite smoke \
+            --reporter cli,junit \
+            --out test-results
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-reports
+          path: test-results/

@@ -1,0 +1,12 @@
+{
+  "backendId": "jsonplaceholder",
+  "createdAt": "2026-07-29T00:00:00.000Z",
+  "id": "smoke",
+  "name": "smoke",
+  "stopOnFailure": false,
+  "testCaseIds": [
+    "t-post-ok",
+    "t-users-ok"
+  ],
+  "updatedAt": "2026-07-29T00:00:00.000Z"
+}

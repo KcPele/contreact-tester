@@ -6,10 +6,14 @@ import {
   Download,
   FileJson,
   PackageOpen,
+  ServerCog,
   ShieldCheck,
+  Terminal,
   Upload,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { CiInstructions } from "./ci-instructions";
+import { MockServerPanel } from "./mock-server-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -128,7 +132,7 @@ export function ProjectManifestDialog({
           <PackageOpen data-icon="inline-start" /> Project
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-hidden p-0 sm:max-w-2xl">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden p-0 sm:max-w-2xl">
         <DialogHeader className="px-4 pt-4 pr-12">
           <DialogTitle className="text-xl">Portable testing project</DialogTitle>
           <DialogDescription>
@@ -136,12 +140,18 @@ export function ProjectManifestDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs value={tab} onValueChange={setTab} className="min-h-0 gap-4">
+        <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col gap-4">
           <TabsList className="mx-4 w-[calc(100%-2rem)]">
             <TabsTrigger value="export"><Download /> Export</TabsTrigger>
             <TabsTrigger value="import"><Upload /> Import</TabsTrigger>
+            <TabsTrigger value="ci"><Terminal /> Run in CI</TabsTrigger>
+            <TabsTrigger value="mock"><ServerCog /> Mock</TabsTrigger>
           </TabsList>
-          <ScrollArea className="max-h-[calc(100dvh-15rem)] px-4">
+          {/* A plain overflow container rather than Radix ScrollArea: the
+              latter wraps children in a display:table element that sizes to
+              content, which fought the dialog's flex height and prevented
+              scrolling entirely. */}
+          <div className="min-h-0 flex-1 overflow-y-auto px-4">
             <TabsContent value="export" className="flex flex-col gap-4 pb-4">
               <Alert>
                 <ShieldCheck />
@@ -173,6 +183,12 @@ export function ProjectManifestDialog({
               </Button>
             </TabsContent>
 
+            <TabsContent value="ci">
+              <CiInstructions fileName={transfer.filename || "testing-project.json"} />
+            </TabsContent>
+            <TabsContent value="mock" className="pb-4">
+              <MockServerPanel backendId={backendId} />
+            </TabsContent>
             <TabsContent value="import" className="flex flex-col gap-4 pb-4">
               <Field>
                 <FieldLabel htmlFor="testing-project-file">Project manifest</FieldLabel>
@@ -244,11 +260,11 @@ export function ProjectManifestDialog({
                 </Alert>
               )}
             </TabsContent>
-          </ScrollArea>
+          </div>
         </Tabs>
 
         <Separator />
-        <DialogFooter className="m-0">
+        <DialogFooter className="m-0 shrink-0">
           <Button variant="outline" onClick={closeDialog}>Close</Button>
           {tab === "import" && (
             <Button
