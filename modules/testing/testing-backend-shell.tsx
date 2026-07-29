@@ -15,6 +15,7 @@ import {
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { cn } from "@/lib/utils";
+import { ProjectManifestDialog } from "./project-manifest-dialog";
 
 const TESTING_SECTIONS = [
   { segment: "tests", label: "Tests", icon: FlaskConical },
@@ -61,29 +62,32 @@ export function TestingBackendShell({
             investigate redacted reports without leaving the workbench.
           </p>
         </div>
-        <div className="w-full lg:w-72">
-          <span className="mb-1.5 block text-xs font-medium text-muted-foreground">
-            Backend
-          </span>
-          <Select
-            value={profile ? backendId : defaultProfileId}
-            onValueChange={(nextBackendId) =>
-              router.push(`/testing/${nextBackendId}/${activeSegment}`)
-            }
-          >
-            <SelectTrigger className="w-full" aria-label="Choose backend">
-              <SelectValue placeholder="Choose a backend" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {Object.values(profiles).map((item) => (
-                  <SelectItem key={item.id} value={item.id}>
-                    {item.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-end lg:w-auto">
+          <ProjectManifestDialog backendId={backendId} disabled={!hydrated || !profile} />
+          <div className="w-full lg:w-72">
+            <span className="mb-1.5 block text-xs font-medium text-muted-foreground">
+              Backend
+            </span>
+            <Select
+              value={profile ? backendId : defaultProfileId}
+              onValueChange={(nextBackendId) =>
+                router.push(`/testing/${nextBackendId}/${activeSegment}`)
+              }
+            >
+              <SelectTrigger className="w-full" aria-label="Choose backend">
+                <SelectValue placeholder="Choose a backend" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {Object.values(profiles).map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {item.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </header>
 

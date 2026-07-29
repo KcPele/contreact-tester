@@ -301,7 +301,13 @@ function normalizeCases(cases: z.infer<typeof testCaseSchema>[]): {
       if (!plan.ok) errors.push({ path: `testCases.${caseIndex}.requestMutationPlan`, message: plan.reason });
       else requestMutationPlan = plan.plan;
     }
-    return { ...testCase, assertions, requestMutationPlan } as ApiTestCase;
+    const normalized = { ...testCase, assertions } as ApiTestCase;
+    if (requestMutationPlan === undefined) {
+      delete normalized.requestMutationPlan;
+    } else {
+      normalized.requestMutationPlan = requestMutationPlan;
+    }
+    return normalized;
   });
   return { cases: normalized, errors };
 }

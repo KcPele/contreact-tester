@@ -94,7 +94,13 @@ function normalizedCase(testCase: ApiTestCase): ApiTestCase {
     }]);
     requestMutationPlan = result.plan;
   }
-  return structuredClone({ ...testCase, assertions, requestMutationPlan });
+  const normalized = { ...testCase, assertions };
+  if (requestMutationPlan === undefined) {
+    delete normalized.requestMutationPlan;
+  } else {
+    normalized.requestMutationPlan = requestMutationPlan;
+  }
+  return structuredClone(normalized);
 }
 
 export async function exportTestingProject(
