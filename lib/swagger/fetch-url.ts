@@ -1,6 +1,6 @@
 import "server-only";
 
-import { lookup } from "node:dns";
+import { lookup, type LookupAddress } from "node:dns";
 import { request as httpRequest, type IncomingMessage } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { BlockList, isIP, type LookupFunction } from "node:net";
@@ -87,20 +87,36 @@ export function validateOpenApiImportUrl(value: string): URL {
   return url;
 }
 
-const safeLookup: LookupFunction = (hostname, _options, callback) => {
-  lookup(hostname, { all: true, verbatim: true }, (error, addresses) => {
-    if (error) return callback(error, "", 4);
-    if (addresses.length === 0 || addresses.some(({ address }) => !isPublicOpenApiAddress(address))) {
-      return callback(
-        new OpenApiUrlFetchError("blocked", "The hostname resolves to a private network."),
-        "",
-        4
-      );
+type AddressResolver = (
+  hostname: string,
+  callback: (error: NodeJS.ErrnoException | null, addresses: LookupAddress[]) => void
+) => void;
+
+export function createSafeLookup(
+  resolveAddresses: AddressResolver = (hostname, callback) => {
+    lookup(hostname, { all: true, verbatim: true }, callback);
+  }
+): LookupFunction {
+  return (hostname, options, callback) => resolveAddresses(hostname, (error, addresses) => {
+    if (error) {
+      return options.all ? callback(error, []) : callback(error, "", 4);
     }
+    if (addresses.length === 0 || addresses.some(({ address }) => !isPublicOpenApiAddress(address))) {
+      const blockedError = new OpenApiUrlFetchError(
+        "blocked",
+        "The hostname resolves to a private network."
+      );
+      return options.all
+        ? callback(blockedError, [])
+        : callback(blockedError, "", 4);
+    }
+    if (options.all) return callback(null, addresses);
     const selected = addresses[0]!;
     callback(null, selected.address, selected.family);
   });
-};
+}
+
+const safeLookup = createSafeLookup();
 
 function isSupportedContentType(value: string | undefined): boolean {
   if (!value) return true;

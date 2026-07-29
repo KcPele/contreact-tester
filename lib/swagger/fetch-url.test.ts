@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import {
+  createSafeLookup,
   isPublicOpenApiAddress,
   OpenApiUrlFetchError,
   validateOpenApiImportUrl,
@@ -49,5 +50,23 @@ describe("OpenAPI URL import safety", () => {
     ]) {
       expect(isPublicOpenApiAddress(address)).toBe(false);
     }
+  });
+
+  it("returns every checked address when Node requests an address list", async () => {
+    const addresses = [
+      { address: "104.21.17.18", family: 4 },
+      { address: "172.67.219.144", family: 4 },
+    ];
+    const safeLookup = createSafeLookup((_hostname, callback) => {
+      callback(null, addresses);
+    });
+    const result = await new Promise<unknown>((resolve, reject) => {
+      safeLookup("api.example.com", { all: true }, (error, resolvedAddresses) => {
+        if (error) reject(error);
+        else resolve(resolvedAddresses);
+      });
+    });
+
+    expect(result).toEqual(addresses);
   });
 });
