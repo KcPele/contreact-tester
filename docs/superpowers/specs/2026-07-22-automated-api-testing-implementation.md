@@ -1,7 +1,7 @@
 # Automated API Testing — Live Implementation Plan
 
 Date: 2026-07-22
-Status: in progress
+Status: implementation complete; awaiting user UI acceptance
 Owner: primary Codex task
 Related roadmap: `2026-07-22-backend-testing-automation-roadmap.md`
 
@@ -11,6 +11,51 @@ Turn every configured backend endpoint into a reusable automated-testing
 surface. A team must be able to create any number of test cases, generate a
 useful baseline set for every endpoint, run one test or all tests, and inspect
 durable reports showing exactly what passed, failed, or errored.
+
+## Closure status — 2026-07-29
+
+The current implementation wave is complete and ready for developer acceptance
+testing. The two completed parallel tasks were archived; Stream A is the only
+retained idle task and has no unintegrated changes.
+
+Completed in this wave:
+
+- Bounded, seeded comprehensive test generation for baseline, authentication,
+  required-input, valid-boundary, and invalid-boundary cases.
+- Structural typed request mutations with credential, unsafe-key, method,
+  conflict, and size protections. Mutation cases are disabled until reviewed by
+  default.
+- A broad declarative assertion engine plus reusable professional templates for
+  protocol, body, envelope, collection, pagination, cache, cookie, CORS,
+  security, observability, lifecycle, rate-limit, resource, temporal, schema,
+  latency, and payload-budget policies.
+- Backend-scoped Tests, Suites/Workflows, Runs/Quality, and AI navigation. The
+  user-facing AI model selector remains intentionally removed; AI uses server
+  configuration.
+- Viewport-bounded, scrollable dialogs and floating-panel viewport recovery.
+- Portable testing-project JSON export/import with strict untrusted-input
+  validation, content digests, dry-run skip/replace/rename policies, explicit
+  confirmation, graph-safe remapping, and cross-backend/orphan collision
+  protection. URLs, credentials, secret locators, runs, AI records, and raw
+  request/response samples are excluded.
+- Final static gate: 555 tests, TypeScript, ESLint, and the Next.js production
+  build all pass; every TypeScript/TSX source and test file remains below 600
+  lines.
+
+Remaining before acceptance:
+
+- User-led UI verification only: confirm deep-scroll pop-outs open in the
+  viewport center; inspect the generation and assertion-template dialogs at the
+  target screen sizes; and exercise project export plus skip/replace/rename
+  import on a disposable backend.
+
+The following are future enhancements, not blockers for this delivery:
+
+- Transactional rollback if one of the four persisted stores fails while a
+  confirmed project import is being committed.
+- Trusted tenant loaders for live failure-explanation and coverage-gap AI
+  routes.
+- Accepted report baselines and upstream transport-timing evidence.
 
 ## MVP user journey
 
@@ -243,11 +288,11 @@ This table is updated by the primary supervising task after every audit.
 
 | Area | Status | Current behavior | Next integration |
 |---|---|---|---|
-| Global navigation | implemented | Responsive active Testing link and backend-aware Tests/Suites/Runs/AI workspace routes; AI exposes policy, budget, privacy, and draft controls while model selection is paused. | Connect review/promotion and supervised-agent activity; perform consolidated UI verification only after feature implementation completes. |
-| Test execution | implemented, static verification passed | Run one case, one endpoint, suites, all enabled backend cases, or a multi-row workflow through the same proxy/auth path, with environment/data/secret templates, visible progress/cancel controls, timeouts, conservative retries, bounded evidence, extraction chaining, conditions, and safe setup/teardown behavior. | Connect structural mutation plans and comprehensive generated cases. |
+| Global navigation | implemented | Responsive active Testing link and backend-aware Tests/Suites/Runs/AI workspace routes; AI exposes policy, budget, privacy, and draft controls while model selection is paused. | User acceptance only. |
+| Test execution | implemented, static verification passed | Run one case, one endpoint, suites, all enabled backend cases, or a multi-row workflow through the same proxy/auth path, with environment/data/secret templates, visible progress/cancel controls, timeouts, conservative retries, bounded evidence, extraction chaining, conditions, safe setup/teardown behavior, and structural generated mutations. | No remaining work in this delivery. |
 | Reports wiring | implemented, final UI verification deferred | Completed runs are persisted as immutable redacted reports; run/case re-run, filtering, deletion, cURL replay, JSON/JUnit/HTML exports, latest-run comparison, p50/p95 trends, flaky-test evidence, and endpoint/OpenAPI coverage are connected. | Add accepted-baseline controls and direct links from regressions to detailed evidence. |
 | Proxy evidence | implemented, verification pending | Test responses include upstream headers, with `set-cookie` redacted server-side. | Add transport timing when the runner supports it. |
-| Backend page | comprehensive authoring implemented | Backends, endpoints, tests, suites/workflows, runs/quality, and AI are separated into developer-oriented workspace routes. Every declarative assertion has grouped typed authoring controls. The generation dialog previews bounded seeded baseline/auth/required/valid/invalid cases with category switches, negative-status policy, latency/payload budgets, and review-safe disabled mutation cases. A grouped template picker applies validated envelope, pagination, cache, CORS, cookie, security, observability, lifecycle, rate-limit, resource, temporal, and budget patterns. | Perform final responsive verification. |
+| Backend page | implementation complete | Backends, endpoints, tests, suites/workflows, runs/quality, and AI are separated into developer-oriented workspace routes. Every declarative assertion has grouped typed authoring controls. The generation dialog previews bounded seeded baseline/auth/required/valid/invalid cases with category switches, negative-status policy, latency/payload budgets, and review-safe disabled mutation cases. A grouped template picker applies validated policy patterns. Project transfer exposes credential-free export and confirmed dry-run import. | User-led responsive and workflow acceptance. |
 
 ## File ownership for parallel wave 1
 
@@ -369,3 +414,4 @@ or model policy) while the primary task retains all navigation and AI UI work.
 | 2026-07-29 | The audited assertion-template catalogue was integrated as `b56269e`, connected to the test-case editor as `bd9fe3a`, and its task was archived. Developers can now apply bounded reusable backend policies without re-authoring low-level assertions; repeated application updates stable template assertions instead of duplicating them. |
 | 2026-07-29 | The portable testing-project manifest engine was integrated as `1c693ca`: deterministic canonical JSON, content-digest verification, strict bounded validation, skip/replace/rename dry runs, graph-safe reference remapping, pathname-only endpoint contracts, opaque base-URL references, and value-free schema evidence. Runs, AI records, credentials, secret locators, raw request/response samples, and value-bearing schema examples/defaults/enums/constants remain outside the format. |
 | 2026-07-29 | Added the backend Testing project transfer surface over the portable manifest APIs: credential-free scoped exports, bounded untrusted JSON validation, skip/replace/rename dry-run previews, explicit confirmed application, cross-backend collision protection, and viewport-safe responsive dialog behavior. |
+| 2026-07-29 | Integrated project transfer as `1436c5c` and corrected its strict mutation-plan/store collection typing as `841f293`. The serial final gate passed 555 tests, TypeScript, full ESLint, the Next.js 16.2.9 production build, diff hygiene, and the under-600-line rule. Per user direction, the deferred browser pass was stopped; UI acceptance is now owned by the user. |
