@@ -150,6 +150,33 @@ export const CONTRACT_TESTING_DETAIL: DocDetail = {
       note: "Probes must be view or pure. A probe pointing at a state-changing function fails loudly rather than executing it, and a probe whose function has left the ABI reports that instead of passing silently.",
     },
     {
+      id: "hybrid-workflows",
+      title: "Backend and chain in one workflow",
+      paragraphs: [
+        "A workflow step can be an HTTP call, a contract call, or a bounded poll. All three share one variable scope and one report, which is what makes the seam testable: ask the backend for a signature, submit it on chain, then check the backend reflects what happened.",
+        "Values move between the domains as ordinary runtime variables. A token id decoded from a write's event, or an address returned by a read, becomes a variable a later request can template in exactly like one extracted from a JSON body.",
+      ],
+      items: [
+        { term: "Return value", text: "Extracts the decoded result, optionally by path.", config: "{ \"kind\": \"contract-return\", \"path\": \"owner\" }" },
+        { term: "Event argument", text: "Extracts a named argument from an emitted event. Only write mode mines a transaction, so a simulation says so rather than reporting an empty result.", config: "{ \"kind\": \"contract-event\", \"name\": \"Minted\", \"arg\": \"tokenId\" }" },
+        { term: "Receipt field", text: "Extracts status, gas used, or confirmations from a mined receipt." },
+      ],
+      note: "Chain values are normalised before they become variables, so a 256-bit number reaches a later request as an exact decimal string rather than losing precision.",
+    },
+    {
+      id: "eventual-consistency",
+      title: "Waiting for the chain to settle",
+      paragraphs: [
+        "Chain state settles asynchronously, so a backend that indexes an event is not immediately consistent with it. A poll step repeats a case until its assertions pass or its budget is spent — bounded and explicit, rather than a sleep that is always either too short or too slow.",
+        "The attempt count is recorded on the result, and a step that never settles fails with how long it waited instead of timing out anonymously.",
+      ],
+      items: [
+        { term: "timeoutMs", text: "Total budget for the step. The step fails when it elapses." },
+        { term: "intervalMs", text: "Delay between attempts. The next attempt is skipped when it would overrun the budget." },
+        { term: "Confirmations", text: "For the chain side, a contract case's receipt assertions decide how many confirmations the write waits for." },
+      ],
+    },
+    {
       id: "running",
       title: "Run contract tests",
       paragraphs: [

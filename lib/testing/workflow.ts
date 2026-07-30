@@ -1,5 +1,4 @@
 import {
-  createSkippedTestCaseResult,
   defaultRunnerDependencies,
   runTestCaseWithContext,
   type RequestExecutor,
@@ -9,22 +8,61 @@ import {
 import type { ResponseExtraction, RuntimeVariableContext } from "./extraction";
 import { completeRun, emitRunProgress } from "./run-lifecycle";
 import { immutableSnapshot } from "./snapshots";
+import type { ContractExtraction } from "./contract-extraction";
+import type { ContractCallOutcome, ContractTestCase } from "./contract-types";
 import type { ApiTestCase, ApiTestRun, TestCaseRunResult, WorkflowPhase } from "./types";
+import { runContractStep, runPollStep, skippedStep } from "./workflow-steps";
 import {
   evaluateWorkflowConditions,
   type WorkflowCondition,
 } from "./workflow-conditions";
 
-export type WorkflowCase = {
+type WorkflowStepCommon = {
   phase: WorkflowPhase;
-  testCase: ApiTestCase;
   stepId?: string;
   executionId?: string;
   enabled?: boolean;
   conditions?: readonly WorkflowCondition[];
-  extractions?: readonly ResponseExtraction[];
   safeAfterCancellation?: boolean;
 };
+
+/**
+ * A workflow step is an HTTP call, a contract call, or a bounded poll.
+ *
+ * All three share one variable scope and one result list, which is the whole
+ * point: a value decoded from a contract event can be templated into a later
+ * request, and the run reports both domains together.
+ *
+ * `kind` is optional on HTTP steps so every existing caller keeps working.
+ */
+export type WorkflowCase = WorkflowStepCommon &
+  (
+    | {
+        kind?: "http";
+        testCase: ApiTestCase;
+        extractions?: readonly ResponseExtraction[];
+      }
+    | {
+        kind: "contract";
+        contractId: string;
+        contractCase: ContractTestCase;
+        extractions?: readonly ContractExtraction[];
+      }
+    | {
+        kind: "poll";
+        /** Repeated until its assertions pass or the budget is spent. */
+        testCase: ApiTestCase;
+        timeoutMs: number;
+        intervalMs: number;
+        extractions?: readonly ResponseExtraction[];
+      }
+  );
+
+/** Executes one contract step. Injected so the engine stays chain-agnostic. */
+export type WorkflowContractExecutor = (
+  step: { contractId: string; testCase: ContractTestCase },
+  context: { variables: RuntimeVariableContext; signal?: AbortSignal }
+) => Promise<{ result: TestCaseRunResult; outcome?: ContractCallOutcome }>;
 
 export type WorkflowIteration = {
   id: string;
@@ -47,6 +85,14 @@ export type RunTestWorkflowInput = {
   environmentId?: string;
   dataTableId?: string;
   variables?: RuntimeVariableContext;
+};
+
+/**
+ * The contract executor lives in options, not input: the input is deep-frozen
+ * into an immutable snapshot and that rejects functions by design.
+ */
+export type WorkflowRunOptions = RunnerOptions & {
+  executeContract?: WorkflowContractExecutor;
 };
 
 export type TestWorkflowOutcome = {
@@ -103,7 +149,7 @@ export async function runTestWorkflow(
   rawInput: RunTestWorkflowInput,
   executeRequest: RequestExecutor,
   dependencies: RunnerDependencies = defaultRunnerDependencies,
-  options: RunnerOptions = {}
+  options: WorkflowRunOptions = {}
 ): Promise<TestWorkflowOutcome> {
   const input = immutableSnapshot(rawInput);
   const iterations = normalizedIterations(input);
@@ -133,7 +179,10 @@ export async function runTestWorkflow(
           ? undefined
           : options.signal,
         variables,
-        extractions: item.extractions,
+        // Contract steps carry contract extractions, applied separately below.
+        extractions: item.kind === "contract"
+          ? undefined
+          : item.extractions,
         progressContext: {
           runId,
           caseIndex,
@@ -148,21 +197,33 @@ export async function runTestWorkflow(
       caseIndex += 1;
 
       if (skipReason) {
-        results.push(createSkippedTestCaseResult(
-          { testCase: item.testCase, endpointId: item.testCase.endpointId },
-          skipReason,
-          dependencies,
-          caseOptions
-        ));
+        results.push(skippedStep(item, skipReason, dependencies, caseOptions));
         continue;
       }
 
-      const outcome = await runTestCaseWithContext(
-        { testCase: item.testCase, endpointId: item.testCase.endpointId },
-        executeRequest,
-        dependencies,
-        caseOptions
-      );
+      if (item.kind === "contract") {
+        const executed = await runContractStep(
+          item, options.executeContract, variables, dependencies, caseOptions
+        );
+        results.push(executed.result);
+        variables = executed.variables;
+        if (executed.result.errorCode === "canceled") canceled = true;
+        if (item.phase === "setup" && executed.result.status !== "passed") setupFailed = true;
+        if (
+          item.phase === "test" && input.stopOnFailure &&
+          (executed.result.status === "failed" || executed.result.status === "error")
+        ) testsStopped = true;
+        continue;
+      }
+
+      const outcome = item.kind === "poll"
+        ? await runPollStep(item, executeRequest, dependencies, caseOptions)
+        : await runTestCaseWithContext(
+            { testCase: item.testCase, endpointId: item.testCase.endpointId },
+            executeRequest,
+            dependencies,
+            caseOptions
+          );
       results.push(outcome.result);
       variables = outcome.variables;
       earlierStatus = outcome.result.response?.status ?? earlierStatus;

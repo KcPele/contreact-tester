@@ -17,6 +17,7 @@ import { runTestBatch } from "@/lib/testing/runner";
 import type { ApiTestCase, ApiTestRun, ApiTestEnvironment } from "@/lib/testing/types";
 import type { ApiTestWorkflowDefinition } from "@/lib/testing/workflow-definitions";
 import { runTestWorkflow } from "@/lib/testing/workflow";
+import { useWorkflowContractExecutor } from "./use-workflow-contract-executor";
 import {
   buildWorkflowPlan,
   materializeWorkflowExecution,
@@ -123,6 +124,9 @@ export function useApiTestExecution(backendId: string) {
   const { address } = useAccount();
   const chainId = useChainId();
   const recordRun = useTestRunsStore((state) => state.startRun);
+  // Writes stay off for workflow runs; a contract write belongs to an explicit
+  // contract run with its own opt-in, not to a backend suite.
+  const contractExecutor = useWorkflowContractExecutor(false);
   const controllerRef = useRef<AbortController | undefined>(undefined);
   const [progressEvents, setProgressEvents] = useState<TestProgressEvent[]>([]);
   const appendProgress = (event: TestProgressEvent) => {
@@ -208,7 +212,12 @@ export function useApiTestExecution(backendId: string) {
         plan.input,
         execute,
         undefined,
-        executionOptions(controller, profile.token, plan.redactionValues, appendProgress)
+        {
+          ...executionOptions(controller, profile.token, plan.redactionValues, appendProgress),
+          // Present only when the workspace has contracts; a purely HTTP
+          // workflow never needs a chain or a wallet.
+          ...(contractExecutor ? { executeContract: contractExecutor() } : {}),
+        }
       );
       return outcome.run;
     },
