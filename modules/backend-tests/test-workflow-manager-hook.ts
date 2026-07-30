@@ -8,6 +8,7 @@ import { useEndpointsStore } from "@/lib/stores/endpoints-store";
 import { useTestingDataStore } from "@/lib/stores/testing-data-store";
 import { useTestWorkflowsStore } from "@/lib/stores/test-workflows-store";
 import type { ApiTestWorkflowDefinition } from "@/lib/testing/workflow-definitions";
+import { useContractTestsStore } from "@/lib/stores/contract-tests-store";
 
 export function useTestWorkflowManager(backendId: string) {
   const hydrated = useTestingCatalogsHydrated();
@@ -36,6 +37,7 @@ export function useTestWorkflowManager(backendId: string) {
     () => allTestCases.filter((testCase) => endpointIds.has(testCase.endpointId)),
     [allTestCases, endpointIds]
   );
+  const contractTestCases = useContractTestsStore((state) => state.testCases);
   const environments = useMemo(
     () => allEnvironments.filter((item) => item.backendId === backendId),
     [allEnvironments, backendId]
@@ -52,9 +54,12 @@ export function useTestWorkflowManager(backendId: string) {
     ready: hydrated,
     backendId,
     testCaseIds: new Set(testCases.map((item) => item.id)),
+    // Contract steps resolve against their own catalogue; without this the
+    // reconciler would prune every chain step as a dangling reference.
+    contractTestCaseIds: new Set(contractTestCases.map((item) => item.id)),
     environmentIds: new Set(environments.map((item) => item.id)),
     dataTableIds: new Set(dataTables.map((item) => item.id)),
-  }), [backendId, dataTables, environments, hydrated, testCases]);
+  }), [backendId, contractTestCases, dataTables, environments, hydrated, testCases]);
 
   useEffect(() => {
     reconcileReferences(catalog);

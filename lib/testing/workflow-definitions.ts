@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { parseBodyPathSegments } from "./body-path";
 import type { ResponseExtraction } from "./extraction";
+import type { ContractExtraction } from "./contract-extraction";
 import type { WorkflowPhase } from "./types";
 import { workflowConditionSchema, type WorkflowCondition } from "./workflow-conditions";
 
@@ -59,6 +60,11 @@ export function parseResponseExtraction(input: unknown) {
   return responseExtractionDefinitionSchema.safeParse(input);
 }
 
+/**
+ * `testCaseId` names the referenced case in every kind; `kind` decides which
+ * catalogue it is looked up in. Absent `kind` means "http", so every workflow
+ * saved before hybrid steps existed keeps working unchanged.
+ */
 export type ApiTestWorkflowStep = {
   id: string;
   testCaseId: string;
@@ -67,6 +73,13 @@ export type ApiTestWorkflowStep = {
   safeAfterCancellation: boolean;
   extractions: ResponseExtraction[];
   conditions: WorkflowCondition[];
+  kind?: "http" | "contract" | "poll";
+  /** Contract steps only — which registered contract the case belongs to. */
+  contractId?: string;
+  /** Contract steps only. */
+  contractExtractions?: ContractExtraction[];
+  /** Poll steps only. */
+  poll?: { timeoutMs: number; intervalMs: number };
 };
 
 export type ApiTestWorkflowDefinition = {
@@ -84,6 +97,25 @@ export type ApiTestWorkflowDefinition = {
 };
 
 const extractionSchema = z.union([bodyExtractionSchema, headerExtractionSchema]);
+const contractExtractionSchema = z.object({
+  id: idSchema,
+  variable: z.string().trim().min(1).max(80),
+  secret: z.boolean().optional(),
+  source: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("contract-return"), path: z.string().trim().max(120).optional() }),
+    z.object({
+      kind: z.literal("contract-event"),
+      name: z.string().trim().min(1).max(120),
+      arg: z.string().trim().min(1).max(120),
+      occurrence: z.number().int().min(0).max(100).optional(),
+    }),
+    z.object({
+      kind: z.literal("contract-receipt"),
+      field: z.enum(["status", "gasUsed", "confirmations"]),
+    }),
+  ]),
+}) as z.ZodType<ContractExtraction>;
+
 export const workflowStepSchema: z.ZodType<ApiTestWorkflowStep> = z.object({
   id: idSchema,
   testCaseId: idSchema,
@@ -92,6 +124,31 @@ export const workflowStepSchema: z.ZodType<ApiTestWorkflowStep> = z.object({
   safeAfterCancellation: z.boolean(),
   extractions: z.array(extractionSchema).max(50),
   conditions: z.array(workflowConditionSchema).max(20),
+  kind: z.enum(["http", "contract", "poll"]).optional(),
+  contractId: idSchema.optional(),
+  contractExtractions: z.array(contractExtractionSchema).max(50).optional(),
+  poll: z.object({
+    timeoutMs: z.number().int().min(100).max(600_000),
+    intervalMs: z.number().int().min(50).max(60_000),
+  }).optional(),
+}).check((context) => {
+  const value = context.value;
+  if (value.kind === "contract" && !value.contractId) {
+    context.issues.push({
+      code: "custom",
+      path: ["contractId"],
+      message: "A contract step must name its contract",
+      input: value,
+    });
+  }
+  if (value.kind === "poll" && !value.poll) {
+    context.issues.push({
+      code: "custom",
+      path: ["poll"],
+      message: "A poll step must set a timeout and interval",
+      input: value,
+    });
+  }
 }).check((context) => {
   const step = context.value;
   if (step.safeAfterCancellation && step.phase !== "teardown") {
@@ -150,6 +207,8 @@ export type WorkflowReferenceCatalog = {
   ready: boolean;
   backendId: string;
   testCaseIds: ReadonlySet<string>;
+  /** Contract cases available to contract steps. */
+  contractTestCaseIds?: ReadonlySet<string>;
   environmentIds: ReadonlySet<string>;
   dataTableIds: ReadonlySet<string>;
   reservedVariableNames?: ReadonlySet<string>;
@@ -166,7 +225,7 @@ export function reconcileWorkflowReferences(
   const dataTableId = workflow.dataTableId && catalog.dataTableIds.has(workflow.dataTableId)
     ? workflow.dataTableId
     : undefined;
-  const steps = workflow.steps.filter((step) => catalog.testCaseIds.has(step.testCaseId));
+  const steps = workflow.steps.filter((step) => stepReferenceExists(step, catalog));
   if (
     environmentId === workflow.environmentId &&
     dataTableId === workflow.dataTableId &&
@@ -194,8 +253,18 @@ export function workflowReferencesAreValid(
     workflow.backendId === catalog.backendId &&
     (!workflow.environmentId || catalog.environmentIds.has(workflow.environmentId)) &&
     (!workflow.dataTableId || catalog.dataTableIds.has(workflow.dataTableId)) &&
-    workflow.steps.every((step) => catalog.testCaseIds.has(step.testCaseId))
+    workflow.steps.every((step) => stepReferenceExists(step, catalog))
   );
+}
+
+/** A step resolves against its own catalogue: contract steps are not HTTP cases. */
+function stepReferenceExists(
+  step: Pick<ApiTestWorkflowStep, "kind" | "testCaseId">,
+  catalog: WorkflowReferenceCatalog
+): boolean {
+  return step.kind === "contract"
+    ? (catalog.contractTestCaseIds?.has(step.testCaseId) ?? false)
+    : catalog.testCaseIds.has(step.testCaseId);
 }
 
 export function workflowCollisionErrors(

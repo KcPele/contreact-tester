@@ -13,6 +13,7 @@ import {
 import type { ResponseExtraction } from "@/lib/testing/extraction";
 import type { WorkflowCondition } from "@/lib/testing/workflow-conditions";
 import { useTestWorkflowsStore, type NewTestWorkflow } from "@/lib/stores/test-workflows-store";
+import { useContractTestsStore } from "@/lib/stores/contract-tests-store";
 
 type EditorDraft = NewTestWorkflow;
 
@@ -68,6 +69,7 @@ export function useTestWorkflowEditor({
   const [errors, setErrors] = useState<string[]>([]);
   const addWorkflow = useTestWorkflowsStore((state) => state.addWorkflow);
   const updateWorkflow = useTestWorkflowsStore((state) => state.updateWorkflow);
+  const contractTestCases = useContractTestsStore((state) => state.testCases);
 
   function setField<K extends keyof EditorDraft>(key: K, value: EditorDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -88,6 +90,36 @@ export function useTestWorkflowEditor({
         conditions: [],
       }],
     }));
+  }
+
+  /** Adds a chain step. Contract cases live in their own store and catalogue. */
+  function addContractStep(contractTestCaseId?: string) {
+    const selected = contractTestCaseId
+      ? contractTestCases.find((item) => item.id === contractTestCaseId)
+      : contractTestCases[0];
+    if (!selected) return;
+    setDraft((current) => ({
+      ...current,
+      steps: [...current.steps, {
+        id: crypto.randomUUID(),
+        testCaseId: selected.id,
+        kind: "contract",
+        contractId: selected.contractId,
+        phase: "test",
+        enabled: true,
+        safeAfterCancellation: false,
+        extractions: [],
+        contractExtractions: [],
+        conditions: [],
+      }],
+    }));
+  }
+
+  /** Turns a step into a bounded poll, or back into a plain request. */
+  function togglePoll(stepId: string, enabled: boolean) {
+    updateStep(stepId, enabled
+      ? { kind: "poll", poll: { timeoutMs: 30_000, intervalMs: 1_000 } }
+      : { kind: "http", poll: undefined });
   }
 
   function updateStep(stepId: string, patch: Partial<ApiTestWorkflowStep>) {
@@ -145,7 +177,11 @@ export function useTestWorkflowEditor({
     const messages = parsed.success ? [] : parsed.error.issues.map((issue) => issue.message);
     if (!catalog.ready) messages.push("Testing definitions are still loading");
     const validTestCaseIds = new Set(testCases.map((item) => item.id));
-    if (draft.steps.some((step) => !validTestCaseIds.has(step.testCaseId))) {
+    const validContractCaseIds = new Set(contractTestCases.map((item) => item.id));
+    const unresolved = draft.steps.some((step) => step.kind === "contract"
+      ? !validContractCaseIds.has(step.testCaseId)
+      : !validTestCaseIds.has(step.testCaseId));
+    if (unresolved) {
       messages.push("Every workflow step must reference an existing test case");
     }
     const effectiveEnvironmentId = draft.environmentId ?? activeEnvironmentId;
@@ -178,6 +214,9 @@ export function useTestWorkflowEditor({
     errors,
     setField,
     addStep,
+    addContractStep,
+    togglePoll,
+    contractTestCases,
     updateStep,
     removeStep,
     moveStep,

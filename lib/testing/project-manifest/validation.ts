@@ -142,11 +142,44 @@ const conditionSchema = z.strictObject({
     context.addIssue({ code: "custom", path: ["expected"], message: "Earlier status must be an integer" });
   }
 });
+const contractExtractionSchema = z.strictObject({
+  id,
+  variable: z.string().trim().min(1).max(80),
+  secret: z.boolean().optional(),
+  source: z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("contract-return"), path: z.string().trim().max(120).optional() }),
+    z.strictObject({
+      kind: z.literal("contract-event"),
+      name: z.string().trim().min(1).max(120),
+      arg: z.string().trim().min(1).max(120),
+      occurrence: z.number().int().min(0).max(100).optional(),
+    }),
+    z.strictObject({
+      kind: z.literal("contract-receipt"),
+      field: z.enum(["status", "gasUsed", "confirmations"]),
+    }),
+  ]),
+});
 const workflowStepSchema = z.strictObject({
   id, testCaseId: id, phase: z.enum(["setup", "test", "teardown"]),
   enabled: z.boolean(), safeAfterCancellation: z.boolean(),
   extractions: z.array(extractionSchema).max(50), conditions: z.array(conditionSchema).max(20),
+  // Hybrid steps. Absent `kind` means an ordinary HTTP step, so a workflow
+  // written before hybrid steps existed validates unchanged.
+  kind: z.enum(["http", "contract", "poll"]).optional(),
+  contractId: id.optional(),
+  contractExtractions: z.array(contractExtractionSchema).max(50).optional(),
+  poll: z.strictObject({
+    timeoutMs: z.number().int().min(100).max(600_000),
+    intervalMs: z.number().int().min(50).max(60_000),
+  }).optional(),
 }).superRefine((step, context) => {
+  if (step.kind === "contract" && !step.contractId) {
+    context.addIssue({ code: "custom", path: ["contractId"], message: "A contract step must name its contract" });
+  }
+  if (step.kind === "poll" && !step.poll) {
+    context.addIssue({ code: "custom", path: ["poll"], message: "A poll step must set a timeout and interval" });
+  }
   if (step.safeAfterCancellation && step.phase !== "teardown") {
     context.addIssue({ code: "custom", path: ["safeAfterCancellation"], message: "Only teardown steps can be safe after cancellation" });
   }
@@ -371,6 +404,8 @@ function referenceErrors(manifest: TestingProjectManifest): ManifestValidationEr
   manifest.testCases.forEach((item) => {
     if (!endpoints.has(item.endpointId)) errors.push({ path: `testCases.${item.id}.endpointId`, message: "Dangling endpoint reference" });
   });
+  const contractCases = new Set((manifest.contractTestCases ?? []).map((item) => item.id));
+  const contractIds = new Set((manifest.contracts ?? []).map((item) => item.id));
   manifest.suites.forEach((suite) => {
     if (new Set(suite.testCaseIds).size !== suite.testCaseIds.length) {
       errors.push({ path: `suites.${suite.id}.testCaseIds`, message: "Duplicate test-case reference" });
@@ -383,7 +418,22 @@ function referenceErrors(manifest: TestingProjectManifest): ManifestValidationEr
     if (workflow.environmentId && !environments.has(workflow.environmentId)) errors.push({ path: `workflows.${workflow.id}.environmentId`, message: "Dangling environment reference" });
     if (workflow.dataTableId && !tables.has(workflow.dataTableId)) errors.push({ path: `workflows.${workflow.id}.dataTableId`, message: "Dangling data-table reference" });
     workflow.steps.forEach((step) => {
-      if (!cases.has(step.testCaseId)) errors.push({ path: `workflows.${workflow.id}.steps.${step.id}`, message: "Dangling test-case reference" });
+      // A contract step resolves against the contract catalogue, not the HTTP one.
+      const known = step.kind === "contract" ? contractCases : cases;
+      if (!known.has(step.testCaseId)) {
+        errors.push({
+          path: `workflows.${workflow.id}.steps.${step.id}`,
+          message: step.kind === "contract"
+            ? "Dangling contract test-case reference"
+            : "Dangling test-case reference",
+        });
+      }
+      if (step.kind === "contract" && step.contractId && !contractIds.has(step.contractId)) {
+        errors.push({
+          path: `workflows.${workflow.id}.steps.${step.id}.contractId`,
+          message: "Dangling contract reference",
+        });
+      }
     });
   });
   return errors;

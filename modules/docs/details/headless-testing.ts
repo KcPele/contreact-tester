@@ -84,6 +84,24 @@ export const headlessTestingDetail: DocDetail = {
       note: "A project with only contract tests does not need a backend base URL — the run plans contracts first and skips the HTTP configuration check.",
     },
     {
+      id: "workflows-headless",
+      title: "Workflows in CI",
+      paragraphs: [
+        "A workflow runs headlessly with the same engine the app uses, including hybrid workflows that mix HTTP steps, contract steps, and bounded polls in one ordered run and one report.",
+      ],
+      code: [
+        "pnpm dlx contract-tester-cli run testing/ --workflows",
+        "pnpm dlx contract-tester-cli run testing/ --workflow checkout-flow",
+      ].join("\n"),
+      items: [
+        { term: "--workflows", text: "Runs every enabled workflow in the project." },
+        { term: "--workflow <id>", text: "Runs one workflow. An unknown id is reported rather than passing silently." },
+        { term: "Contract steps", text: "Read and simulate exactly as in the browser. A write step is skipped with its reason: signing needs a wallet the runner does not have." },
+        { term: "Poll steps", text: "Retry within their own budget, so a backend that indexes an event asynchronously does not need a sleep." },
+      ],
+      note: "A hybrid workflow needs both CT_BASE_URL_<REF> for the backend and CT_RPC_URL_<REF> for the contracts it touches.",
+    },
+    {
       id: "exit-codes",
       title: "Exit codes",
       items: [

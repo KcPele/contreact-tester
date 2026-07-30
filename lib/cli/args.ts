@@ -24,6 +24,9 @@ export type CliOptions = {
   shard?: { index: number; total: number };
   /** `run` only: changed files used to narrow the run. */
   changedPaths?: string[];
+  /** `run` only: run workflows instead of standalone cases. */
+  workflowId?: string;
+  runWorkflows?: boolean;
 };
 
 export type ArgsResult =
@@ -50,6 +53,8 @@ Options:
   --port <n>            Mock server port (mock only; default: 4010)
   --shard <i/n>         Run only shard i of n (order preserved)
   --changed <list>      Comma-separated changed files; narrows the run
+  --workflows           Run the project's enabled workflows
+  --workflow <id>       Run one workflow by id
   -h, --help            Show this help
 
 Environment:
@@ -115,6 +120,10 @@ export function parseArgs(argv: readonly string[]): ArgsResult {
       options.stopOnFailure = false;
       continue;
     }
+    if (argument === "--workflows") {
+      options.runWorkflows = true;
+      continue;
+    }
     const value = rest[index + 1];
     if (value === undefined || value.startsWith("--")) {
       return { ok: false, message: `Option ${argument} requires a value.` };
@@ -142,6 +151,11 @@ export function parseArgs(argv: readonly string[]): ArgsResult {
           return { ok: false, message: "--shard must look like 2/3 with 1 <= i <= n." };
         }
         options.shard = shard;
+        break;
+      }
+      case "--workflow": {
+        options.workflowId = value;
+        options.runWorkflows = true;
         break;
       }
       case "--changed": {

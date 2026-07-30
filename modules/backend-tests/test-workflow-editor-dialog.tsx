@@ -114,12 +114,15 @@ export function TestWorkflowEditorDialog({
           <TestWorkflowStepList
             steps={editor.draft.steps}
             testCases={testCases}
+            contractTestCases={editor.contractTestCases}
             onAdd={editor.addStep}
+            onAddContract={editor.addContractStep}
             onUpdate={editor.updateStep}
             onRemove={editor.removeStep}
             onMove={editor.moveStep}
             onExtractions={editor.updateExtractions}
             onConditions={editor.updateConditions}
+            onTogglePoll={editor.togglePoll}
           />
           <FieldError errors={editor.errors.map((message) => ({ message }))} />
         </FieldGroup>

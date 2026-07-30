@@ -11,7 +11,8 @@ import {
   workflowDefinitionSchema,
   type ApiTestWorkflowDefinition,
 } from "./workflow-definitions";
-import type { RunTestWorkflowInput, WorkflowIteration } from "./workflow";
+import type { RunTestWorkflowInput, WorkflowCase, WorkflowIteration } from "./workflow";
+import type { ContractTestCase } from "./contract-types";
 
 export type WorkflowPlanInput = {
   backendId: string;
@@ -23,6 +24,8 @@ export type WorkflowPlanInput = {
   dataTables: readonly ApiTestDataTable[];
   activeEnvironmentId?: string;
   runtimeSecrets: Readonly<Record<string, string>>;
+  /** Available to contract steps; absent when the workspace has no contracts. */
+  contractTestCases?: readonly ContractTestCase[];
 };
 
 export type WorkflowExecutionDescriptor = {
@@ -105,7 +108,26 @@ export function buildWorkflowPlan(raw: WorkflowPlanInput): WorkflowPlanResult {
   const endpointById = new Map(raw.endpoints.map((item) => [item.id, item]));
   const stepSources: Array<{ step: typeof workflow.steps[number]; testCase: ApiTestCase; endpoint: EndpointConfig }> = [];
   const errors: string[] = [];
+  const contractCaseById = new Map((raw.contractTestCases ?? []).map((item) => [item.id, item]));
+  const contractSteps: Array<{
+    step: typeof workflow.steps[number];
+    contractCase: ContractTestCase;
+  }> = [];
+
   for (const step of workflow.steps) {
+    if (step.kind === "contract") {
+      const contractCase = contractCaseById.get(step.testCaseId);
+      if (!contractCase) {
+        errors.push(`Workflow step ${step.id} references a missing contract test case`);
+        continue;
+      }
+      if (!step.contractId) {
+        errors.push(`Workflow step ${step.id} does not name a contract`);
+        continue;
+      }
+      contractSteps.push({ step, contractCase });
+      continue;
+    }
     const testCase = caseById.get(step.testCaseId);
     if (!testCase) {
       errors.push(`Workflow step ${step.id} references a missing test case`);
@@ -162,19 +184,54 @@ export function buildWorkflowPlan(raw: WorkflowPlanInput): WorkflowPlanResult {
       ...(row ? { rowId: row.id } : {}),
       environment: environmentValues,
       data,
-      cases: stepSources.map(({ step, testCase, endpoint }) => {
-        const executionId = `${iterationId}:${step.id}`;
-        executions.push({ id: executionId, testCase, endpoint, environment: environmentValues, data, secrets });
-        return {
+      cases: workflow.steps.flatMap((step): WorkflowCase[] => {
+        const common = {
           stepId: step.id,
-          executionId,
           phase: step.phase,
           enabled: step.enabled,
           safeAfterCancellation: step.safeAfterCancellation,
-          extractions: step.extractions,
           conditions: step.conditions,
-          testCase,
         };
+
+        const contract = contractSteps.find((entry) => entry.step.id === step.id);
+        if (contract) {
+          return [{
+            ...common,
+            kind: "contract" as const,
+            contractId: step.contractId!,
+            contractCase: contract.contractCase,
+            ...(step.contractExtractions ? { extractions: step.contractExtractions } : {}),
+          }];
+        }
+
+        const source = stepSources.find((entry) => entry.step.id === step.id);
+        if (!source) return [];
+        const executionId = `${iterationId}:${step.id}`;
+        executions.push({
+          id: executionId,
+          testCase: source.testCase,
+          endpoint: source.endpoint,
+          environment: environmentValues,
+          data,
+          secrets,
+        });
+        if (step.kind === "poll" && step.poll) {
+          return [{
+            ...common,
+            executionId,
+            extractions: step.extractions,
+            testCase: source.testCase,
+            kind: "poll",
+            timeoutMs: step.poll.timeoutMs,
+            intervalMs: step.poll.intervalMs,
+          }];
+        }
+        return [{
+          ...common,
+          executionId,
+          extractions: step.extractions,
+          testCase: source.testCase,
+        }];
       }),
     };
   });

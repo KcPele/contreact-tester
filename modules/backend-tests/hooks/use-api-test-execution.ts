@@ -17,6 +17,7 @@ import { runTestBatch } from "@/lib/testing/runner";
 import type { ApiTestCase, ApiTestRun, ApiTestEnvironment } from "@/lib/testing/types";
 import type { ApiTestWorkflowDefinition } from "@/lib/testing/workflow-definitions";
 import { runTestWorkflow } from "@/lib/testing/workflow";
+import { useContractTestsStore } from "@/lib/stores/contract-tests-store";
 import { useWorkflowContractExecutor } from "./use-workflow-contract-executor";
 import {
   buildWorkflowPlan,
@@ -190,6 +191,7 @@ export function useApiTestExecution(backendId: string) {
         dataTables: data.dataTables,
         activeEnvironmentId: data.activeEnvironmentIds[backendId],
         runtimeSecrets: runtimeSecrets(environment, profile.token),
+        contractTestCases: useContractTestsStore.getState().testCases,
       });
       if (!plan.ok) throw new Error(plan.errors.join("; "));
       const descriptors = new Map(plan.executions.map((item) => [item.id, item]));

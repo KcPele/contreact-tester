@@ -11,6 +11,7 @@ import { exitCodeFor, formatCliReport, reporterFiles } from "./reporters";
 import { resolveRuntimeConfig, type CliEnvironment } from "./runtime-config";
 import { planContractRuns, runContractPlans } from "./run-contracts";
 import { runProject, selectCases } from "./run-project";
+import { runWorkflows, selectWorkflows } from "./run-workflows";
 
 export type CliIo = {
   stdout: (line: string) => void;
@@ -96,6 +97,31 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
       io.stderr(`  ${error.variable} ${error.reason}`);
     }
     return EXIT_UNUSABLE;
+  }
+
+  if (options.runWorkflows) {
+    const plans = selectWorkflows(
+      content, options.workflowId ? { workflowId: options.workflowId } : {}
+    );
+    if (plans.length === 0) {
+      io.stderr(options.workflowId
+        ? `Workflow "${options.workflowId}" is not in this project or is disabled.`
+        : "This project has no enabled workflows.");
+      return EXIT_UNUSABLE;
+    }
+    const executed = await runWorkflows({
+      content,
+      plans,
+      environment: io.environment,
+      baseUrl: runtime.baseUrl,
+      secretValues: Object.values(runtime.secrets),
+      runtimeSecrets: runtime.secrets,
+      timeoutMs: options.timeoutMs,
+      ...(io.fetchImplementation ? { fetchImplementation: io.fetchImplementation } : {}),
+    });
+    for (const message of executed.errors) io.stderr(`  ${message}`);
+    if (executed.runs.length === 0) return EXIT_UNUSABLE;
+    return reportRuns(executed.runs, options, io, reportedPathFor(options.manifestPath));
   }
 
   const selection = selectCases(content, {

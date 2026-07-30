@@ -1,9 +1,10 @@
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, it, test, vi } from "vitest";
 import { applyContractExtractions } from "./contract-extraction";
 import type { ContractCallOutcome, ContractTestCase } from "./contract-types";
 import type { RequestExecutor } from "./case-runner";
 import type { ApiTestCase, TestCaseRunResult } from "./types";
 import { runTestWorkflow, type WorkflowCase } from "./workflow";
+import { buildWorkflowPlan } from "./workflow-plan";
 
 let counter = 0;
 const dependencies = {
@@ -336,5 +337,88 @@ describe("applyContractExtractions", () => {
 
     expect(context.key.displayValue).toBe("«redacted»");
     expect(context.key.secret).toBe(true);
+  });
+});
+
+describe("buildWorkflowPlan — hybrid steps", () => {
+  const endpoint = {
+    id: "endpoint-1", name: "e", method: "GET", url: "/x", body: "", backendId: "b-1",
+  } as never;
+
+  function definition(steps: unknown[]) {
+    return {
+      id: "w-1",
+      backendId: "b-1",
+      name: "hybrid",
+      enabled: true,
+      stopOnFailure: false,
+      steps,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    } as never;
+  }
+
+  const baseStep = {
+    phase: "test", enabled: true, safeAfterCancellation: false,
+    extractions: [], conditions: [],
+  };
+
+  it("emits contract and poll cases in the authored order", () => {
+    const plan = buildWorkflowPlan({
+      backendId: "b-1",
+      workflow: definition([
+        { ...baseStep, id: "s-1", testCaseId: "http-1" },
+        { ...baseStep, id: "s-2", testCaseId: "ct-1", kind: "contract", contractId: "c-1" },
+        { ...baseStep, id: "s-3", testCaseId: "http-1", kind: "poll", poll: { timeoutMs: 5_000, intervalMs: 500 } },
+      ]),
+      testCases: [httpCase("http-1")],
+      endpoints: [endpoint],
+      environments: [],
+      dataTables: [],
+      runtimeSecrets: {},
+      contractTestCases: [contractCase("ct-1")],
+    });
+
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    const cases = plan.input.iterations![0].cases;
+    expect(cases.map((entry) => entry.kind ?? "http")).toEqual(["http", "contract", "poll"]);
+    expect(cases[2]).toMatchObject({ timeoutMs: 5_000, intervalMs: 500 });
+  });
+
+  it("reports a contract step whose case is missing", () => {
+    const plan = buildWorkflowPlan({
+      backendId: "b-1",
+      workflow: definition([
+        { ...baseStep, id: "s-1", testCaseId: "absent", kind: "contract", contractId: "c-1" },
+      ]),
+      testCases: [],
+      endpoints: [endpoint],
+      environments: [],
+      dataTables: [],
+      runtimeSecrets: {},
+      contractTestCases: [],
+    });
+
+    expect(plan.ok).toBe(false);
+    if (plan.ok) return;
+    expect(plan.errors[0]).toContain("missing contract test case");
+  });
+
+  it("does not require an endpoint for a contract step", () => {
+    const plan = buildWorkflowPlan({
+      backendId: "b-1",
+      workflow: definition([
+        { ...baseStep, id: "s-1", testCaseId: "ct-1", kind: "contract", contractId: "c-1" },
+      ]),
+      testCases: [],
+      endpoints: [],
+      environments: [],
+      dataTables: [],
+      runtimeSecrets: {},
+      contractTestCases: [contractCase("ct-1")],
+    });
+
+    expect(plan.ok).toBe(true);
   });
 });
