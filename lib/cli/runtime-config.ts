@@ -11,6 +11,7 @@ import { z } from "zod";
 
 export const BASE_URL_ENV_PREFIX = "CT_BASE_URL_";
 export const SECRET_ENV_PREFIX = "CT_SECRET_";
+export const RPC_ENV_PREFIX = "CT_RPC_URL_";
 
 /**
  * Only the shape actually needed. `NodeJS.ProcessEnv` is augmented by Next to

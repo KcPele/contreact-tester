@@ -7,6 +7,10 @@ import { canonicalStringify, digestTestingProjectContent, manifestContent } from
 import { UNSAFE_JSON_KEYS } from "./internal";
 import { portableSchemaIsCanonical } from "./schema";
 import {
+  contractTestCaseSchema,
+  contractTestSuiteSchema,
+} from "../contract-schema";
+import {
   TESTING_PROJECT_SCHEMA_VERSION,
   type ManifestValidationError,
   type TestingProjectManifest,
@@ -168,6 +172,16 @@ const backendSchema = z.strictObject({
 const generatedBySchema = z.strictObject({
   name: z.string().min(1).max(100), version: z.string().min(1).max(100), generatedAt: timestamp,
 });
+const contractDefinitionSchema = z.strictObject({
+  id,
+  name: z.string().trim().min(1).max(200),
+  address: z.string().regex(/^0x[a-fA-F0-9]{40}$/),
+  chainId: z.number().int().positive(),
+  abi: z.unknown(),
+  // Opaque key the runner maps to an environment variable; never a URL.
+  rpcReference: z.string().min(1).max(200).regex(/^[A-Za-z_][\w.-]*$/),
+});
+
 const manifestSchema = z.strictObject({
   schemaVersion: z.literal(TESTING_PROJECT_SCHEMA_VERSION),
   generatedBy: generatedBySchema,
@@ -178,6 +192,9 @@ const manifestSchema = z.strictObject({
   workflows: z.array(workflowSchema).max(2_000),
   environments: z.array(environmentSchema).max(2_000),
   dataTables: z.array(dataTableSchema).max(2_000),
+  contracts: z.array(contractDefinitionSchema).max(2_000).optional(),
+  contractTestCases: z.array(contractTestCaseSchema).max(10_000).optional(),
+  contractSuites: z.array(contractTestSuiteSchema).max(2_000).optional(),
   contentDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
 });
 
@@ -406,6 +423,15 @@ export async function validateTestingProjectManifest(value: unknown): Promise<Ma
     workflows: rawRecord.workflows,
     environments: rawRecord.environments,
     dataTables: rawRecord.dataTables,
+    // Mirrors manifestContent: optional collections are digested only when
+    // present, so a manifest predating contract testing keeps its digest.
+    ...(rawRecord.contracts !== undefined ? { contracts: rawRecord.contracts } : {}),
+    ...(rawRecord.contractTestCases !== undefined
+      ? { contractTestCases: rawRecord.contractTestCases }
+      : {}),
+    ...(rawRecord.contractSuites !== undefined
+      ? { contractSuites: rawRecord.contractSuites }
+      : {}),
   };
   const suppliedDigest = rawRecord.contentDigest;
   const rawDigest = await digestTestingProjectContent(rawContent);

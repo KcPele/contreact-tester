@@ -1,4 +1,8 @@
-import { canonicalStringify, digestTestingProjectContent } from "./canonical";
+import {
+  canonicalStringify,
+  digestTestingProjectContent,
+  manifestContent,
+} from "./canonical";
 import type {
   ManifestValidationError,
   TestingProjectConflictPolicy,
@@ -22,6 +26,7 @@ type PlannedCollection<T extends Entity> = {
 
 const entityOrder: TestingProjectEntityKind[] = [
   "endpoint", "testCase", "suite", "workflow", "environment", "dataTable",
+  "contract", "contractTestCase", "contractSuite",
 ];
 
 function renamedId(id: string, occupied: Set<string>): string {
@@ -91,6 +96,11 @@ function mapped(map: ReadonlyMap<string, string>, id: string): string {
   return map.get(id) ?? id;
 }
 
+/** Omits an optional collection entirely when empty, so digests stay stable. */
+function optionalCollection<T>(key: string, entries: T[]): Record<string, T[]> {
+  return entries.length > 0 ? { [key]: entries } : {};
+}
+
 function buildPreview(
   current: TestingProjectSnapshot,
   manifest: TestingProjectManifest,
@@ -119,7 +129,29 @@ function buildPreview(
     })),
   }));
   const workflows = planCollection("workflow", current.workflows, incomingWorkflows, policy);
-  const actions = [endpoints, testCases, suites, workflows, environments, dataTables]
+
+  // Contract collections. A manifest predating contract testing omits them, in
+  // which case an empty plan leaves whatever the workspace already holds.
+  const contracts = planCollection(
+    "contract", current.contracts ?? [], manifest.contracts ?? [], policy
+  );
+  const incomingContractCases = (manifest.contractTestCases ?? []).map((testCase) => ({
+    ...testCase, contractId: mapped(contracts.idMap, testCase.contractId),
+  }));
+  const contractTestCases = planCollection(
+    "contractTestCase", current.contractTestCases ?? [], incomingContractCases, policy
+  );
+  const incomingContractSuites = (manifest.contractSuites ?? []).map((suite) => ({
+    ...suite,
+    contractId: mapped(contracts.idMap, suite.contractId),
+    testCaseIds: suite.testCaseIds.map((id) => mapped(contractTestCases.idMap, id)),
+  }));
+  const contractSuites = planCollection(
+    "contractSuite", current.contractSuites ?? [], incomingContractSuites, policy
+  );
+
+  const actions = [endpoints, testCases, suites, workflows, environments, dataTables,
+    contracts, contractTestCases, contractSuites]
     .flatMap((item) => item.actions)
     .sort((left, right) => entityOrder.indexOf(left.entity) - entityOrder.indexOf(right.entity) ||
       compareCanonicalText(left.sourceId, right.sourceId));
@@ -138,6 +170,13 @@ function buildPreview(
       workflows: mergeCollection(current.workflows, workflows),
       environments: mergeCollection(current.environments, environments),
       dataTables: mergeCollection(current.dataTables, dataTables),
+      ...optionalCollection("contracts", mergeCollection(current.contracts ?? [], contracts)),
+      ...optionalCollection(
+        "contractTestCases", mergeCollection(current.contractTestCases ?? [], contractTestCases)
+      ),
+      ...optionalCollection(
+        "contractSuites", mergeCollection(current.contractSuites ?? [], contractSuites)
+      ),
     },
   };
 }
@@ -183,20 +222,21 @@ export async function applyTestingProjectImport(
     },
     ...planned.preview.nextSnapshot,
   };
-  const contentDigest = await digestTestingProjectContent({
-    schemaVersion: unsigned.schemaVersion,
-    backend: unsigned.backend,
-    endpoints: unsigned.endpoints,
-    testCases: unsigned.testCases,
-    suites: unsigned.suites,
-    workflows: unsigned.workflows,
-    environments: unsigned.environments,
-    dataTables: unsigned.dataTables,
-  });
+  // The shared helper decides which collections are digested; restating the
+  // field list here is how it drifted when contract collections were added.
+  const contentDigest = await digestTestingProjectContent(manifestContent(unsigned));
   const validated = await validateTestingProjectManifest({ ...unsigned, contentDigest });
   if (!validated.ok) {
     throw new Error(validated.errors.map((error) => `${error.path}: ${error.message}`).join("; "));
   }
-  const { backend, endpoints, testCases, suites, workflows, environments, dataTables } = validated.manifest;
-  return structuredClone({ backend, endpoints, testCases, suites, workflows, environments, dataTables });
+  const {
+    backend, endpoints, testCases, suites, workflows, environments, dataTables,
+    contracts, contractTestCases, contractSuites,
+  } = validated.manifest;
+  return structuredClone({
+    backend, endpoints, testCases, suites, workflows, environments, dataTables,
+    ...(contracts ? { contracts } : {}),
+    ...(contractTestCases ? { contractTestCases } : {}),
+    ...(contractSuites ? { contractSuites } : {}),
+  });
 }

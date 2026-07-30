@@ -41,8 +41,9 @@ describe("evaluateInvariants — equality and comparison", () => {
     );
 
     expect(result.passed).toBe(false);
-    expect(result.actual).toBe(100n);
-    expect(result.expected).toBe(99n);
+    // Normalised to strings so a bigint never reaches a reporter or the store.
+    expect(result.actual).toBe("100");
+    expect(result.expected).toBe("99");
   });
 
   test("supports a literal operand so no second probe is needed", () => {

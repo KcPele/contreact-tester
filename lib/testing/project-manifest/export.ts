@@ -122,6 +122,15 @@ export async function exportTestingProject(
       variables: byId(environment.variables),
       secretReferences: byId(environment.secretReferences).map(({ id, name }) => ({ id, name })),
     })),
+    ...(snapshot.contracts
+      ? { contracts: byId(snapshot.contracts).map((contract) => structuredClone(contract)) }
+      : {}),
+    ...(snapshot.contractTestCases
+      ? { contractTestCases: byId(snapshot.contractTestCases).map((entry) => structuredClone(entry)) }
+      : {}),
+    ...(snapshot.contractSuites
+      ? { contractSuites: byId(snapshot.contractSuites).map((entry) => structuredClone(entry)) }
+      : {}),
     dataTables: byId(snapshot.dataTables).map((table) => ({
       ...structuredClone(table),
       columns: [...table.columns].sort(compareCanonicalText),

@@ -65,6 +65,25 @@ export const headlessTestingDetail: DocDetail = {
       ],
     },
     {
+      id: "contract-tests",
+      title: "Contract tests in CI",
+      paragraphs: [
+        "A project carries its contracts, contract test cases, and contract suites alongside the HTTP ones, so an ABI-driven suite runs headlessly through the same command and reports into the same run model.",
+        "Only contracts that actually have tests are exported — an untested contract's address and ABI never enter a committed file for no reason.",
+      ],
+      code: [
+        "export CT_RPC_URL_CONTRACT_RPC_URL=https://your-node.example.com",
+        "pnpm dlx contract-tester-cli run testing/",
+      ].join("\n"),
+      items: [
+        { term: "RPC endpoint", text: "Supplied by CT_RPC_URL_CONTRACT_RPC_URL. The URL often carries an API key, so like a base URL it is an environment value and never travels in the project." },
+        { term: "Reads and simulations", text: "Run exactly as they do in the browser, including invariants between steps." },
+        { term: "Writes", text: "Always skipped headlessly. Signing needs a wallet and the runner has none, so a write case reports why it was skipped rather than failing or appearing to pass." },
+        { term: "Unknown chain", text: "A contract on a chain the runner does not know is reported by name, not quietly ignored." },
+      ],
+      note: "A project with only contract tests does not need a backend base URL — the run plans contracts first and skips the HTTP configuration check.",
+    },
+    {
       id: "exit-codes",
       title: "Exit codes",
       items: [

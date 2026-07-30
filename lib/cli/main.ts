@@ -1,13 +1,15 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
 import { startMockServer } from "@/lib/mock/server";
+import type { ApiTestRun } from "@/lib/testing/types";
 import { githubAnnotations, githubSummary, isGithubActions } from "./annotations";
 import { loadProject } from "./load-project";
 import { runPackCommand } from "./pack-command";
 import { applyShard, selectAffected } from "./selection";
-import { parseArgs } from "./args";
+import { parseArgs, type CliOptions } from "./args";
 import { exitCodeFor, formatCliReport, reporterFiles } from "./reporters";
 import { resolveRuntimeConfig, type CliEnvironment } from "./runtime-config";
+import { planContractRuns, runContractPlans } from "./run-contracts";
 import { runProject, selectCases } from "./run-project";
 
 export type CliIo = {
@@ -61,6 +63,20 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
     await (io.waitForShutdown ?? waitForSignal)();
     await server.close();
     return EXIT_OK;
+  }
+
+  // Contract runs are planned first: a project may contain only contract tests,
+  // in which case a missing backend base URL is not an error.
+  const contractPlan = planContractRuns(content, io.environment, 
+    options.suiteId ? { suiteId: options.suiteId } : {});
+  for (const message of contractPlan.errors) io.stderr(`  ${message}`);
+  const hasHttpCases = content.testCases.some((testCase) => testCase.enabled);
+
+  if (contractPlan.plans.length > 0 && !hasHttpCases) {
+    const runs = await runContractPlans(contractPlan.plans, content, {
+      stopOnFailure: options.stopOnFailure,
+    });
+    return reportRuns(runs, options, io, reportedPathFor(options.manifestPath));
   }
 
   const runtime = resolveRuntimeConfig(
@@ -120,30 +136,54 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
     fetchImplementation: io.fetchImplementation,
   });
 
-  if (options.reporters.includes("cli")) io.stdout(formatCliReport(run));
+  return reportRuns([run], options, io, reportedPathFor(options.manifestPath));
+}
 
-  // GitHub resolves SARIF and annotation paths against the repository root, so
-  // an absolute path inside the workspace must be made relative to be clickable.
-  const reportedPath = isAbsolute(options.manifestPath)
-    ? relative(process.cwd(), options.manifestPath) || options.manifestPath
-    : options.manifestPath;
+/**
+ * GitHub resolves SARIF and annotation paths against the repository root, so an
+ * absolute path inside the workspace must be made relative to be clickable.
+ */
+function reportedPathFor(manifestPath: string): string {
+  return isAbsolute(manifestPath)
+    ? relative(process.cwd(), manifestPath) || manifestPath
+    : manifestPath;
+}
 
-  if (isGithubActions(io.environment)) {
-    for (const annotation of githubAnnotations(run, reportedPath)) {
-      io.stdout(annotation);
-    }
-    io.stdout(`::notice title=contract-tester::${githubSummary(run)}`);
+/**
+ * Emits every reporter for one or more runs and returns the process exit code.
+ * Contract runs produce one run per contract, so this handles a list.
+ */
+async function reportRuns(
+  runs: readonly ApiTestRun[],
+  options: CliOptions,
+  io: CliIo,
+  reportedPath: string
+): Promise<number> {
+  if (runs.length === 0) {
+    io.stderr("No enabled test cases matched the selection.");
+    return EXIT_UNUSABLE;
   }
 
-  const files = reporterFiles(run, options.reporters, reportedPath);
-  if (files.length > 0) {
-    const directory = resolve(options.outputDir);
-    await mkdir(directory, { recursive: true });
-    for (const file of files) {
-      await writeFile(resolve(directory, file.fileName), file.content, "utf8");
-      io.stdout(`  report written: ${resolve(directory, file.fileName)}`);
+  for (const run of runs) {
+    if (options.reporters.includes("cli")) io.stdout(formatCliReport(run));
+
+    if (isGithubActions(io.environment)) {
+      for (const annotation of githubAnnotations(run, reportedPath)) {
+        io.stdout(annotation);
+      }
+      io.stdout(`::notice title=contract-tester::${githubSummary(run)}`);
+    }
+
+    const files = reporterFiles(run, options.reporters, reportedPath);
+    if (files.length > 0) {
+      const directory = resolve(options.outputDir);
+      await mkdir(directory, { recursive: true });
+      for (const file of files) {
+        await writeFile(resolve(directory, file.fileName), file.content, "utf8");
+        io.stdout(`  report written: ${resolve(directory, file.fileName)}`);
+      }
     }
   }
 
-  return exitCodeFor(run) === 0 ? EXIT_OK : EXIT_FAILURES;
+  return runs.every((run) => exitCodeFor(run) === 0) ? EXIT_OK : EXIT_FAILURES;
 }

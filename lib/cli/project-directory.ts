@@ -25,12 +25,17 @@ import type {
 export const PROJECT_FILE = "project.json";
 
 const COLLECTIONS = [
-  { key: "endpoints", directory: "endpoints" },
-  { key: "testCases", directory: "tests" },
-  { key: "suites", directory: "suites" },
-  { key: "workflows", directory: "workflows" },
-  { key: "environments", directory: "environments" },
-  { key: "dataTables", directory: "data-tables" },
+  { key: "endpoints", directory: "endpoints", optional: false },
+  { key: "testCases", directory: "tests", optional: false },
+  { key: "suites", directory: "suites", optional: false },
+  { key: "workflows", directory: "workflows", optional: false },
+  { key: "environments", directory: "environments", optional: false },
+  { key: "dataTables", directory: "data-tables", optional: false },
+  // Optional: a project exported before contract testing omits these entirely,
+  // and reading one back must not invent empty arrays that change its shape.
+  { key: "contracts", directory: "contracts", optional: true },
+  { key: "contractTestCases", directory: "contract-tests", optional: true },
+  { key: "contractSuites", directory: "contract-suites", optional: true },
 ] as const;
 
 type CollectionKey = (typeof COLLECTIONS)[number]["key"];
@@ -73,7 +78,7 @@ export async function writeProjectDirectory(
   written.push(PROJECT_FILE);
 
   for (const collection of COLLECTIONS) {
-    const entities = manifest[collection.key] as ReadonlyArray<{ id: string }>;
+    const entities = (manifest[collection.key] ?? []) as ReadonlyArray<{ id: string }>;
     const target = join(directory, collection.directory);
     // Removing the directory first keeps a re-export from leaving behind files
     // for entities that were deleted in the app.
@@ -118,7 +123,9 @@ export async function readProjectDirectory(directory: string): Promise<ReadProje
 
   const collections: Record<string, unknown[]> = {};
   for (const collection of COLLECTIONS) {
-    collections[collection.key] = await readCollection(join(directory, collection.directory));
+    const entities = await readCollection(join(directory, collection.directory));
+    if (collection.optional && entities.length === 0) continue;
+    collections[collection.key] = entities;
   }
 
   return { ok: true, manifest: { ...root, ...collections } as TestingProjectManifest };

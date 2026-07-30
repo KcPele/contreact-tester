@@ -21,6 +21,12 @@ import type {
   ApiTestSuite,
 } from "@/lib/testing/types";
 import type { ApiTestWorkflowDefinition } from "@/lib/testing/workflow-definitions";
+import type {
+  ContractTestCase,
+  ContractTestSuite,
+} from "@/lib/testing/contract-types";
+import type { JsonValue } from "@/lib/testing/types";
+import type { SavedContract } from "@/modules/dashboard/types";
 
 export type TestingProjectStoreSnapshot = {
   backend: { id: string; name: string };
@@ -31,6 +37,10 @@ export type TestingProjectStoreSnapshot = {
   workflows: readonly ApiTestWorkflowDefinition[];
   environments: readonly ApiTestEnvironment[];
   dataTables: readonly ApiTestDataTable[];
+  /** Contract testing is optional; a workspace may have none. */
+  contracts?: readonly SavedContract[];
+  contractTestCases?: readonly ContractTestCase[];
+  contractSuites?: readonly ContractTestSuite[];
 };
 
 export type TestingProjectStoreCollections = {
@@ -51,6 +61,12 @@ export type TestingProjectUiResult<T> =
  * UI can show the exact variable name instead of hardcoding a copy of it.
  */
 export const PROJECT_BASE_URL_REFERENCE = "BACKEND_BASE_URL";
+
+/**
+ * Opaque key the runner maps to `CT_RPC_URL_CONTRACT_RPC_URL`. The endpoint
+ * itself often carries an API key, so it never enters a committed project.
+ */
+export const PROJECT_RPC_REFERENCE = "CONTRACT_RPC_URL";
 
 const currentSnapshotMetadata = {
   name: "contract-tester-import",
@@ -95,6 +111,38 @@ export function selectBackendTestingProject(
     ),
     dataTables: structuredClone(
       source.dataTables.filter((table) => table.backendId === backendId)
+    ),
+    // Contracts are workspace-level, not backend-scoped, so every contract with
+    // at least one test travels with the project.
+    ...contractCollections(source),
+  };
+}
+
+/**
+ * Only contracts that actually have tests are exported. Carrying an untested
+ * contract would put an address and ABI in a committed file for no benefit.
+ */
+function contractCollections(source: TestingProjectStoreSnapshot) {
+  const cases = source.contractTestCases ?? [];
+  if (cases.length === 0) return {};
+  const testedIds = new Set(cases.map((testCase) => testCase.contractId));
+  const contracts = (source.contracts ?? []).filter((contract) => testedIds.has(contract.id));
+  if (contracts.length === 0) return {};
+  const keptIds = new Set(contracts.map((contract) => contract.id));
+  return {
+    contracts: contracts.map((contract) => ({
+      id: contract.id,
+      name: contract.name,
+      address: contract.address,
+      chainId: contract.chainId,
+      abi: structuredClone(contract.abi) as unknown as JsonValue,
+      rpcReference: PROJECT_RPC_REFERENCE,
+    })),
+    contractTestCases: structuredClone(
+      cases.filter((testCase) => keptIds.has(testCase.contractId))
+    ),
+    contractSuites: structuredClone(
+      (source.contractSuites ?? []).filter((suite) => keptIds.has(suite.contractId))
     ),
   };
 }

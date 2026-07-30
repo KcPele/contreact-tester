@@ -7,6 +7,7 @@ import type {
   JsonValue,
 } from "../types";
 import type { ApiTestWorkflowDefinition } from "../workflow-definitions";
+import type { ContractTestCase, ContractTestSuite } from "../contract-types";
 
 export const TESTING_PROJECT_SCHEMA_VERSION = 1 as const;
 
@@ -50,6 +51,23 @@ export type PortableTestEnvironment = Omit<ApiTestEnvironment, "secretReferences
   secretReferences: Array<{ id: string; name: string }>;
 };
 
+/**
+ * A contract a project's tests target.
+ *
+ * Address, chain and ABI are public on-chain facts, so they travel. The RPC
+ * endpoint does not: it is an environment concern and often carries an API key,
+ * so the manifest stores an opaque reference the runner resolves from the
+ * environment — exactly as it does for a backend's base URL.
+ */
+export type PortableContractDefinition = {
+  id: string;
+  name: string;
+  address: string;
+  chainId: number;
+  abi: JsonValue;
+  rpcReference: string;
+};
+
 export type TestingProjectContent = {
   backend: TestingProjectBackend;
   endpoints: PortableEndpointDefinition[];
@@ -58,6 +76,10 @@ export type TestingProjectContent = {
   workflows: ApiTestWorkflowDefinition[];
   environments: PortableTestEnvironment[];
   dataTables: ApiTestDataTable[];
+  /** Absent in projects exported before contract testing existed. */
+  contracts?: PortableContractDefinition[];
+  contractTestCases?: ContractTestCase[];
+  contractSuites?: ContractTestSuite[];
 };
 
 export type TestingProjectManifest = TestingProjectContent & {
@@ -77,7 +99,8 @@ export type TestingProjectExportSnapshot = Omit<TestingProjectContent, "endpoint
 
 export type TestingProjectSnapshot = TestingProjectContent;
 export type TestingProjectEntityKind =
-  | "endpoint" | "testCase" | "suite" | "workflow" | "environment" | "dataTable";
+  | "endpoint" | "testCase" | "suite" | "workflow" | "environment" | "dataTable"
+  | "contract" | "contractTestCase" | "contractSuite";
 export type TestingProjectConflictPolicy = "skip" | "replace" | "rename";
 
 export type TestingProjectImportAction = {

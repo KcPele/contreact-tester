@@ -10,6 +10,8 @@ import type {
 } from "@/lib/testing/project-manifest";
 import { useApiTestsStore } from "@/lib/stores/api-tests-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
+import { useContractsStore } from "@/lib/stores/contracts-store";
+import { useContractTestsStore } from "@/lib/stores/contract-tests-store";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
 import { useTestingDataStore } from "@/lib/stores/testing-data-store";
 import { useTestWorkflowsStore } from "@/lib/stores/test-workflows-store";
@@ -78,6 +80,9 @@ export function useProjectManifestTransfer(backendId: string) {
   const workflows = useTestWorkflowsStore((state) => state.workflows);
   const environments = useTestingDataStore((state) => state.environments);
   const dataTables = useTestingDataStore((state) => state.dataTables);
+  const contracts = useContractsStore((state) => state.contracts);
+  const contractTestCases = useContractTestsStore((state) => state.testCases);
+  const contractSuites = useContractTestsStore((state) => state.suites);
   const [conflictPolicy, setConflictPolicy] = useState<TestingProjectConflictPolicy>("skip");
   const [manifestText, setManifestText] = useState<string | null>(null);
   const [filename, setFilename] = useState<string | null>(null);
@@ -88,6 +93,9 @@ export function useProjectManifestTransfer(backendId: string) {
 
   const source = useMemo<TestingProjectStoreSnapshot>(() => ({
     backend: { id: backendId, name: profile?.name ?? "Testing backend" },
+    contracts,
+    contractTestCases,
+    contractSuites,
     defaultBackendId,
     endpoints,
     testCases,
@@ -97,6 +105,9 @@ export function useProjectManifestTransfer(backendId: string) {
     dataTables,
   }), [
     backendId,
+    contracts,
+    contractTestCases,
+    contractSuites,
     dataTables,
     defaultBackendId,
     endpoints,

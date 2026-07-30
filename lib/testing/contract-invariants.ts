@@ -1,5 +1,11 @@
 import type { Abi } from "viem";
-import { chainValueEquals, compareDecimals, parseDecimal } from "./contract-values";
+import { jsonSafeEvidence } from "./assertion-values";
+import {
+  chainValueEquals,
+  compareDecimals,
+  normalizeChainValue,
+  parseDecimal,
+} from "./contract-values";
 import type {
   ContractInvariant,
   ContractInvariantProbeResult,
@@ -101,8 +107,14 @@ function result(
     label: `Invariant: ${invariant.name}`,
     kind: "contract-invariant",
     passed,
-    ...(expected !== undefined ? { expected } : {}),
-    ...(actual !== undefined ? { actual } : {}),
+    // Chain values are normalised exactly as ordinary contract assertions do:
+    // a raw bigint would crash every JSON, HTML, and JUnit reporter.
+    ...(expected !== undefined
+      ? { expected: jsonSafeEvidence(normalizeChainValue(expected)) }
+      : {}),
+    ...(actual !== undefined
+      ? { actual: jsonSafeEvidence(normalizeChainValue(actual)) }
+      : {}),
     message,
   };
 }

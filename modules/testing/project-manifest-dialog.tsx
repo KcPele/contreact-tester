@@ -47,6 +47,9 @@ const entityLabels = {
   workflow: "Workflow",
   environment: "Environment",
   dataTable: "Data table",
+  contract: "Contract",
+  contractTestCase: "Contract test",
+  contractSuite: "Contract suite",
 } as const;
 
 const policyDescriptions: Record<TestingProjectConflictPolicy, string> = {
