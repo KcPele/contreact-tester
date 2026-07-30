@@ -175,6 +175,51 @@ export type ContractTestCase = {
 };
 
 /** An ordered group of contract cases — the unit invariants evaluate across. */
+/* ------------------------------------------------------------------------ */
+/* Invariants — properties that must hold after every step of a sequence.    */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * One `view` read whose decoded value a rule refers to by `key`.
+ * `path` addresses within the decoded result, exactly as assertion paths do.
+ */
+export type ContractInvariantProbe = {
+  key: string;
+  functionSignature: string;
+  /** Leaf-path → raw input string, identical to a test case's inputs. */
+  inputs: Record<string, string>;
+  arrayCounts?: Record<string, number>;
+  path?: string;
+};
+
+export type ContractInvariantProbeResult = {
+  key: string;
+  value?: unknown;
+  /** Set when the read failed; every rule using this key then fails loudly. */
+  error?: string;
+};
+
+/**
+ * Rule operands name a probe key, or a literal prefixed with "=" so a rule can
+ * say `totalSupply() <= "=1000000"` without a second probe.
+ */
+export type ContractInvariantRule =
+  | { kind: "equals"; left: string; right: string }
+  | { kind: "compare"; left: string; operator: "<" | "<=" | ">" | ">="; right: string }
+  | { kind: "sum-equals"; addends: string[]; total: string }
+  | { kind: "boolean"; probe: string; expected: boolean }
+  | { kind: "unchanged"; probe: string }
+  | { kind: "monotonic"; probe: string; direction: "non-decreasing" | "non-increasing" };
+
+export type ContractInvariant = {
+  id: string;
+  name: string;
+  description?: string;
+  enabled: boolean;
+  probes: ContractInvariantProbe[];
+  rule: ContractInvariantRule;
+};
+
 export type ContractTestSuite = {
   id: string;
   contractId: string;
@@ -182,6 +227,95 @@ export type ContractTestSuite = {
   description?: string;
   testCaseIds: string[];
   stopOnFailure: boolean;
+  /** Evaluated after every step of this suite. */
+  invariants?: ContractInvariant[];
   createdAt: string;
   updatedAt: string;
+};
+
+/* ------------------------------------------------------------------------ */
+/* Execution outcomes — what a contract call produces, asserted against.     */
+/* ------------------------------------------------------------------------ */
+
+export type ContractRevertInfo = {
+  /** Human-readable reason, e.g. "execution reverted: insufficient balance". */
+  reason?: string;
+  /** Decoded custom-error name when the ABI declares it. */
+  errorName?: string;
+  /** Decoded custom-error arguments by parameter name (or position). */
+  errorArgs?: Record<string, unknown>;
+};
+
+export type ContractEventRecord = {
+  /** Emitting contract address. */
+  address: string;
+  /** Decoded event name; absent when no registered ABI could decode the log. */
+  name?: string;
+  /** Decoded event arguments by parameter name (or position). */
+  args?: Record<string, unknown>;
+};
+
+export type ContractReceiptRecord = {
+  status: "success" | "reverted";
+  gasUsed: bigint;
+  confirmations: number;
+  logs: ContractEventRecord[];
+};
+
+/** Before/after observation of one state-delta target around the tested call. */
+export type ContractStateObservation = { before: unknown; after: unknown };
+
+export type ContractCallOutcome = {
+  mode: ContractExecutionMode;
+  /** Decoded return value — present when a read or simulation succeeded. */
+  returnValue?: unknown;
+  /** Present when the call reverted (any mode). */
+  revert?: ContractRevertInfo;
+  /** Present once a write transaction is mined. */
+  receipt?: ContractReceiptRecord;
+  /** Receipt gas for writes, estimate gas for simulations. */
+  gasUsed?: bigint;
+};
+
+export type ContractAssertionContext = {
+  /** The contract's ABI — required for the static ABI-shape family. */
+  abi: import("viem").Abi;
+  /** State observations keyed by `contractStateTargetKey`. */
+  observations?: Record<string, ContractStateObservation>;
+};
+
+/**
+ * The contract-specific evidence block on a `TestCaseRunResult` — the
+ * chain counterpart of the HTTP request/response records, so one report
+ * surface covers both domains. All values are JSON-safe (bigints are
+ * decimal strings); the RPC endpoint is recorded host-only because RPC
+ * URLs can carry API keys.
+ */
+export type ContractRunEvidence = {
+  contractId: string;
+  address: string;
+  chainId: number;
+  functionSignature: string;
+  mode: ContractExecutionMode;
+  caller: ContractCaller;
+  args: JsonValue[];
+  /** Native value sent, in wei as a decimal string. */
+  valueWei?: string;
+  blockTag: ContractBlockTag;
+  rpcHost: string;
+  returnValue?: JsonValue;
+  revert?: {
+    reason?: string;
+    errorName?: string;
+    errorArgs?: JsonValue;
+  };
+  transactionHash?: string;
+  receipt?: {
+    status: "success" | "reverted";
+    gasUsed: string;
+    confirmations: number;
+    logs: { address: string; name?: string; args?: JsonValue }[];
+  };
+  /** Gas measured for the call, as a decimal string. */
+  gasUsed?: string;
 };

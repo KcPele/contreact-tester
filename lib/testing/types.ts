@@ -250,7 +250,12 @@ export type ApiTestSuite = {
 export type AssertionResult = {
   assertionId: string;
   label: string;
-  kind: AnyAssertionKind;
+  kind:
+    | AnyAssertionKind
+    | import("./contract-types").ContractAssertionKind
+    // Result-only: invariants are authored on a suite, not on a single case,
+    // so they are never part of the authorable assertion union.
+    | "contract-invariant";
   passed: boolean;
   expected?: unknown;
   actual?: unknown;
@@ -310,6 +315,8 @@ export type TestCaseRunResult = {
   durationMs: number;
   request?: TestRequestRecord;
   response?: TestResponseRecord;
+  /** Chain-side evidence when the case targeted a contract. */
+  contract?: import("./contract-types").ContractRunEvidence;
   assertionResults: AssertionResult[];
   attemptCount?: number;
   attempts?: TestAttemptRecord[];

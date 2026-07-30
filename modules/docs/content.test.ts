@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { ASSERTION_EDITOR_CATALOGUE } from "@/modules/backend-tests/assertion-editor-catalogue";
+import { CONTRACT_ASSERTION_CATALOGUE } from "@/modules/contract/assertion-catalogue";
 import { DOC_SECTIONS } from "./content";
 import { DOC_DETAILS, getDocDetail } from "./detail-content";
 import { ASSERTION_DOC_KINDS } from "./details/assertions";
+import { CONTRACT_ASSERTION_DOC_KINDS } from "./details/contract-testing";
 
 describe("in-app documentation", () => {
   test("keeps section anchors unique and navigation-safe", () => {
@@ -56,6 +58,12 @@ describe("in-app documentation", () => {
   test("documents every assertion available in the test editor", () => {
     expect([...ASSERTION_DOC_KINDS].sort()).toEqual(
       Object.keys(ASSERTION_EDITOR_CATALOGUE).sort()
+    );
+  });
+
+  test("documents every assertion available in the contract test editor", () => {
+    expect([...CONTRACT_ASSERTION_DOC_KINDS].sort()).toEqual(
+      Object.keys(CONTRACT_ASSERTION_CATALOGUE).sort()
     );
   });
 });

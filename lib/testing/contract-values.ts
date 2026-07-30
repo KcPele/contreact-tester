@@ -201,3 +201,89 @@ export function formatChainValue(value: unknown): string {
   }
   return JSON.stringify(normalizeChainValue(value));
 }
+
+/** Canonical decimal text for parsed parts, e.g. "-12.5". */
+export function decimalToString(parts: DecimalParts): string {
+  const sign = parts.negative ? "-" : "";
+  return parts.frac === ""
+    ? `${sign}${parts.int}`
+    : `${sign}${parts.int}.${parts.frac}`;
+}
+
+function addMagnitudes(x: string, y: string): string {
+  let carry = 0;
+  let out = "";
+  for (let i = 0; i < Math.max(x.length, y.length); i += 1) {
+    const digit =
+      (Number(x[x.length - 1 - i] ?? "0") +
+        Number(y[y.length - 1 - i] ?? "0") +
+        carry);
+    out = String(digit % 10) + out;
+    carry = Math.floor(digit / 10);
+  }
+  return carry > 0 ? String(carry) + out : out;
+}
+
+/** x - y, requiring x >= y; both are non-negative integer digit strings. */
+function subtractMagnitudes(x: string, y: string): string {
+  let borrow = 0;
+  let out = "";
+  for (let i = 0; i < x.length; i += 1) {
+    let digit = Number(x[x.length - 1 - i]) - borrow - Number(y[y.length - 1 - i] ?? "0");
+    if (digit < 0) {
+      digit += 10;
+      borrow = 1;
+    } else {
+      borrow = 0;
+    }
+    out = String(digit) + out;
+  }
+  const trimmed = out.replace(/^0+(?=\d)/, "");
+  return trimmed === "" ? "0" : trimmed;
+}
+
+function compareDigitStrings(x: string, y: string): -1 | 0 | 1 {
+  if (x.length !== y.length) return x.length < y.length ? -1 : 1;
+  if (x === y) return 0;
+  return x < y ? -1 : 1;
+}
+
+function makeParts(
+  negative: boolean,
+  digits: string,
+  scale: number
+): DecimalParts {
+  const padded = digits.padStart(scale + 1, "0");
+  const int = padded.slice(0, padded.length - scale).replace(/^0+(?=\d)/, "");
+  const frac = scale === 0 ? "" : padded.slice(padded.length - scale).replace(/0+$/, "");
+  if (int === "0" && frac === "") return { negative: false, int: "0", frac: "" };
+  return { negative, int, frac };
+}
+
+/**
+ * Exact decimal subtraction (a - b) at arbitrary precision — the basis of
+ * state-delta assertions. Returns null when either side is not a decimal.
+ */
+export function subtractDecimals(
+  a: string | number | bigint,
+  b: string | number | bigint
+): DecimalParts | null {
+  const pa = parseDecimal(a);
+  const pb = parseDecimal(b);
+  if (!pa || !pb) return null;
+  const scale = Math.max(pa.frac.length, pb.frac.length);
+  const aDigits = (pa.int + pa.frac.padEnd(scale, "0")).replace(/^0+(?=\d)/, "");
+  const bDigits = (pb.int + pb.frac.padEnd(scale, "0")).replace(/^0+(?=\d)/, "");
+
+  if (pa.negative !== pb.negative) {
+    // a - b with opposite signs: |a| + |b| carrying a's sign.
+    return makeParts(pa.negative, addMagnitudes(aDigits, bDigits), scale);
+  }
+  const order = compareDigitStrings(aDigits, bDigits);
+  if (order === 0) return { negative: false, int: "0", frac: "" };
+  // Same sign: subtract the smaller magnitude from the larger; the result
+  // takes a's sign when |a| wins, the opposite sign otherwise.
+  return order === 1
+    ? makeParts(pa.negative, subtractMagnitudes(aDigits, bDigits), scale)
+    : makeParts(!pa.negative, subtractMagnitudes(bDigits, aDigits), scale);
+}

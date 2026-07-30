@@ -49,12 +49,166 @@ export const CONTRACT_TESTING_DETAIL: DocDetail = {
       ],
     },
     {
+      id: "assertion-authoring",
+      title: "Author assertions",
+      paragraphs: [
+        "Expand a case in the Tests tab to manage its assertions. The kind picker is filtered to the case's execution mode: return-value kinds apply to reads and simulations, event and receipt kinds require a mined write transaction, gas kinds apply where gas is measured, and revert, state-delta, and ABI-shape kinds apply everywhere.",
+        "Expected values are typed as plain text and interpreted as JSON when possible — 1000 becomes a number, true a boolean, and anything else stays a string. Integers beyond the float-safe range always stay strings, so a uint256 expectation never loses precision.",
+      ],
+      note: "A case without assertions always passes. That is useful as a snapshot or an invariant step, but a case only verifies something once it carries at least one enabled assertion.",
+    },
+    {
+      id: "family-return",
+      title: "Return value assertions",
+      paragraphs: [
+        "Evaluated against the decoded return value of a read or simulation. An output path addresses within the result: a positional output (\"0\"), a named output (\"owner\"), or a nested member (\"0.spender\"). No path means the whole result.",
+      ],
+      items: [
+        { term: "Return value equals", text: "Structural equality with the comparison rules above — bigint-safe, decimal-aware, checksum-insensitive.", config: "{ \"path\": \"0\", \"value\": \"1000\" }" },
+        { term: "Return value is one of", text: "The value matches any candidate in the set." },
+        { term: "Return value type", text: "The observed type of the decoded value: integer, address, boolean, string, bytes, array, or tuple." },
+        { term: "Numeric comparisons", text: "Greater than, at least, less than, at most, and between — exact decimal bounds at arbitrary precision, with inclusive or exclusive edges.", config: "{ \"value\": \"1000000000000000000\" }" },
+      ],
+    },
+    {
+      id: "family-revert",
+      title: "Revert assertions",
+      paragraphs: [
+        "Evaluated against the revert behaviour of the call in any mode. A mined write that reverted on-chain counts as a revert.",
+      ],
+      items: [
+        { term: "Reverts / does not revert", text: "The call must fail, or must succeed — the backbone of access-control probes." },
+        { term: "Reverts with custom error", text: "The decoded custom-error name matches exactly, e.g. InsufficientBalance.", config: "{ \"name\": \"InsufficientBalance\" }" },
+        { term: "Reverts with error arguments", text: "The custom error name matches and a subset of its decoded arguments compare equal — bigint-safe.", config: "{ \"name\": \"InsufficientBalance\", \"args\": { \"balance\": \"500\" } }" },
+        { term: "Revert reason mentions", text: "Substring match against the human-readable revert reason, case-insensitive by default." },
+      ],
+    },
+    {
+      id: "family-events",
+      title: "Event assertions",
+      paragraphs: [
+        "Evaluated against the decoded logs of a mined write transaction. Simulation does not mine the transaction, so event assertions require write mode; logs no registered ABI could decode never satisfy a name match.",
+      ],
+      items: [
+        { term: "Event is emitted / is not emitted", text: "Presence or absence by event name.", config: "{ \"name\": \"Transfer\" }" },
+        { term: "Event emitted N times", text: "Exact occurrence count for a name." },
+        { term: "Event argument equals", text: "A named argument of the Nth matching event compares equal — addresses checksum-insensitively, integers decimal-aware.", config: "{ \"name\": \"Transfer\", \"arg\": \"value\", \"value\": \"1000\", \"occurrence\": 0 }" },
+        { term: "Events emitted in order", text: "The emitted names contain the configured sequence as an ordered subsequence." },
+      ],
+    },
+    {
+      id: "family-state-delta",
+      title: "State delta assertions",
+      paragraphs: [
+        "Observes a value before and after the tested call: either a zero-input view function on the same contract, or an address's native balance. Direction assertions compare the two observations; exact-delta asserts the precise signed change at arbitrary precision.",
+      ],
+      items: [
+        { term: "State changes direction", text: "The observed value increases, decreases, stays unchanged, or changes.", config: "{ \"target\": { \"kind\": \"return-value\", \"signature\": \"totalSupply()\" }, \"direction\": \"unchanged\" }" },
+        { term: "State changes by exact amount", text: "The signed delta equals the expected decimal exactly, e.g. \"-0.5\".", config: "{ \"target\": { \"kind\": \"native-balance\", \"address\": \"0x…\" }, \"delta\": \"-1000\" }" },
+      ],
+    },
+    {
+      id: "family-gas-receipt",
+      title: "Gas and receipt assertions",
+      items: [
+        { term: "Gas under budget", text: "The measured gas — estimate for simulations, receipt gas for writes — is strictly under the budget, matching response-time-under semantics.", config: "{ \"max\": \"100000\" }" },
+        { term: "Receipt status", text: "The mined transaction succeeded or reverted, as configured." },
+        { term: "Minimum confirmations", text: "The receipt reached at least N confirmations." },
+        { term: "Receipt log count", text: "The receipt carries between min and max logs." },
+      ],
+    },
+    {
+      id: "family-abi-shape",
+      title: "ABI shape assertions",
+      paragraphs: [
+        "Static checks evaluated against the registered ABI — no RPC call, so they pass or fail identically in every environment.",
+      ],
+      items: [
+        { term: "Function exists", text: "The canonical signature is declared in the ABI.", config: "{ \"signature\": \"transfer(address,uint256)\" }" },
+        { term: "Function mutability", text: "The function is view, pure, nonpayable, or payable as expected." },
+        { term: "Function selector", text: "The keccak selector computed from the signature matches — catches a signature that does not match the deployed interface.", example: "transfer(address,uint256) → 0xa9059cbb" },
+      ],
+    },
+    {
+      id: "invariants",
+      title: "Invariants",
+      paragraphs: [
+        "An invariant is a property that must hold after every step of a run — “total supply never decreases”, “paused stays false”, “the treasury balance never exceeds its cap”. It is the idea worth borrowing from Foundry and Echidna, and it works entirely from the ABI: each invariant reads a zero-input view function between steps and compares the result.",
+        "Invariants are checked after every executed case, so a break is attributed to the step that caused it rather than to the run as a whole. Violations appear as assertion results on that step, labelled “Invariant: …”, and fail it.",
+      ],
+      items: [
+        { term: "Never decreases / never increases", text: "Compared against the previous step, so any single regression is caught the moment it happens." },
+        { term: "Never changes", text: "Compared against the value read before the first step, so drift and a later return to the original value are both reported correctly." },
+        { term: "Stays at most / at least", text: "Compared against a fixed number you supply.", example: "totalSupply() ≤ 1000000" },
+        { term: "Stays true / stays false", text: "For boolean views such as paused() or initialized()." },
+      ],
+      steps: [
+        "Open a contract's Tests tab and use the Invariants panel below the case list.",
+        "Choose a zero-input view function as the probe, pick the rule, and add it.",
+        "Run the tests. Every step's result now carries the invariant outcome alongside its own assertions.",
+      ],
+      note: "Probes must be view or pure. A probe pointing at a state-changing function fails loudly rather than executing it, and a probe whose function has left the ABI reports that instead of passing silently.",
+    },
+    {
+      id: "running",
+      title: "Run contract tests",
+      paragraphs: [
+        "The Run bar above the case list executes every enabled case in order and reports into one run summary — the same report model as backend runs. Disabled cases and cases skipped by the safety rules are listed with their reason, never silently dropped.",
+        "What each mode produces: a read returns the decoded value. A simulation adds a gas estimate. A write adds the transaction hash, the receipt, decoded events, and the gas used — event and receipt assertions can only evaluate in write mode, because simulation never mines the transaction.",
+      ],
+      steps: [
+        "Keep write cases in the list — they skip with “write opt-in” until you allow them.",
+        "Enable “Allow real transactions” for one run when you intend to write. The persistent warning stays visible while it is on.",
+        "Approve each transaction in your wallet. Rejecting one cancels the run rather than guessing at your intent.",
+      ],
+      note: "Simulate before send, always: a write case first runs as a simulation, and a reverting simulation is never sent to your wallet. Impersonated callers can read and simulate but cannot send — writes go through the connected wallet only.",
+    },
+    {
+      id: "rpc-target",
+      title: "RPC target",
+      paragraphs: [
+        "Runs execute against the chain's default public RPC. The RPC control in the Run bar overrides it per contract — point at a local fork (anvil, hardhat) or a virtual-network URL to run writes without touching mainnet state.",
+        "The override is stored locally in your browser. Reports record only the RPC host, never the full URL, because RPC endpoints often carry API keys in their paths.",
+      ],
+    },
+    {
       id: "limits",
       title: "What this does not do",
       paragraphs: [
         "There is no Solidity source analysis, compilation, coverage instrumentation, or symbolic execution — for those, use Foundry, Slither, Echidna, or Halmos and treat this product as the black-box layer on top.",
-        "Assertion editing and run execution arrive with the following contract-testing milestones; a saved case already carries everything a run needs, and this page grows as each capability lands.",
+        "Current limits: state-delta observations require the latest block (a pinned historical block can never show a delta); gas estimates are taken at the latest block; contract runs are not yet persisted beside backend run history; and impersonated accounts cannot send real transactions — write mode uses the connected wallet.",
       ],
     },
   ],
 };
+
+/** Every assertion kind documented above — kept in sync with the editor catalogue by test. */
+export const CONTRACT_ASSERTION_DOC_KINDS = [
+  "return-equals",
+  "return-in",
+  "return-type",
+  "return-numeric-gt",
+  "return-numeric-gte",
+  "return-numeric-lt",
+  "return-numeric-lte",
+  "return-numeric-between",
+  "reverts",
+  "does-not-revert",
+  "revert-error-name",
+  "revert-error-args",
+  "revert-reason-contains",
+  "event-emitted",
+  "event-absent",
+  "event-count",
+  "event-arg-equals",
+  "event-sequence",
+  "state-delta-direction",
+  "state-delta-equals",
+  "gas-under",
+  "receipt-status",
+  "receipt-confirmations-min",
+  "receipt-log-count",
+  "abi-function-exists",
+  "abi-function-mutability",
+  "abi-function-selector",
+] as const;

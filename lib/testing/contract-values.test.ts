@@ -5,10 +5,12 @@ import {
   chainValueEquals,
   compareDecimals,
   decimalEquals,
+  decimalToString,
   formatChainValue,
   isAddressLike,
   normalizeChainValue,
   parseDecimal,
+  subtractDecimals,
 } from "./contract-values";
 
 describe("parseDecimal", () => {
@@ -192,6 +194,43 @@ describe("normalizeChainValue", () => {
     expect(normalizeChainValue(undefined)).toBeNull();
     expect(normalizeChainValue(null)).toBeNull();
     expect(normalizeChainValue("x")).toBe("x");
+  });
+});
+
+describe("subtractDecimals", () => {
+  test.each([
+    ["5", "3", "2"],
+    ["3", "5", "-2"],
+    ["-5", "-3", "-2"],
+    ["-3", "-5", "2"],
+    ["5", "-3", "8"],
+    ["-5", "3", "-8"],
+    ["1.5", "0.25", "1.25"],
+    ["0.1", "0.02", "0.08"],
+    ["1000", "1000", "0"],
+    ["0", "0.5", "-0.5"],
+  ])("%s - %s = %s", (a, b, expected) => {
+    const result = subtractDecimals(a, b);
+    expect(result && decimalToString(result)).toBe(expected);
+  });
+
+  test("subtracts fractional amounts across scale boundaries", () => {
+    const result = subtractDecimals("1.005", "0.01");
+    expect(result && decimalToString(result)).toBe("0.995");
+    const negative = subtractDecimals("0.01", "1.005");
+    expect(negative && decimalToString(negative)).toBe("-0.995");
+  });
+
+  test("handles uint256-scale operands exactly", () => {
+    const max = 2n ** 256n - 1n;
+    const result = subtractDecimals(max, 1n);
+    expect(result && decimalToString(result)).toBe((max - 1n).toString());
+  });
+
+  test("returns null for non-decimals and stringifies parts canonically", () => {
+    expect(subtractDecimals("abc", "1")).toBeNull();
+    expect(decimalToString({ negative: true, int: "12", frac: "5" })).toBe("-12.5");
+    expect(decimalToString({ negative: false, int: "0", frac: "" })).toBe("0");
   });
 });
 

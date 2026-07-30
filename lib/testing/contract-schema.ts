@@ -268,6 +268,45 @@ export const contractTestCaseSchema = z.object({
   updatedAt: z.string(),
 });
 
+const contractInvariantProbeSchema = z.object({
+  key: z.string().trim().min(1).max(64),
+  functionSignature: z.string().trim().min(1).max(200),
+  inputs: z.record(z.string(), z.string()),
+  arrayCounts: z.record(z.string(), z.number().int().min(0).max(100)).optional(),
+  path: z.string().trim().max(120).optional(),
+});
+
+const contractInvariantRuleSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("equals"), left: z.string().min(1), right: z.string().min(1) }),
+  z.object({
+    kind: z.literal("compare"),
+    left: z.string().min(1),
+    operator: z.enum(["<", "<=", ">", ">="]),
+    right: z.string().min(1),
+  }),
+  z.object({
+    kind: z.literal("sum-equals"),
+    addends: z.array(z.string().min(1)).min(1).max(20),
+    total: z.string().min(1),
+  }),
+  z.object({ kind: z.literal("boolean"), probe: z.string().min(1), expected: z.boolean() }),
+  z.object({ kind: z.literal("unchanged"), probe: z.string().min(1) }),
+  z.object({
+    kind: z.literal("monotonic"),
+    probe: z.string().min(1),
+    direction: z.enum(["non-decreasing", "non-increasing"]),
+  }),
+]);
+
+export const contractInvariantSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(1).max(120),
+  description: z.string().max(500).optional(),
+  enabled: z.boolean(),
+  probes: z.array(contractInvariantProbeSchema).min(1).max(20),
+  rule: contractInvariantRuleSchema,
+});
+
 export const contractTestSuiteSchema = z.object({
   id: z.string().min(1),
   contractId: z.string().min(1),
@@ -275,6 +314,7 @@ export const contractTestSuiteSchema = z.object({
   description: z.string().max(500).optional(),
   testCaseIds: z.array(z.string().min(1)),
   stopOnFailure: z.boolean(),
+  invariants: z.array(contractInvariantSchema).max(50).optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

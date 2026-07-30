@@ -58,6 +58,10 @@ export const DOC_SECTIONS: DocSection[] = [
         text: "captures the current validated inputs of any function card as a test case.",
       },
       {
+        term: "Assertions",
+        text: "expand a case to add return-value, revert, event, state-delta, gas, receipt, and ABI-shape checks, filtered to its execution mode.",
+      },
+      {
         term: "Modes",
         text: "read calls state, simulate runs without mining, and write always requires an explicit per-run opt-in.",
       },

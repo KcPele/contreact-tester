@@ -8,7 +8,6 @@ import {
   toNonNegativeSafeInteger,
 } from "./analytics-numbers";
 import { compareCodeUnits } from "./deterministic-order";
-import type { AnyAssertionKind } from "./types";
 
 export type CaseComparisonClassification =
   | "new-regression"
@@ -53,8 +52,8 @@ export type AssertionComparison = {
   classification: AssertionComparisonClassification;
   beforePassed?: boolean;
   afterPassed?: boolean;
-  beforeKind?: AnyAssertionKind;
-  afterKind?: AnyAssertionKind;
+  beforeKind?: AssertionResult["kind"];
+  afterKind?: AssertionResult["kind"];
   beforeLabel?: string;
   afterLabel?: string;
   kindChanged: boolean;
