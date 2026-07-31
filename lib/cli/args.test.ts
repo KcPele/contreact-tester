@@ -15,6 +15,7 @@ describe("parseArgs", () => {
         timeoutMs: 30_000,
         stopOnFailure: true,
         port: 4_010,
+        notifyOn: "on-failure",
       },
     });
   });
@@ -62,6 +63,21 @@ describe("parseArgs", () => {
 
   it("rejects an out-of-range port", () => {
     expect(parseArgs(["mock", "p.json", "--port", "99999"]).ok).toBe(false);
+  });
+
+  it("parses notification options", () => {
+    const result = parseArgs([
+      "run", "p.json", "--notify", "https://hooks.example.com/x", "--notify-on", "always",
+    ]);
+
+    expect(result.ok && result.options).toMatchObject({
+      notifyUrl: "https://hooks.example.com/x",
+      notifyOn: "always",
+    });
+  });
+
+  it("rejects an unknown notify-on value rather than defaulting silently", () => {
+    expect(parseArgs(["run", "p.json", "--notify-on", "sometimes"]).ok).toBe(false);
   });
 
   it("rejects unusable input rather than guessing", () => {

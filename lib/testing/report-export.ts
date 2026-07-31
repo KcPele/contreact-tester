@@ -1,3 +1,4 @@
+import { serializeHtmlReport } from "./report-html";
 import type {
   ApiTestRun,
   TestCaseRunResult,
@@ -18,10 +19,6 @@ function escapeXml(value: unknown): string {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&apos;");
-}
-
-function escapeHtml(value: unknown): string {
-  return escapeXml(value);
 }
 
 function safeFilename(value: string): string {
@@ -96,23 +93,9 @@ export function serializeJunit(run: ApiTestRun): string {
   ].join("\n");
 }
 
-function htmlResult(result: TestCaseRunResult): string {
-  const assertions = result.assertionResults
-    .map(
-      (assertion) =>
-        `<li class="${assertion.passed ? "passed" : "failed"}"><strong>${escapeHtml(assertion.label)}</strong> — ${escapeHtml(assertion.message)}</li>`
-    )
-    .join("");
-  return `<details><summary><span class="status ${escapeHtml(result.status)}">${escapeHtml(result.status)}</span> ${escapeHtml(result.testCaseName)} <small>${escapeHtml(result.durationMs)} ms</small></summary>${result.error ? `<p class="error">${escapeHtml(result.error)}</p>` : ""}<ul>${assertions}</ul><h4>Evidence</h4><pre>${escapeHtml(resultEvidence(result))}</pre></details>`;
-}
-
+/** Kept as the public name; the artifact itself lives in report-html.ts. */
 export function serializeHtml(run: ApiTestRun): string {
-  return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(run.name)} — API test report</title>
-<style>body{font-family:ui-sans-serif,system-ui;max-width:1100px;margin:0 auto;padding:32px;color:#211d18;background:#faf8f2}header,.summary,details{background:#fff;border:1px solid #ddd7cc;border-radius:12px;padding:18px;margin-bottom:14px}.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}.summary div{display:flex;flex-direction:column}.summary strong{font-size:1.5rem}.status{font-weight:700;text-transform:capitalize}.passed{color:#267a46}.failed,.error{color:#b42318}.skipped{color:#806000}summary{cursor:pointer;font-weight:600}small{color:#6f685f}pre{white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto;background:#f4f1e9;padding:12px;border-radius:8px}li{margin:6px 0}</style></head>
-<body><header><h1>${escapeHtml(run.name)}</h1><p>Status: <strong>${escapeHtml(run.status)}</strong> · Started ${escapeHtml(run.startedAt)} · Trigger ${escapeHtml(run.trigger)}</p></header>
-<section class="summary" aria-label="Run summary"><div><span>Total</span><strong>${run.total}</strong></div><div><span>Passed</span><strong>${run.passed}</strong></div><div><span>Failed</span><strong>${run.failed}</strong></div><div><span>Errors</span><strong>${run.errors}</strong></div><div><span>Skipped</span><strong>${run.skipped}</strong></div><div><span>Duration</span><strong>${escapeHtml(run.durationMs ?? 0)} ms</strong></div></section>
-<main>${run.results.map(htmlResult).join("\n")}</main></body></html>`;
+  return serializeHtmlReport(run);
 }
 
 export function createReportArtifact(

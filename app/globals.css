@@ -21,6 +21,9 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-series-primary: var(--series-primary);
+  --color-series-secondary: var(--series-secondary);
+  --color-chart-grid: var(--chart-grid);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -77,6 +80,11 @@
   --chart-3: oklch(0.42 0.04 50);
   --chart-4: oklch(0.34 0.03 60);
   --chart-5: oklch(0.27 0.018 65);
+  /* Two-series analytics pair. Validated for CVD separation, chroma, lightness
+     band, and contrast against the card surface — do not substitute by eye. */
+  --series-primary: #bb7412;
+  --series-secondary: #126d99;
+  --chart-grid: oklch(0.24 0.015 65 / 0.12);
   --radius: 0.5rem;
   --sidebar: oklch(0.965 0.014 91);
   --sidebar-foreground: oklch(0.24 0.015 65);

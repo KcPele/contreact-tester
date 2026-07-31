@@ -1,15 +1,24 @@
-import { Activity } from "lucide-react";
+"use client";
+
+import { Activity, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useQuarantineStore } from "@/lib/stores/quarantine-store";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { FlakyTestAnalysis } from "@/lib/testing/history-analytics";
 
 export function QualityFlakyTests({
   tests,
   caseNames,
+  backendId,
 }: {
   tests: FlakyTestAnalysis[];
   caseNames: ReadonlyMap<string, string>;
+  backendId: string;
 }) {
+  const quarantine = useQuarantineStore((state) => state.quarantine);
+  const quarantined = useQuarantineStore((state) => state.byBackend[backendId] ?? []);
+
   return (
     <Card>
       <CardHeader>
@@ -30,7 +39,24 @@ export function QualityFlakyTests({
                   <p className="font-medium">{caseNames.get(test.testCaseId) ?? test.testCaseId}</p>
                   <p className="text-xs text-muted-foreground">{test.reasons[0]}</p>
                 </div>
-                <Badge variant="outline">{test.confidence} confidence</Badge>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Badge variant="outline">{test.confidence} confidence</Badge>
+                  {quarantined.some((entry) => entry.testCaseId === test.testCaseId) ? (
+                    <Badge variant="secondary">Quarantined</Badge>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => quarantine(backendId, {
+                        testCaseId: test.testCaseId,
+                        reason: test.reasons[0] ?? "Flaky",
+                      })}
+                    >
+                      <ShieldAlert data-icon="inline-start" /> Quarantine
+                    </Button>
+                  )}
+                </div>
               </div>
             ))}
           </div>

@@ -2,6 +2,11 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
 import { startMockServer } from "@/lib/mock/server";
 import type { ApiTestRun } from "@/lib/testing/types";
+import {
+  buildNotificationText,
+  postNotification,
+  shouldNotify,
+} from "@/lib/testing/notifications";
 import { githubAnnotations, githubSummary, isGithubActions } from "./annotations";
 import { loadProject } from "./load-project";
 import { runPackCommand } from "./pack-command";
@@ -211,5 +216,32 @@ async function reportRuns(
     }
   }
 
+  await notifyRuns(runs, options, io);
   return runs.every((run) => exitCodeFor(run) === 0) ? EXIT_OK : EXIT_FAILURES;
+}
+
+/**
+ * Posts a chat summary when asked. A webhook failure is reported but never
+ * changes the exit code — a chat outage is not a test result.
+ */
+async function notifyRuns(
+  runs: readonly ApiTestRun[],
+  options: CliOptions,
+  io: CliIo
+): Promise<void> {
+  if (!options.notifyUrl) return;
+
+  for (const run of runs) {
+    const decision = shouldNotify(run, undefined, options.notifyOn);
+    if (!decision.notify) {
+      io.stdout(`  notification skipped: ${decision.reason}`);
+      continue;
+    }
+    const posted = await postNotification({
+      webhookUrl: options.notifyUrl,
+      text: buildNotificationText(run, undefined, decision.reason),
+      ...(io.fetchImplementation ? { fetchImplementation: io.fetchImplementation } : {}),
+    });
+    io.stdout(posted.ok ? "  notification sent" : `  notification failed: ${posted.error}`);
+  }
 }

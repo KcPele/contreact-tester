@@ -27,6 +27,9 @@ export type CliOptions = {
   /** `run` only: run workflows instead of standalone cases. */
   workflowId?: string;
   runWorkflows?: boolean;
+  /** `run` only: post a summary to a chat webhook. */
+  notifyUrl?: string;
+  notifyOn: "always" | "on-failure";
 };
 
 export type ArgsResult =
@@ -55,6 +58,8 @@ Options:
   --changed <list>      Comma-separated changed files; narrows the run
   --workflows           Run the project's enabled workflows
   --workflow <id>       Run one workflow by id
+  --notify <url>        Post a run summary to an https chat webhook
+  --notify-on <when>    always | on-failure (default: on-failure)
   -h, --help            Show this help
 
 Environment:
@@ -108,6 +113,7 @@ export function parseArgs(argv: readonly string[]): ArgsResult {
     timeoutMs: 30_000,
     stopOnFailure: true,
     port: 4_010,
+    notifyOn: "on-failure",
   };
 
   for (let index = 0; index < rest.length; index += 1) {
@@ -156,6 +162,17 @@ export function parseArgs(argv: readonly string[]): ArgsResult {
       case "--workflow": {
         options.workflowId = value;
         options.runWorkflows = true;
+        break;
+      }
+      case "--notify": {
+        options.notifyUrl = value;
+        break;
+      }
+      case "--notify-on": {
+        if (value !== "always" && value !== "on-failure") {
+          return { ok: false, message: "--notify-on must be always or on-failure." };
+        }
+        options.notifyOn = value;
         break;
       }
       case "--changed": {

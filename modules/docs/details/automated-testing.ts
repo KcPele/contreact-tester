@@ -205,6 +205,78 @@ export const REPORTS_QUALITY_DETAIL: DocDetail = {
       ],
     },
     {
+      id: "change-first",
+      title: "Read the quality report",
+      paragraphs: [
+        "The report leads with what changed rather than a flat pass/fail table, because a table of green rows answers none of the questions worth opening a report for. The order follows those questions: is the API healthy, what regressed, what is flaky, what is untested, and what did it cost.",
+        "A measurement that does not exist yet is shown as a dash, never as zero. \"Not measured\" and \"measured zero\" mean opposite things, and a dashboard that collapses them starts lying quietly.",
+      ],
+      items: [
+        { term: "Pass rate", text: "Across the retained run history, graded against bands rather than shown raw." },
+        { term: "New regressions", text: "Cases that passed in the previous run and fail now. Needs two runs before it can say anything." },
+        { term: "Quarantined", text: "How many tests are excluded from the gate, and how many have gone stale." },
+        { term: "Coverage", text: "Both tiers — functional, and the mean of the seven production-grade dimensions." },
+        { term: "Latest run time", text: "Wall-clock cost of the most recent run, with p95 for context." },
+      ],
+    },
+    {
+      id: "coverage-taxonomy",
+      title: "Coverage by dimension",
+      paragraphs: [
+        "A single coverage percentage says an endpoint was called, not that anything meaningful was checked. Coverage is therefore split in two: functional coverage asks whether an endpoint is exercised at all, and production-grade coverage decomposes into seven dimensions scored independently.",
+        "The point is the gap list. An endpoint at full functional coverage with no auth dimension is named work, not a rounding error.",
+      ],
+      items: [
+        { term: "Schema", text: "A response body schema or a body-path type is asserted." },
+        { term: "Headers", text: "A header, content type, or cookie is asserted." },
+        { term: "Auth", text: "A without-auth case asserts a 401 or 403. A without-auth case expecting success proves nothing and is not credited." },
+        { term: "Routing", text: "The status of a request reaching the endpoint is asserted." },
+        { term: "Performance", text: "A response-time or payload-size budget is asserted." },
+        { term: "Data integrity", text: "A value is asserted, not merely its presence. Existence alone is not integrity." },
+        { term: "Error body", text: "The body of a documented failure is asserted — credited only on a negative case." },
+      ],
+      note: "Production-grade coverage is the mean of the seven dimensions, so one strong dimension cannot mask six absent ones.",
+    },
+    {
+      id: "quarantine",
+      title: "Quarantine a flaky test",
+      paragraphs: [
+        "A test that fails intermittently either blocks every merge or gets deleted, and both outcomes lose the signal. Quarantine is the third option: the test keeps running and stays visible, but stops deciding the gate until someone says it is fixed.",
+        "Two rules keep this from becoming a place failures go to be forgotten. Exit is always an explicit action, never a timeout. And quarantine age is tracked, so an entry that nobody has revisited is marked stale.",
+      ],
+      steps: [
+        "Open Runs → Quality and find the test in the flaky list.",
+        "Quarantine it. The reason is recorded with a timestamp.",
+        "When recent history shows it steady again, the entry is marked ready to release — releasing is still your decision.",
+      ],
+      note: "A quarantined failure is still counted and shown. It simply does not fail the gate, so a report never claims a clean run when something actually failed.",
+    },
+    {
+      id: "share-report",
+      title: "Share a report",
+      paragraphs: [
+        "The HTML export is a single self-contained file: no script, no font, and no stylesheet fetched from anywhere. It opens fully on a machine with no network, which is the point — reports travel as email attachments.",
+        "Failing cases are expanded on open and passing ones stay collapsed, and every failed assertion shows expected and actual side by side rather than buried in a sentence.",
+      ],
+    },
+    {
+      id: "notifications",
+      title: "Notify a chat channel",
+      paragraphs: [
+        "The headless runner can post a run summary to a Slack or Teams webhook. It is deliberately quiet by default: a bot that posts on every green run gets muted, and then it is not there for the run that matters.",
+      ],
+      code: [
+        "contract-tester run testing/ \\",
+        "  --notify https://hooks.example.com/... \\",
+        "  --notify-on on-failure",
+      ].join("\n"),
+      items: [
+        { term: "on-failure", text: "The default. Posts only when a run has failures." },
+        { term: "always", text: "Posts every run, for a channel that wants a heartbeat." },
+      ],
+      note: "A webhook must use https, and a webhook failure never changes the exit code — a chat outage is not a test result.",
+    },
+    {
       id: "retention",
       title: "Manage report history",
       paragraphs: [
