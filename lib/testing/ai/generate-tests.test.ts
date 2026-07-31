@@ -218,6 +218,34 @@ describe("generateAiTestDrafts", () => {
     expect(mocked.complete).not.toHaveBeenCalled();
   });
 
+  it("names the property that disqualified the model, not just the category", async () => {
+    // The failure that cost a debugging session on 2026-07-29: the model
+    // existed and was configured, but no endpoint supported structured output.
+    const mocked = gateway(proposed);
+    vi.mocked(mocked.value.listModels).mockResolvedValue([
+      { ...model(), capabilities: { ...model().capabilities, structuredOutput: false } },
+    ]);
+
+    const error = await generateAiTestDrafts(request(), mocked.value).then(
+      () => undefined,
+      (thrown: unknown) => thrown as AiGatewayError
+    );
+    expect(error?.code).toBe("model_unavailable");
+    expect(error?.reasons).toContain("structured_output_required");
+    expect(error?.reasons).not.toContain("model_not_listed");
+  });
+
+  it("distinguishes a model that is simply not in the catalogue", async () => {
+    const mocked = gateway(proposed);
+    vi.mocked(mocked.value.listModels).mockResolvedValue([]);
+
+    const error = await generateAiTestDrafts(request(), mocked.value).then(
+      () => undefined,
+      (thrown: unknown) => thrown as AiGatewayError
+    );
+    expect(error?.reasons).toEqual(["model_not_listed"]);
+  });
+
   it("rejects a completion whose reported usage exceeds the request budget", async () => {
     const expensiveGateway: AiModelGateway = {
       listModels: async () => [model()],

@@ -7,6 +7,7 @@ import type {
   ManifestValidationError,
   TestingProjectConflictPolicy,
   TestingProjectImportPreview,
+  TestingProjectManifest,
 } from "@/lib/testing/project-manifest";
 import { useApiTestsStore } from "@/lib/stores/api-tests-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
@@ -193,6 +194,20 @@ export function useProjectManifestTransfer(backendId: string) {
     toast.success("Portable testing project exported");
   }
 
+  /**
+   * The same manifest an export produces, without downloading it. AI analysis
+   * reads the portable form precisely because of what it excludes.
+   */
+  async function buildManifest(): Promise<TestingProjectManifest> {
+    const result = await exportBackendTestingProject(source, new Date().toISOString());
+    if (!result.ok) {
+      throw new Error(
+        result.errors[0]?.message ?? "This backend's testing project could not be prepared."
+      );
+    }
+    return result.value;
+  }
+
   async function applyImport(): Promise<boolean> {
     if (!manifestText || !preview) return false;
     const sequence = ++requestSequence.current;
@@ -233,6 +248,7 @@ export function useProjectManifestTransfer(backendId: string) {
     errors,
     exportCounts,
     exportProject,
+    buildManifest,
     filename,
     loadFile,
     preview,

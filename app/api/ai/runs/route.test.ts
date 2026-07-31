@@ -31,7 +31,12 @@ describe("POST /api/ai/runs", () => {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
     }));
     expect(response.status).toBe(200);
-    expect(service).toHaveBeenCalledWith(body, expect.objectContaining({ session, signal: expect.any(AbortSignal) }));
+    // Approvals default to empty: a request that grants nothing is the normal
+    // case, and the schema fills it so the service never sees undefined.
+    expect(service).toHaveBeenCalledWith(
+      { ...body, approvals: [] },
+      expect.objectContaining({ session, signal: expect.any(AbortSignal) })
+    );
   });
 
   it("returns a stable safe error without raw provider details", async () => {

@@ -357,16 +357,20 @@ coverage. Lint the spec before trusting it:
 
 ---
 
-## Phase 7 — AI robustness and completion
+## Phase 7 — AI robustness and completion — **done 2026-07-31**
 
-### 7.1 Surface the real failure reason — **Improvement**
+Delivered in full: reason plumbing, all three routes with team-scoped evidence,
+self-healing proposals, quality metrics, contract drafting, and the suite audit.
+Summary: `../steps/2026-07-31-step-7-ai-robustness-and-completion.md`.
+
+### 7.1 Surface the real failure reason — **done**
 
 `app/api/ai/generate-tests/route.ts` collapses every failure into one generic
 message. Return the policy reason (`structured_output_required`,
 `budget_exceeded`) without leaking provider internals. This cost a full
 debugging session on 2026-07-29.
 
-### 7.2 Connect the three stub routes — **Gap**
+### 7.2 Connect the three stub routes — **done**
 
 **Decided 2026-07-29: build all three.** `runs`, `explain-failure`, and
 `coverage-gaps` currently export handlers backed by `unavailableService` and
@@ -392,23 +396,23 @@ Non-negotiable throughout: evidence loaders are team-scoped and fail closed on
 any ambiguity; the agent still cannot decide pass/fail; every tool call stays
 budget-bounded and recorded.
 
-### 7.3 Self-healing as reviewable proposals — **Expansion**
+### 7.3 Self-healing as reviewable proposals — **done**
 
 When an intentional API change breaks assertions, propose a patch diff with
 confidence — never a silent edit. Human approval stays mandatory.
 
-### 7.4 AI quality metrics — **Expansion**
+### 7.4 AI quality metrics — **done**
 
 Track draft acceptance, edit, and rejection rates, and cost per accepted case.
 Research is clear that generation *volume* is not a success measure; acceptance
 is.
 
-### 7.5 Contract-aware AI drafting — **Expansion**
+### 7.5 Contract-aware AI drafting — **done**
 
 Extend the draft generator to ABIs: propose contract test cases with the same
 review gate, redaction, and provenance as HTTP drafts.
 
-### 7.6 Periodic suite audit — **Expansion**
+### 7.6 Periodic suite audit — **done**
 
 Scheduled review prompt surfacing stale, never-failing, and long-quarantined
 tests — the documented mitigation for AI-driven false confidence.

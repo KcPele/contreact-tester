@@ -108,7 +108,7 @@ const testCaseResultSchema = z.object({
   errorTruncation: valueTruncationSchema.optional(),
 });
 
-const apiTestRunSchema = z.object({
+export const apiTestRunSchema = z.object({
   id: z.string(),
   suiteId: z.string().optional(),
   workflowId: z.string().optional(),

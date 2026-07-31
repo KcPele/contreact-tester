@@ -4,8 +4,13 @@ import { useMutation } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { aiRequestErrorFrom } from "@/lib/ai/client-error";
 import type { EndpointConfig } from "@/lib/endpoints/types";
 import { useAiDraftApprovalsStore, createAiDraftApproval } from "@/lib/stores/ai-draft-approvals-store";
+import {
+  createAiDraftGenerationRecord,
+  useAiDraftGenerationsStore,
+} from "@/lib/stores/ai-draft-generations-store";
 import { useApiTestsStore } from "@/lib/stores/api-tests-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
@@ -129,8 +134,7 @@ async function requestDrafts(body: unknown): Promise<AiTestDraftGeneration> {
   });
   const value: unknown = await response.json();
   if (!response.ok) {
-    const parsed = z.object({ error: z.string() }).safeParse(value);
-    throw new Error(parsed.success ? parsed.data.error : "AI draft generation failed.");
+    throw aiRequestErrorFrom(value, "AI draft generation failed.");
   }
   return responseSchema.parse(value).data as AiTestDraftGeneration;
 }
@@ -141,6 +145,7 @@ export function useAiTestDrafts(backendId: string) {
   const profile = useAuthStore((state) => state.profiles[backendId]);
   const upsertGeneratedCases = useApiTestsStore((state) => state.upsertGeneratedCases);
   const recordApprovals = useAiDraftApprovalsStore((state) => state.recordApprovals);
+  const recordGeneration = useAiDraftGenerationsStore((state) => state.recordGeneration);
   const endpoints = useMemo(() => allEndpoints.filter(
     (endpoint) => (endpoint.backendId ?? defaultProfileId) === backendId
   ), [allEndpoints, backendId, defaultProfileId]);
@@ -148,7 +153,16 @@ export function useAiTestDrafts(backendId: string) {
   const [goals, setGoals] = useState<AiDraftGoal[]>([...AI_DRAFT_GOALS]);
   const endpoint = endpoints.find(({ id }) => id === endpointId) ?? endpoints[0];
 
-  const mutation = useMutation({ mutationFn: requestDrafts });
+  // Recorded on success, not on approval: acceptance is meaningless without a
+  // denominator, and the denominator is everything the model produced.
+  const mutation = useMutation({
+    mutationFn: requestDrafts,
+    onSuccess: (generation) => {
+      recordGeneration(
+        createAiDraftGenerationRecord(backendId, generation.drafts, generation.provenance)
+      );
+    },
+  });
 
   function toggleGoal(goal: AiDraftGoal) {
     setGoals((current) => current.includes(goal)

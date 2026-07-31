@@ -8,6 +8,7 @@ import type {
   TestResponseRecord,
 } from "@/lib/testing/types";
 import { safeJSONStorage } from "./safe-storage";
+import { mirrorTestRun } from "./sync/evidence-sync";
 import { pinnedRunIds, useBaselinesStore } from "./baselines-store";
 import { applyRetention, DEFAULT_RETENTION } from "@/lib/testing/retention";
 import { parsePersistedTestRuns } from "./test-runs-schema";
@@ -309,8 +310,13 @@ export const useTestRunsStore = create<TestRunsState>()(
         })),
       replaceRunProgress: (runId, run) =>
         set((state) => ({ runs: replaceRun(state.runs, runId, run) })),
-      completeRun: (runId, run) =>
-        set((state) => ({ runs: replaceRun(state.runs, runId, run) })),
+      completeRun: (runId, run) => {
+        set((state) => ({ runs: replaceRun(state.runs, runId, run) }));
+        // Mirrored so AI analysis has evidence it can load server-side rather
+        // than evidence the caller chose. Never awaited: a mirror write must
+        // not delay or fail the run it describes.
+        void mirrorTestRun(run);
+      },
       deleteRun: (runId) =>
         set((state) => ({ runs: state.runs.filter(({ id }) => id !== runId) })),
       clearRuns: (backendId) =>

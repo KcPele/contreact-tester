@@ -1,3 +1,5 @@
+import { defaultFailureReason, type AiFailureReason } from "./failure-reasons";
+
 export type AiGatewayErrorCode =
   | "configuration_error"
   | "model_unavailable"
@@ -11,6 +13,10 @@ export type AiGatewayErrorCode =
   | "timed_out"
   | "network_error";
 
+/**
+ * Reasons travel on the error itself so every throw site can say what to
+ * change, and every handler can forward it without knowing the call site.
+ */
 export type SafeAiGatewayError = {
   name: "AiGatewayError";
   code: AiGatewayErrorCode;
@@ -19,6 +25,7 @@ export type SafeAiGatewayError = {
   requestId?: string;
   retryAfterMs?: number;
   retryable: boolean;
+  reasons?: AiFailureReason[];
 };
 
 export class AiGatewayError extends Error {
@@ -27,6 +34,8 @@ export class AiGatewayError extends Error {
   readonly requestId?: string;
   readonly retryAfterMs?: number;
   readonly retryable: boolean;
+  /** Closed-vocabulary reasons. Never provider text. */
+  readonly reasons: readonly AiFailureReason[];
 
   constructor(options: {
     code: AiGatewayErrorCode;
@@ -35,6 +44,7 @@ export class AiGatewayError extends Error {
     requestId?: string;
     retryAfterMs?: number;
     retryable?: boolean;
+    reasons?: readonly AiFailureReason[];
     cause?: unknown;
   }) {
     super(options.message, { cause: options.cause });
@@ -44,6 +54,14 @@ export class AiGatewayError extends Error {
     this.requestId = options.requestId;
     this.retryAfterMs = options.retryAfterMs;
     this.retryable = options.retryable ?? false;
+    // An explicit reason always wins; the code's default only fills the gap so
+    // a caller is never left with a category and no explanation.
+    const fallback = defaultFailureReason(options.code);
+    this.reasons = options.reasons?.length
+      ? [...new Set(options.reasons)]
+      : fallback
+        ? [fallback]
+        : [];
   }
 
   toSafeJSON(): SafeAiGatewayError {
@@ -55,6 +73,7 @@ export class AiGatewayError extends Error {
       requestId: this.requestId,
       retryAfterMs: this.retryAfterMs,
       retryable: this.retryable,
+      ...(this.reasons.length > 0 ? { reasons: [...this.reasons] } : {}),
     };
   }
 }

@@ -451,6 +451,56 @@ function zodErrors(error: z.ZodError): ManifestValidationError[] {
   return error.issues.map((issue) => ({ path: issue.path.join(".") || "manifest", message: issue.message }));
 }
 
+/**
+ * Everything except the content digest.
+ *
+ * Digesting needs Web Crypto and therefore an async call, which a synchronous
+ * read path cannot make. Splitting the check keeps *shape* validation available
+ * to callers that already know the digest was verified when the manifest was
+ * written — reading back our own row, for instance — without letting them skip
+ * the structural and secret-leak checks.
+ */
+export function validateTestingProjectManifestSync(
+  value: unknown
+): ManifestValidationResult {
+  const prepared = prepareManifest(value);
+  if (!prepared.ok) return prepared;
+  return finishValidation(prepared.raw);
+}
+
+type PreparedManifest =
+  | { ok: true; raw: Record<string, unknown> }
+  | { ok: false; errors: ManifestValidationError[] };
+
+function prepareManifest(value: unknown): PreparedManifest {
+  let raw = value;
+  try {
+    if (typeof raw === "string") {
+      if (new TextEncoder().encode(raw).length > MAX_MANIFEST_BYTES) {
+        return { ok: false, errors: [{ path: "manifest", message: "Manifest exceeds the byte limit" }] };
+      }
+      raw = JSON.parse(raw);
+    }
+    const graphErrors = inspectGraph(raw);
+    if (graphErrors.length > 0) return { ok: false, errors: graphErrors };
+    if (new TextEncoder().encode(canonicalStringify(raw)).length > MAX_MANIFEST_BYTES) {
+      return { ok: false, errors: [{ path: "manifest", message: "Manifest exceeds the byte limit" }] };
+    }
+  } catch {
+    return { ok: false, errors: [{ path: "manifest", message: "Manifest must be valid bounded JSON" }] };
+  }
+  // `null` and arrays reach here as objects, so the shape is checked before a
+  // property is read. Without this a stored `null` threw instead of failing.
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, errors: [{ path: "manifest", message: "Manifest must be a JSON object" }] };
+  }
+  const rawRecord = raw as Record<string, unknown>;
+  if (typeof rawRecord.contentDigest !== "string") {
+    return { ok: false, errors: [{ path: "contentDigest", message: "Content digest is required" }] };
+  }
+  return { ok: true, raw: rawRecord };
+}
+
 export async function validateTestingProjectManifest(value: unknown): Promise<ManifestValidationResult> {
   let raw = value;
   try {
@@ -467,6 +517,9 @@ export async function validateTestingProjectManifest(value: unknown): Promise<Ma
     }
   } catch {
     return { ok: false, errors: [{ path: "manifest", message: "Manifest must be valid bounded JSON" }] };
+  }
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, errors: [{ path: "manifest", message: "Manifest must be a JSON object" }] };
   }
   const rawRecord = raw as Record<string, unknown>;
   if (typeof rawRecord.contentDigest !== "string") {
@@ -490,6 +543,14 @@ export async function validateTestingProjectManifest(value: unknown): Promise<Ma
   if (rawDigest !== suppliedDigest) {
     return { ok: false, errors: [{ path: "contentDigest", message: "Manifest content digest does not match" }] };
   }
+  const finished = finishValidation(rawRecord);
+  if (!finished.ok) return finished;
+  const manifest = finished.manifest;
+  manifest.contentDigest = await digestTestingProjectContent(manifestContent(manifest));
+  return { ok: true, manifest: structuredClone(manifest) };
+}
+
+function finishValidation(raw: Record<string, unknown>): ManifestValidationResult {
   const parsed = manifestSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: zodErrors(parsed.error) };
   const caseResult = normalizeCases(parsed.data.testCases);
@@ -525,6 +586,5 @@ export async function validateTestingProjectManifest(value: unknown): Promise<Ma
     ...secretErrors(manifest),
   ];
   if (structuralErrors.length > 0) return { ok: false, errors: structuralErrors };
-  manifest.contentDigest = await digestTestingProjectContent(manifestContent(manifest));
   return { ok: true, manifest: structuredClone(manifest) };
 }

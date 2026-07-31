@@ -3,11 +3,15 @@
 import { Bot } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useProjectManifestTransfer } from "../use-project-manifest-transfer";
+import { AiAgentRunner } from "./ai-agent-runner";
+import { AiContractDraftGenerator } from "./ai-contract-draft-generator";
 import { AiDraftGenerator } from "./ai-draft-generator";
 import { useAiModelCatalogue } from "./use-ai-model-catalogue";
 
 export function AiRunnerSettings({ backendId }: { backendId: string }) {
   const catalogue = useAiModelCatalogue();
+  const transfer = useProjectManifestTransfer(backendId);
   if (catalogue.isLoading) {
     return <Skeleton className="min-h-[28rem] rounded-xl" />;
   }
@@ -47,6 +51,10 @@ export function AiRunnerSettings({ backendId }: { backendId: string }) {
       </div>
 
       <AiDraftGenerator backendId={backendId} />
+
+      <AiContractDraftGenerator />
+
+      <AiAgentRunner backendId={backendId} buildManifest={transfer.buildManifest} />
     </section>
   );
 }

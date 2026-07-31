@@ -1,9 +1,9 @@
-import { AiGatewayError } from "@/lib/ai/errors";
 import {
   failureAnalysisRequestSchema,
   type FailureAnalysisRequest,
 } from "@/lib/ai/schemas/analysis-request";
 import type { FailureAnalysisResult } from "@/lib/testing/ai/analysis-types";
+import { runFailureAnalysis } from "@/lib/testing/ai/analysis-runtime-service";
 import {
   createAiAnalysisPostHandler,
   type AiAnalysisRouteService,
@@ -29,11 +29,4 @@ export function createFailureAnalysisPostHandler(dependencies: Readonly<{
   });
 }
 
-const unavailableService: FailureAnalysisRouteService = async () => {
-  throw new AiGatewayError({
-    code: "configuration_error",
-    message: "The failure evidence loader is not connected.",
-  });
-};
-
-export const POST = createFailureAnalysisPostHandler({ service: unavailableService });
+export const POST = createFailureAnalysisPostHandler({ service: runFailureAnalysis });

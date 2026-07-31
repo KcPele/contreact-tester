@@ -20,9 +20,13 @@ import { buildQualityKpis } from "@/lib/testing/quality-kpis";
 import { buildQuarantineViews } from "@/lib/testing/quarantine";
 import { selectQuarantine, useQuarantineStore } from "@/lib/stores/quarantine-store";
 import { useGatePolicyStore } from "@/lib/stores/gate-policy-store";
+import { useAiDraftApprovalsStore } from "@/lib/stores/ai-draft-approvals-store";
+import { useAiDraftGenerationsStore } from "@/lib/stores/ai-draft-generations-store";
+import { buildAiDraftQualityMetrics } from "@/lib/testing/ai/draft-telemetry";
 import { evaluateAggregateAssertions } from "@/lib/testing/aggregate-assertions";
 import { analyzeUndocumentedBehaviour } from "@/lib/testing/undocumented-behaviour";
 import { lintSpecQuality } from "@/lib/testing/spec-quality";
+import { auditSuite } from "@/lib/testing/suite-audit";
 
 export function useTestingQuality(backendId: string) {
   const hydrated = useHydrated();
@@ -32,6 +36,8 @@ export function useTestingQuality(backendId: string) {
   const defaultProfileId = useAuthStore((state) => state.defaultProfileId);
   const quarantineState = useQuarantineStore((state) => state.byBackend);
   const gateState = useGatePolicyStore((state) => state.byBackend);
+  const draftGenerations = useAiDraftGenerationsStore((state) => state.generations);
+  const draftApprovals = useAiDraftApprovalsStore((state) => state.approvals);
 
   return useMemo(() => {
     const backendEndpoints = endpoints.filter(
@@ -86,13 +92,33 @@ export function useTestingQuality(backendId: string) {
         })
       : undefined;
 
+    // Acceptance is only reported once generations are recorded. Approvals
+    // alone would compute to 100% forever, which is why the Step 4 dashboard
+    // shipped without this metric.
+    const aiQuality = buildAiDraftQualityMetrics({
+      generations: draftGenerations,
+      outcomes: draftApprovals.map((approval) => ({
+        draftId: approval.draftId,
+        testCaseId: approval.testCaseId,
+        approvedAt: approval.approvedAt,
+      })),
+      backendId,
+    });
+
     return {
       hydrated,
       runs,
+      aiQuality,
       gateAssertions,
       thresholds,
       undocumented,
       specQuality: lintSpecQuality(backendEndpoints),
+      audit: auditSuite({
+        testCases: backendCases,
+        runs,
+        quarantine: quarantineState[backendId] ?? [],
+        now: new Date(),
+      }),
       trend,
       comparison,
       comparisonError,
@@ -111,13 +137,13 @@ export function useTestingQuality(backendId: string) {
         ...(comparison ? { comparison } : {}),
         quarantine: quarantineViews,
         ...(runs[0] ? { latestRun: runs[0] } : {}),
-        // AI acceptance is deliberately absent: only approvals are persisted,
-        // so approved/generated would always compute to 100%. A false metric is
-        // worse than a missing one.
+        ...(aiQuality.measurable
+          ? { aiDrafts: { approved: aiQuality.approved, generated: aiQuality.generated } }
+          : {}),
       }),
     };
   }, [
     allRuns, backendId, defaultProfileId, endpoints, hydrated, testCases,
-    quarantineState, gateState,
+    quarantineState, gateState, draftGenerations, draftApprovals,
   ]);
 }

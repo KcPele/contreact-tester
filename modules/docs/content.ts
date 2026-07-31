@@ -299,7 +299,30 @@ export const DOC_SECTIONS: DocSection[] = [
     paragraphs: [
       "AI Runner uses the model configured on the server. Model selection is intentionally not exposed in the UI right now. Choose an endpoint and coverage goals to generate schema-validated drafts grounded in bounded endpoint evidence.",
       "Drafts show their proposed assertions, risk, safety notes, and provenance. Review and explicitly approve selected drafts before they enter the test catalogue; approved AI cases are disabled initially. AI never decides whether a test passed, never receives credentials, and cannot bypass the deterministic runner's scope, confirmation, or budget controls.",
-      "Failure explanation and coverage-gap analysis are designed as bounded, redacted assistants around deterministic results. They do not replace assertions, mutate historical reports, or silently execute live requests.",
+      "Failure explanation and coverage-gap analysis are bounded, redacted assistants around deterministic results. Both read evidence the server loads for itself, scoped to your team, so a request names which run or backend to look at and never what the model gets to see.",
+      "A supervised agent can take an objective and work from the stored project under caps on model calls, tool turns, test requests, spend, and time. Anything state-changing stops for explicit approval, its activity is shown in order, and deterministic assertions still decide pass or fail.",
+    ],
+    bullets: [
+      {
+        term: "Actionable failures",
+        text: "an AI error names the property that disqualified it — no structured-output support, an unlisted model — instead of a bare category.",
+      },
+      {
+        term: "Explain and prioritise",
+        text: "explain a failed run, and order the deterministic coverage gaps by what matters, with citations.",
+      },
+      {
+        term: "Contract drafts",
+        text: "read-only cases proposed from an ABI, validated against that ABI, saved disabled.",
+      },
+      {
+        term: "Proposed repairs",
+        text: "when an intentional change breaks assertions, each repair is a before/after diff you accept or ignore.",
+      },
+      {
+        term: "Suite audit",
+        text: "surfaces tests that never run, never fail, assert nothing, or have sat quarantined — as questions, not deletions.",
+      },
     ],
   },
   {

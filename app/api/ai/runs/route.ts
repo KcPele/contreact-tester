@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import { AiGatewayError, type AiGatewayErrorCode } from "@/lib/ai/errors";
+import { AiGatewayError } from "@/lib/ai/errors";
 import {
   MAX_SUPERVISED_AGENT_REQUEST_CHARS,
   supervisedAgentRequestSchema,
@@ -8,23 +7,11 @@ import {
 import { jsonError, jsonOk } from "@/lib/api-helpers";
 import { requireSession, type VerifiedSession } from "@/lib/auth/guards";
 import type { SupervisedAgentLoopResult } from "@/lib/testing/ai/agent-loop";
+import { runSupervisedAgentRequest } from "@/lib/testing/ai/agent-runtime-service";
+import { aiErrorResponse } from "../error-response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const STATUS_BY_ERROR: Record<AiGatewayErrorCode, number> = {
-  configuration_error: 503,
-  model_unavailable: 422,
-  provider_error: 502,
-  rate_limited: 429,
-  budget_exceeded: 422,
-  invalid_output: 502,
-  policy_blocked: 422,
-  approval_required: 409,
-  cancelled: 408,
-  timed_out: 504,
-  network_error: 502,
-};
 
 export type SupervisedAgentRouteService = (
   request: SupervisedAgentRequest,
@@ -35,16 +22,6 @@ type RouteDependencies = {
   authenticate?: () => Promise<VerifiedSession | null>;
   service: SupervisedAgentRouteService;
 };
-
-function safeError(error: unknown) {
-  const code: AiGatewayErrorCode = error instanceof AiGatewayError
-    ? error.code
-    : "provider_error";
-  return NextResponse.json(
-    { ok: false, error: "Supervised AI test agent failed.", code },
-    { status: STATUS_BY_ERROR[code] }
-  );
-}
 
 async function readBody(request: Request): Promise<unknown> {
   const text = await request.text();
@@ -81,16 +58,11 @@ export function createSupervisedAgentPostHandler(dependencies: RouteDependencies
     try {
       return jsonOk(await dependencies.service(parsed.data, { session, signal: request.signal }));
     } catch (error) {
-      return safeError(error);
+      return aiErrorResponse(error, "Supervised AI test agent failed.");
     }
   };
 }
 
-const unavailableService: SupervisedAgentRouteService = async () => {
-  throw new AiGatewayError({
-    code: "configuration_error",
-    message: "The supervised agent executor is not connected.",
-  });
-};
-
-export const POST = createSupervisedAgentPostHandler({ service: unavailableService });
+export const POST = createSupervisedAgentPostHandler({
+  service: runSupervisedAgentRequest,
+});

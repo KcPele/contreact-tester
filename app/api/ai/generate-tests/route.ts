@@ -1,6 +1,5 @@
-import { NextResponse } from "next/server";
 import { buildAiDraftRequest } from "@/lib/ai/draft-policy";
-import { AiGatewayError, type AiGatewayErrorCode } from "@/lib/ai/errors";
+import { AiGatewayError } from "@/lib/ai/errors";
 import { OpenRouterClient } from "@/lib/ai/openrouter/client";
 import { readOpenRouterConfiguration } from "@/lib/ai/openrouter/config";
 import {
@@ -11,33 +10,11 @@ import { jsonError, jsonOk } from "@/lib/api-helpers";
 import { requireSession } from "@/lib/auth/guards";
 import { stableHash } from "@/lib/swagger/hash";
 import { generateAiTestDrafts } from "@/lib/testing/ai/generate-tests";
+import { aiErrorResponse } from "../error-response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const STATUS_BY_ERROR: Record<AiGatewayErrorCode, number> = {
-  configuration_error: 503,
-  model_unavailable: 422,
-  provider_error: 502,
-  rate_limited: 429,
-  budget_exceeded: 422,
-  invalid_output: 502,
-  policy_blocked: 422,
-  approval_required: 409,
-  cancelled: 408,
-  timed_out: 504,
-  network_error: 502,
-};
-
-function safeGenerationError(error: unknown) {
-  const code: AiGatewayErrorCode = error instanceof AiGatewayError
-    ? error.code
-    : "provider_error";
-  return NextResponse.json(
-    { ok: false, error: "AI test draft generation failed.", code },
-    { status: STATUS_BY_ERROR[code] }
-  );
-}
 
 async function readRequestBody(request: Request): Promise<unknown> {
   const declaredLength = Number(request.headers.get("content-length"));
@@ -82,16 +59,19 @@ export async function POST(request: Request) {
   const parsed = generateTestDraftClientRequestSchema.safeParse(body);
   if (!parsed.success) return jsonError("Invalid AI test draft request", 400);
 
+  const generationError = (error: unknown) =>
+    aiErrorResponse(error, "AI test draft generation failed.");
+
   let configuration;
   try {
     configuration = readOpenRouterConfiguration();
   } catch {
-    return safeGenerationError(
+    return generationError(
       new AiGatewayError({ code: "configuration_error", message: "Invalid AI configuration." })
     );
   }
   if (!configuration.configured) {
-    return safeGenerationError(
+    return generationError(
       new AiGatewayError({ code: "configuration_error", message: "AI is not configured." })
     );
   }
@@ -107,6 +87,6 @@ export async function POST(request: Request) {
     );
     return jsonOk(result);
   } catch (error) {
-    return safeGenerationError(error);
+    return generationError(error);
   }
 }

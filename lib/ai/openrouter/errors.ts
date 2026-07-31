@@ -2,6 +2,7 @@ import {
   AiGatewayError,
   type AiGatewayErrorCode,
 } from "../errors";
+import type { AiFailureReason } from "../failure-reasons";
 import {
   openRouterEmbeddedErrorSchema,
   openRouterErrorResponseSchema,
@@ -32,6 +33,18 @@ function codeForStatus(status: number): AiGatewayErrorCode {
   return "provider_error";
 }
 
+/**
+ * A provider status maps to one reason only where the mapping is unambiguous.
+ * A 403 with our privacy routing set means no endpoint satisfied it; a 402 is
+ * the account, not this request's budget.
+ */
+function upstreamReasons(status: number): AiFailureReason[] {
+  if (status === 403) return ["provider_privacy_policy"];
+  if (status === 402) return ["provider_credit_exhausted"];
+  if (status === 404) return ["model_not_listed"];
+  return [];
+}
+
 function retryAfterMs(value: string | null): number | undefined {
   if (!value) return undefined;
   const seconds = Number(value);
@@ -55,6 +68,7 @@ export function mapOpenRouterHttpError(options: {
   return new AiGatewayError({
     code,
     message: ERROR_MESSAGES[code],
+    reasons: upstreamReasons(options.status),
     status: options.status,
     requestId:
       options.headers.get("x-request-id") ??

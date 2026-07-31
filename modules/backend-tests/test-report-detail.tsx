@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { ApiTestRun, TestCaseRunResult } from "@/lib/testing/types";
 import type { TestResultFilter } from "@/lib/stores/test-runs-store";
+import { AiFailureExplanation } from "@/modules/testing/ai/ai-failure-explanation";
+import { TestReportHealing } from "./test-report-healing";
 import { AssertionPromoteButton } from "./test-report-promote";
 import { TestReportEvidence } from "./test-report-evidence";
 import { TestReportShrink } from "./test-report-shrink";
@@ -226,6 +228,8 @@ export function TestReportDetail({
       <TestReportHeader run={run} active={report.active} onDelete={onDelete} onRerunRun={onRerunRun} />
 
       <TestReportsSummary run={run} />
+      <AiFailureExplanation run={run} />
+      <TestReportHealing run={run} />
       <TestResultFilters filter={report.filter} onChange={report.setFilter} />
       <TestCaseResults
         run={run}

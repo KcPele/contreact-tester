@@ -13,6 +13,10 @@ import { QualityRunComparison } from "./quality-run-comparison";
 import { QualitySpecLint } from "./quality-spec-lint";
 import { QualityThresholds } from "./quality-thresholds";
 import { QualityUndocumented } from "./quality-undocumented";
+import { QualitySuiteAudit } from "./quality-suite-audit";
+import { AiQualityPanel } from "./ai/ai-quality-panel";
+import { AiCoverageGaps } from "./ai/ai-coverage-gaps";
+import { useProjectManifestTransfer } from "./use-project-manifest-transfer";
 import { QualityTaxonomy } from "./quality-taxonomy";
 import { QualityTrends } from "./quality-trends";
 import { useTestingQuality } from "./use-testing-quality";
@@ -31,6 +35,7 @@ export function TestingQualityDashboard({ backendId }: { backendId: string }) {
   const saveThreshold = useGatePolicyStore((state) => state.save);
   const removeThreshold = useGatePolicyStore((state) => state.remove);
   const setEnabled = useGatePolicyStore((state) => state.setEnabled);
+  const transfer = useProjectManifestTransfer(backendId);
 
   if (!quality.hydrated) return <Skeleton className="min-h-[28rem] rounded-xl" />;
 
@@ -84,7 +89,14 @@ export function TestingQualityDashboard({ backendId }: { backendId: string }) {
         <QualityCoverage coverage={quality.coverage} />
       </div>
 
-      <QualityUndocumented report={quality.undocumented} />
+      <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+        <QualityUndocumented report={quality.undocumented} />
+        <AiQualityPanel metrics={quality.aiQuality} />
+      </div>
+
+      <QualitySuiteAudit report={quality.audit} />
+
+      <AiCoverageGaps backendId={backendId} buildManifest={transfer.buildManifest} />
 
     </section>
   );

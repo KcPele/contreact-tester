@@ -149,8 +149,13 @@ committed project deliberately released.
 
 ## Verification
 
-**Gate:** 2268 tests (110 new), `tsc` clean, ESLint clean, `pnpm build` and
+**Gate:** `tsc` clean, ESLint clean, `pnpm build` and
 `pnpm build:cli` succeed, no file over 600 lines.
+
+> **Correction (Step 7).** This section originally reported 2268 tests. That
+> number was inflated: `next build` copies sources into `.next/standalone` and
+> `vitest.config.ts` had no exclude, so the whole suite ran twice. The real
+> figure was roughly half. `vitest.config.ts` now excludes build output.
 
 **Live, through the built binary** against JSONPlaceholder:
 

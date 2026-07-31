@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { AiDraftCard } from "./ai-draft-card";
+import { AiFailureAlert } from "./ai-failure-alert";
 import {
   AI_DRAFT_GOALS,
   type AiDraftGoal,
@@ -115,13 +116,7 @@ export function AiDraftGenerator({ backendId }: { backendId: string }) {
           </>
         )}
 
-        {drafts.error ? (
-          <Alert variant="destructive">
-            <AlertTriangle />
-            <AlertTitle>Draft generation failed</AlertTitle>
-            <AlertDescription>{drafts.error.message}</AlertDescription>
-          </Alert>
-        ) : null}
+        <AiFailureAlert title="Draft generation failed" error={drafts.error} />
 
         {drafts.generation ? (
           <div className="flex flex-col gap-4">

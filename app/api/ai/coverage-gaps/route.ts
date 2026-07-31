@@ -1,9 +1,9 @@
-import { AiGatewayError } from "@/lib/ai/errors";
 import {
   coverageAnalysisRequestSchema,
   type CoverageAnalysisRequest,
 } from "@/lib/ai/schemas/analysis-request";
 import type { CoverageAnalysisResult } from "@/lib/testing/ai/analysis-types";
+import { runCoverageAnalysis } from "@/lib/testing/ai/analysis-runtime-service";
 import {
   createAiAnalysisPostHandler,
   type AiAnalysisRouteService,
@@ -29,11 +29,4 @@ export function createCoverageAnalysisPostHandler(dependencies: Readonly<{
   });
 }
 
-const unavailableService: CoverageAnalysisRouteService = async () => {
-  throw new AiGatewayError({
-    code: "configuration_error",
-    message: "The coverage metadata loader is not connected.",
-  });
-};
-
-export const POST = createCoverageAnalysisPostHandler({ service: unavailableService });
+export const POST = createCoverageAnalysisPostHandler({ service: runCoverageAnalysis });

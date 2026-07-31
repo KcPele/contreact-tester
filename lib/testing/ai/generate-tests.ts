@@ -2,6 +2,7 @@ import "server-only";
 
 import { checkAiBudget } from "@/lib/ai/budgets";
 import { AiGatewayError } from "@/lib/ai/errors";
+import { failureReasonForPolicy } from "@/lib/ai/failure-reasons";
 import type { AiModelGateway } from "@/lib/ai/gateway";
 import type { AiCompletionResult, NormalizedAiModel } from "@/lib/ai/types";
 import { evaluateModelPolicy } from "@/lib/ai/model-policy";
@@ -172,9 +173,21 @@ export async function generateAiTestDrafts(
     selected.length !== requestedModels.length ||
     policy.eligible.length !== requestedModels.length
   ) {
+    // Say which property disqualified the model. "Unavailable" alone covers
+    // both "no such model" and "this model cannot do structured output", which
+    // need completely different fixes.
+    const missing = requestedModels.filter(
+      (id) => !selected.some((model) => model.id === id)
+    );
     throw new AiGatewayError({
       code: "model_unavailable",
       message: "A requested AI model is unavailable or incompatible with test generation.",
+      reasons: [
+        ...(missing.length > 0 ? (["model_not_listed"] as const) : []),
+        ...policy.disabled.flatMap((entry) =>
+          entry.reasons.map((item) => failureReasonForPolicy(item.code))
+        ),
+      ],
     });
   }
 

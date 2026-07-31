@@ -1,22 +1,8 @@
-import { NextResponse } from "next/server";
-import { AiGatewayError, type AiGatewayErrorCode } from "@/lib/ai/errors";
+import { AiGatewayError } from "@/lib/ai/errors";
 import { MAX_ANALYSIS_REQUEST_CHARS } from "@/lib/ai/schemas/analysis-request";
 import { jsonError, jsonOk } from "@/lib/api-helpers";
 import { requireSession, type VerifiedSession } from "@/lib/auth/guards";
-
-const STATUS_BY_ERROR: Record<AiGatewayErrorCode, number> = {
-  configuration_error: 503,
-  model_unavailable: 422,
-  provider_error: 502,
-  rate_limited: 429,
-  budget_exceeded: 422,
-  invalid_output: 502,
-  policy_blocked: 422,
-  approval_required: 409,
-  cancelled: 408,
-  timed_out: 504,
-  network_error: 502,
-};
+import { aiErrorResponse } from "./error-response";
 
 type SafeParser<T> = {
   safeParse(value: unknown):
@@ -85,13 +71,7 @@ export function createAiAnalysisPostHandler<T, Result>(dependencies: Readonly<{
     try {
       return jsonOk(await dependencies.service(parsed.data, { session, signal: request.signal }));
     } catch (error) {
-      const code: AiGatewayErrorCode = error instanceof AiGatewayError
-        ? error.code
-        : "provider_error";
-      return NextResponse.json(
-        { ok: false, error: dependencies.failureMessage, code },
-        { status: STATUS_BY_ERROR[code] }
-      );
+      return aiErrorResponse(error, dependencies.failureMessage);
     }
   };
 }
