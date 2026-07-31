@@ -11,7 +11,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { ApiTestRun, TestCaseRunResult } from "@/lib/testing/types";
 import type { TestResultFilter } from "@/lib/stores/test-runs-store";
+import { AssertionPromoteButton } from "./test-report-promote";
 import { TestReportEvidence } from "./test-report-evidence";
+import { TestReportShrink } from "./test-report-shrink";
 import { TestReportExportMenu } from "./test-report-export-menu";
 import { useTestReportResults } from "./test-reports-hooks";
 import { TestReportsSummary } from "./test-reports-summary";
@@ -68,7 +70,10 @@ function AssertionResults({ result }: { result: TestCaseRunResult }) {
             <AssertionValue label="Expected" value={assertion.expected} />
             <AssertionValue label="Actual" value={assertion.actual} />
           </div>
-          <p className="mt-2 text-sm text-muted-foreground">{assertion.message}</p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 text-sm text-muted-foreground">{assertion.message}</p>
+            <AssertionPromoteButton testCaseId={result.testCaseId} assertion={assertion} />
+          </div>
         </div>
       ))}
     </div>
@@ -190,6 +195,7 @@ function TestCaseResults({
             ) : null}
             <AssertionResults result={result} />
             <TestReportEvidence result={result} />
+            <TestReportShrink backendId={run.backendId} result={result} />
             {onRerunCase && (result.status === "failed" || result.status === "error") ? (
               <Button variant="outline" size="sm" className="self-start" onClick={() => onRerunCase(run, result)}>
                 <RotateCcw data-icon="inline-start" /> Re-run case

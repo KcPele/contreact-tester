@@ -311,37 +311,40 @@ without documentation.
 
 ---
 
-## Phase 6 — Assertion and generation robustness
+## Phase 6 — Assertion and generation robustness — **done 2026-07-31**
 
 *Rationale: explicitly requested ("assertions and AI generated tests can be
 robust").*
 
-### 6.1 Failure shrinking — **Expansion** *(Schemathesis-inspired)*
+Delivered in full: engine, CLI, UI, and documentation. Summary and the defects
+it uncovered: `../steps/2026-07-31-step-6-assertion-and-generation-robustness.md`.
+
+### 6.1 Failure shrinking — **done** *(Schemathesis-inspired)*
 
 When a generated case fails, minimise the input before reporting. An unshrunk
 generated failure is noise; a minimal one is a bug report.
 
-### 6.2 Aggregate threshold assertions — **Expansion** *(k6-inspired)*
+### 6.2 Aggregate threshold assertions — **done** *(k6-inspired)*
 
 Assertions over run statistics, not just single responses: p95 under budget,
 error rate under 1%, throughput floors. These become CI gate criteria.
 
-### 6.3 Undocumented-behaviour checks — **Expansion**
+### 6.3 Undocumented-behaviour checks — **done**
 
 Flag any status, header, or response field the imported spec does not document —
 the check that catches drift no schema assertion will.
 
-### 6.4 Stateful sequence generation — **Expansion**
+### 6.4 Stateful sequence generation — **done**
 
 Generate ordered sequences from spec links (create → read → update → delete)
 rather than isolated calls only.
 
-### 6.5 Assertion authoring ergonomics — **Improvement**
+### 6.5 Assertion authoring ergonomics — **done**
 
 Suggested assertions from an observed response, one-click promotion of an actual
 value to an expectation, and bulk editing across cases.
 
-### 6.6 Spec quality gate — **Expansion** *(Total Shift Left)*
+### 6.6 Spec quality gate — **done** *(Total Shift Left)*
 
 Generating tests from an incomplete spec produces confident, incomplete
 coverage. Lint the spec before trusting it:

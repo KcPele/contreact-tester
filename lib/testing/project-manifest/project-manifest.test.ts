@@ -349,3 +349,76 @@ describe("portable testing project manifest", () => {
     await expect(applyTestingProjectImport(first, await resign(tampered))).rejects.toThrow("Dangling");
   });
 });
+
+describe("gate policy travels with the project", () => {
+  const quarantine = [
+    { testCaseId: "case-ü", reason: "Flaky under load", quarantinedAt: timestamp },
+  ];
+  const aggregateAssertions = [
+    {
+      id: "threshold-p95",
+      kind: "latency-percentile-under" as const,
+      label: "p95 under 1s",
+      enabled: true,
+      config: { percentile: 95 as const, maxMs: 1_000 },
+    },
+  ];
+
+  test("exports quarantine and thresholds so CI gates on what the app gates on", async () => {
+    const manifest = await exportTestingProject(
+      { ...snapshot(), quarantine, aggregateAssertions },
+      generatedBy
+    );
+    expect(manifest.quarantine).toEqual(quarantine);
+    expect(manifest.aggregateAssertions).toEqual(aggregateAssertions);
+    // The digest covers them, so a hand-edited threshold is rejected.
+    const tampered = structuredClone(manifest);
+    tampered.aggregateAssertions![0].config = { percentile: 95, maxMs: 999_999 };
+    const validated = await validateTestingProjectManifest(tampered);
+    expect(validated.ok).toBe(false);
+  });
+
+  test("omits both when there is nothing to carry, keeping older digests stable", async () => {
+    const withoutPolicy = await exportTestingProject(snapshot(), generatedBy);
+    const withEmptyPolicy = await exportTestingProject(
+      { ...snapshot(), quarantine: [], aggregateAssertions: [] },
+      generatedBy
+    );
+    expect(withoutPolicy.quarantine).toBeUndefined();
+    expect(withoutPolicy.contentDigest).toBe(withEmptyPolicy.contentDigest);
+  });
+
+  test("rejects a threshold the app itself would reject", async () => {
+    await expect(
+      exportTestingProject(
+        {
+          ...snapshot(),
+          aggregateAssertions: [
+            {
+              id: "bad",
+              kind: "latency-max-under",
+              label: "negative budget",
+              enabled: true,
+              config: { maxMs: -1 },
+            },
+          ],
+        },
+        generatedBy
+      )
+    ).rejects.toThrow();
+  });
+
+  test("import replaces gate policy rather than merging two versions of it", async () => {
+    const manifest = await exportTestingProject(
+      { ...snapshot(), quarantine, aggregateAssertions },
+      generatedBy
+    );
+    const current: TestingProjectSnapshot = {
+      ...portable(manifest),
+      quarantine: [{ testCaseId: "other", reason: "local only", quarantinedAt: timestamp }],
+    };
+    const applied = await applyTestingProjectImport(current, manifest);
+    expect(applied.quarantine).toEqual(quarantine);
+    expect(applied.aggregateAssertions).toEqual(aggregateAssertions);
+  });
+});

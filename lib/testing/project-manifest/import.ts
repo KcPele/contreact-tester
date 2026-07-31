@@ -177,6 +177,15 @@ function buildPreview(
       ...optionalCollection(
         "contractSuites", mergeCollection(current.contractSuites ?? [], contractSuites)
       ),
+      // Gate policy is replaced rather than merged. Quarantine and thresholds
+      // are one agreed decision, and a union of two versions would produce a
+      // policy nobody approved — including re-quarantining a case the
+      // committed project deliberately released.
+      ...optionalCollection("quarantine", structuredClone(manifest.quarantine ?? current.quarantine ?? [])),
+      ...optionalCollection(
+        "aggregateAssertions",
+        structuredClone(manifest.aggregateAssertions ?? current.aggregateAssertions ?? [])
+      ),
     },
   };
 }
@@ -231,12 +240,14 @@ export async function applyTestingProjectImport(
   }
   const {
     backend, endpoints, testCases, suites, workflows, environments, dataTables,
-    contracts, contractTestCases, contractSuites,
+    contracts, contractTestCases, contractSuites, quarantine, aggregateAssertions,
   } = validated.manifest;
   return structuredClone({
     backend, endpoints, testCases, suites, workflows, environments, dataTables,
     ...(contracts ? { contracts } : {}),
     ...(contractTestCases ? { contractTestCases } : {}),
     ...(contractSuites ? { contractSuites } : {}),
+    ...(quarantine ? { quarantine } : {}),
+    ...(aggregateAssertions ? { aggregateAssertions } : {}),
   });
 }

@@ -9,6 +9,7 @@ import type {
 import type { ApiTestWorkflowDefinition } from "../workflow-definitions";
 import type { ContractTestCase, ContractTestSuite } from "../contract-types";
 import type { QuarantineEntry } from "../quarantine";
+import type { AggregateAssertion } from "../aggregate-assertions";
 
 export const TESTING_PROJECT_SCHEMA_VERSION = 1 as const;
 
@@ -83,6 +84,12 @@ export type TestingProjectContent = {
   contractSuites?: ContractTestSuite[];
   /** Cases excluded from the gate. Committed so CI honours the same list. */
   quarantine?: QuarantineEntry[];
+  /**
+   * Run-level thresholds. They travel with the project for the same reason
+   * quarantine does: the pipeline must gate on the criteria the team agreed on,
+   * not on whatever the pipeline author remembered to pass on the command line.
+   */
+  aggregateAssertions?: AggregateAssertion[];
 };
 
 export type TestingProjectManifest = TestingProjectContent & {

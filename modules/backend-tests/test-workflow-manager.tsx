@@ -1,8 +1,10 @@
 "use client";
 
-import { Plus, Workflow } from "lucide-react";
+import { Plus, Repeat, Workflow } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { StatefulSequenceDialog } from "./stateful-sequence-dialog";
+import { useStatefulSequences } from "./stateful-sequence-hook";
 import { TestWorkflowCard } from "./test-workflow-card";
 import { TestWorkflowEditorDialog } from "./test-workflow-editor-dialog";
 import { useTestWorkflowManager } from "./test-workflow-manager-hook";
@@ -17,6 +19,7 @@ export function TestWorkflowManager({
   execution: ApiTestExecution;
 }) {
   const manager = useTestWorkflowManager(backendId);
+  const sequences = useStatefulSequences(backendId, manager.catalog);
   const environmentNames = new Map(manager.environments.map((item) => [item.id, item.name]));
   const dataTableNames = new Map(manager.dataTables.map((item) => [item.id, item.name]));
   return (
@@ -27,6 +30,9 @@ export function TestWorkflowManager({
           <p className="text-sm text-muted-foreground">Reuse ordered setup, test, and teardown definitions for this backend.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={() => sequences.setOpen(true)}>
+            <Repeat data-icon="inline-start" /> Lifecycle sequences
+          </Button>
           <Button type="button" onClick={() => manager.openEditor(null)}>
             <Plus data-icon="inline-start" /> Add workflow
           </Button>
@@ -70,6 +76,15 @@ export function TestWorkflowManager({
           onOpenChange={manager.setEditorOpen}
         />
       )}
+      <StatefulSequenceDialog
+        open={sequences.open}
+        onOpenChange={sequences.setOpen}
+        plans={sequences.plans}
+        skipped={sequences.skipped}
+        creating={sequences.creating}
+        describe={sequences.describe}
+        onCreate={sequences.create}
+      />
     </section>
   );
 }

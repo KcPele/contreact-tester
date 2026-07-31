@@ -13,6 +13,7 @@ import { useAuthStore } from "@/lib/stores/auth-store";
 import { useContractsStore } from "@/lib/stores/contracts-store";
 import { useContractTestsStore } from "@/lib/stores/contract-tests-store";
 import { useQuarantineStore } from "@/lib/stores/quarantine-store";
+import { useGatePolicyStore } from "@/lib/stores/gate-policy-store";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
 import { useTestingDataStore } from "@/lib/stores/testing-data-store";
 import { useTestWorkflowsStore } from "@/lib/stores/test-workflows-store";
@@ -85,6 +86,7 @@ export function useProjectManifestTransfer(backendId: string) {
   const contractTestCases = useContractTestsStore((state) => state.testCases);
   const contractSuites = useContractTestsStore((state) => state.suites);
   const quarantine = useQuarantineStore((state) => state.byBackend[backendId] ?? []);
+  const aggregateAssertions = useGatePolicyStore((state) => state.byBackend[backendId] ?? []);
   const [conflictPolicy, setConflictPolicy] = useState<TestingProjectConflictPolicy>("skip");
   const [manifestText, setManifestText] = useState<string | null>(null);
   const [filename, setFilename] = useState<string | null>(null);
@@ -99,6 +101,7 @@ export function useProjectManifestTransfer(backendId: string) {
     contractTestCases,
     contractSuites,
     quarantine,
+    aggregateAssertions,
     defaultBackendId,
     endpoints,
     testCases,
@@ -112,6 +115,7 @@ export function useProjectManifestTransfer(backendId: string) {
     contractTestCases,
     contractSuites,
     quarantine,
+    aggregateAssertions,
     dataTables,
     defaultBackendId,
     endpoints,

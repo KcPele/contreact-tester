@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { aggregateAssertionsSchema } from "../aggregate-schema";
 import { normalizeAssertion } from "../assertion-normalization";
 import { parseBodyPathSegments } from "../body-path";
 import { normalizeRequestMutationPlan } from "../request-mutation-normalization";
 import type { ApiTestCase, RequestMutationPlan } from "../types";
 import { canonicalStringify, digestTestingProjectContent, manifestContent } from "./canonical";
-import { UNSAFE_JSON_KEYS } from "./internal";
+import { pickOptionalContent, UNSAFE_JSON_KEYS } from "./internal";
 import { portableSchemaIsCanonical } from "./schema";
 import {
   contractTestCaseSchema,
@@ -234,6 +235,7 @@ const manifestSchema = z.strictObject({
     quarantinedAt: timestamp,
     quarantinedBy: z.string().trim().max(200).optional(),
   })).max(2_000).optional(),
+  aggregateAssertions: aggregateAssertionsSchema.optional(),
   contentDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
 });
 
@@ -479,16 +481,9 @@ export async function validateTestingProjectManifest(value: unknown): Promise<Ma
     workflows: rawRecord.workflows,
     environments: rawRecord.environments,
     dataTables: rawRecord.dataTables,
-    // Mirrors manifestContent: optional collections are digested only when
-    // present, so a manifest predating contract testing keeps its digest.
-    ...(rawRecord.contracts !== undefined ? { contracts: rawRecord.contracts } : {}),
-    ...(rawRecord.contractTestCases !== undefined
-      ? { contractTestCases: rawRecord.contractTestCases }
-      : {}),
-    ...(rawRecord.contractSuites !== undefined
-      ? { contractSuites: rawRecord.contractSuites }
-      : {}),
-    ...(rawRecord.quarantine !== undefined ? { quarantine: rawRecord.quarantine } : {}),
+    // Shares manifestContent's list, so the two can never drift into digesting
+    // different sets of keys.
+    ...pickOptionalContent(rawRecord),
   };
   const suppliedDigest = rawRecord.contentDigest;
   const rawDigest = await digestTestingProjectContent(rawContent);

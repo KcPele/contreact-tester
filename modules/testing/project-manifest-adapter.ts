@@ -27,6 +27,7 @@ import type {
 } from "@/lib/testing/contract-types";
 import type { JsonValue } from "@/lib/testing/types";
 import type { QuarantineEntry } from "@/lib/testing/quarantine";
+import type { AggregateAssertion } from "@/lib/testing/aggregate-assertions";
 import type { SavedContract } from "@/modules/dashboard/types";
 
 export type TestingProjectStoreSnapshot = {
@@ -43,6 +44,7 @@ export type TestingProjectStoreSnapshot = {
   contractTestCases?: readonly ContractTestCase[];
   contractSuites?: readonly ContractTestSuite[];
   quarantine?: readonly QuarantineEntry[];
+  aggregateAssertions?: readonly AggregateAssertion[];
 };
 
 export type TestingProjectStoreCollections = {
@@ -121,6 +123,15 @@ export function selectBackendTestingProject(
     // that disagreed with the dashboard would be worse than no gate.
     ...(source.quarantine && source.quarantine.length > 0
       ? { quarantine: structuredClone(source.quarantine) as QuarantineEntry[] }
+      : {}),
+    // Run thresholds travel for the same reason: the pipeline must gate on the
+    // criteria the team agreed on, not on flags a pipeline author remembered.
+    ...(source.aggregateAssertions && source.aggregateAssertions.length > 0
+      ? {
+          aggregateAssertions: structuredClone(
+            source.aggregateAssertions
+          ) as AggregateAssertion[],
+        }
       : {}),
   };
 }

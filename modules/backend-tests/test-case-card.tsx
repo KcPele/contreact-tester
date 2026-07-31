@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Pencil, Trash2 } from "lucide-react";
+import { Copy, Lightbulb, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import type { ApiTestCase } from "@/lib/testing/types";
+import { AssertionSuggestionsDialog } from "./assertion-suggestions-dialog";
 import { TestCaseEditorDialog } from "./test-case-editor-dialog";
 import { useTestCaseCard } from "./test-case-card-hook";
 
@@ -67,6 +68,10 @@ export function TestCaseCard({ testCase }: { testCase: ApiTestCase }) {
             <Pencil data-icon="inline-start" />
             Edit
           </Button>
+          <Button variant="ghost" size="xs" onClick={() => card.setSuggesting(true)}>
+            <Lightbulb data-icon="inline-start" />
+            Suggest
+          </Button>
           <Button variant="ghost" size="xs" onClick={card.duplicate}>
             <Copy data-icon="inline-start" />
             Duplicate
@@ -90,6 +95,12 @@ export function TestCaseCard({ testCase }: { testCase: ApiTestCase }) {
           onOpenChange={card.setEditing}
         />
       ) : null}
+
+      <AssertionSuggestionsDialog
+        testCase={testCase}
+        open={card.suggesting}
+        onOpenChange={card.setSuggesting}
+      />
 
       <Dialog open={card.confirmDelete} onOpenChange={card.setConfirmDelete}>
         <DialogContent>

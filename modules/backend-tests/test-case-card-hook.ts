@@ -10,6 +10,7 @@ export function useTestCaseCard(testCase: ApiTestCase) {
   const removeTestCase = useApiTestsStore((state) => state.removeTestCase);
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
   const enabledAssertions = testCase.assertions.filter(
     (assertion) => assertion.enabled
   ).length;
@@ -19,6 +20,8 @@ export function useTestCaseCard(testCase: ApiTestCase) {
     setEditing,
     confirmDelete,
     setConfirmDelete,
+    suggesting,
+    setSuggesting,
     enabledAssertions,
     toggle: (enabled: boolean) => toggleTestCase(testCase.id, enabled),
     duplicate: () => duplicateTestCase(testCase.id),

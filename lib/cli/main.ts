@@ -13,7 +13,16 @@ import { runPackCommand } from "./pack-command";
 import { applyShard, selectAffected } from "./selection";
 import { parseArgs, type CliOptions } from "./args";
 import { exitCodeFor, formatCliReport, quarantineNote, reporterFiles } from "./reporters";
-import type { QuarantineEntry } from "@/lib/testing/quarantine";
+import type { TestingProjectContent } from "@/lib/testing/project-manifest";
+import {
+  analysisGateFailed,
+  analyzeRun,
+  formatRunAnalysis,
+  shrinkRunFailures,
+} from "./run-analysis";
+import { lintProject } from "./lint-command";
+import { createShrinkExecutor } from "./shrink-executor";
+import type { ShrinkResult } from "@/lib/testing/shrink";
 import { resolveRuntimeConfig, type CliEnvironment } from "./runtime-config";
 import { planContractRuns, runContractPlans } from "./run-contracts";
 import { runProject, selectCases } from "./run-project";
@@ -62,6 +71,17 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
     return EXIT_UNUSABLE;
   }
   const content = loaded.manifest;
+
+  if (options.command === "lint") {
+    const outcome = lintProject(content, {
+      ...(options.minScoreBasisPoints !== undefined
+        ? { minScoreBasisPoints: options.minScoreBasisPoints }
+        : {}),
+      ...(options.failOnError ? { failOnError: true } : {}),
+    });
+    io.stdout(outcome.text);
+    return outcome.failed ? EXIT_FAILURES : EXIT_OK;
+  }
 
   if (options.command === "mock") {
     const server = await startMockServer(content, { port: options.port });
@@ -168,7 +188,20 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
     fetchImplementation: io.fetchImplementation,
   });
 
-  return reportRuns([run], options, io, reportedPathFor(options.manifestPath), content);
+  // Shrinking replays requests, so it runs only when asked for and only after
+  // the verdict is already decided — it can never change a pass into a fail.
+  const shrunk = options.shrink
+    ? await shrinkRunFailures({
+        run,
+        content,
+        execute: createShrinkExecutor({
+          timeoutMs: options.timeoutMs,
+          ...(io.fetchImplementation ? { fetchImplementation: io.fetchImplementation } : {}),
+        }),
+      })
+    : [];
+
+  return reportRuns([run], options, io, reportedPathFor(options.manifestPath), content, shrunk);
 }
 
 /**
@@ -190,7 +223,8 @@ async function reportRuns(
   options: CliOptions,
   io: CliIo,
   reportedPath: string,
-  content?: { quarantine?: readonly QuarantineEntry[] }
+  content?: TestingProjectContent,
+  shrunk: readonly ShrinkResult[] = []
 ): Promise<number> {
   if (runs.length === 0) {
     io.stderr("No enabled test cases matched the selection.");
@@ -198,12 +232,20 @@ async function reportRuns(
   }
 
   const quarantined = content?.quarantine ?? [];
+  let thresholdsFailed = false;
 
   for (const run of runs) {
     if (options.reporters.includes("cli")) io.stdout(formatCliReport(run));
 
     const note = quarantineNote(run, quarantined);
     if (note) io.stdout(note);
+
+    if (content) {
+      const analysis = { ...analyzeRun(run, content), shrunk: [...shrunk] };
+      const text = formatRunAnalysis(analysis);
+      if (text.trim().length > 0) io.stdout(text);
+      if (analysisGateFailed(analysis)) thresholdsFailed = true;
+    }
 
     if (isGithubActions(io.environment)) {
       for (const annotation of githubAnnotations(run, reportedPath)) {
@@ -224,9 +266,8 @@ async function reportRuns(
   }
 
   await notifyRuns(runs, options, io);
-  return runs.every((run) => exitCodeFor(run, quarantined) === 0)
-    ? EXIT_OK
-    : EXIT_FAILURES;
+  const casesPassed = runs.every((run) => exitCodeFor(run, quarantined) === 0);
+  return casesPassed && !thresholdsFailed ? EXIT_OK : EXIT_FAILURES;
 }
 
 /**

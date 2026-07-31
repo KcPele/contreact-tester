@@ -37,6 +37,7 @@ import {
 import type { ParsedSpec } from "@/lib/swagger/types";
 import { cn } from "@/lib/utils";
 import { fetchOpenApiDocument } from "./openapi-url-import";
+import { SwaggerQualitySummary } from "./swagger-quality-summary";
 
 const ACTION_LABELS = {
   create: "new",
@@ -249,6 +250,12 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
     reset();
   }
 
+  // Every operation the spec describes, not only the selected ones: the score
+  // is a property of the document, and it must not move as boxes are ticked.
+  const plannedEndpoints = useMemo(
+    () => (plan?.actions ?? []).map((action) => action.endpoint),
+    [plan]
+  );
   const allNonConflicts = plan?.actions.filter((action) => action.kind !== "conflict") ?? [];
   const allSelected =
     allNonConflicts.length > 0 && allNonConflicts.every((action) => selected.has(action.key));
@@ -421,6 +428,8 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
                   </p>
                 )}
               </div>
+
+              <SwaggerQualitySummary endpoints={plannedEndpoints} />
 
               {spec.warnings.length > 0 || authHints.length > 0 ? (
                 <Alert>

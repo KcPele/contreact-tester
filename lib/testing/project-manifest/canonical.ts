@@ -1,5 +1,5 @@
 import type { TestingProjectContent, TestingProjectManifest } from "./types";
-import { UNSAFE_JSON_KEYS } from "./internal";
+import { pickOptionalContent, UNSAFE_JSON_KEYS } from "./internal";
 
 function canonicalValue(value: unknown, ancestors: WeakSet<object>): string {
   if (value === null || typeof value === "boolean" || typeof value === "string") {
@@ -45,12 +45,7 @@ export function manifestContent(manifest: Omit<TestingProjectManifest, "contentD
     workflows: manifest.workflows,
     environments: manifest.environments,
     dataTables: manifest.dataTables,
-    // Optional collections are only digested when present, so a manifest
-    // written before contract testing keeps its original digest.
-    ...(manifest.contracts ? { contracts: manifest.contracts } : {}),
-    ...(manifest.contractTestCases ? { contractTestCases: manifest.contractTestCases } : {}),
-    ...(manifest.contractSuites ? { contractSuites: manifest.contractSuites } : {}),
-    ...(manifest.quarantine ? { quarantine: manifest.quarantine } : {}),
+    ...pickOptionalContent(manifest),
   };
 }
 

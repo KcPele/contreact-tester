@@ -353,6 +353,38 @@ export const DOC_SECTIONS: DocSection[] = [
     ],
   },
   {
+    id: "robust-testing",
+    title: "Robust tests and generation",
+    detailSlug: "robust-testing",
+    paragraphs: [
+      "A suite of green cases can still be worthless. It can pass because nothing was measured, cover only the statuses somebody remembered to document, and report failures nobody can act on. Run thresholds, drift detection, failure minimising, lifecycle sequences, and a spec lint attack each of those separately.",
+      "Nothing here reports a pass because it could not take a measurement. An unmeasurable threshold, an endpoint that documents no responses, and a spec with nothing to check all say so rather than counting as success.",
+    ],
+    bullets: [
+      {
+        term: "Run thresholds",
+        text: "p95, error rate, throughput, and a drift ceiling, gated once per backend and carried into CI with the project.",
+      },
+      {
+        term: "Undocumented behaviour",
+        text: "Flags any status, media type, or response field the spec never declared — the drift no schema assertion catches.",
+      },
+      {
+        term: "Minimise failure",
+        text: "Replays reduced requests until only the part that causes the failure is left, checking the same assertions still fail.",
+      },
+      {
+        term: "Lifecycle sequences",
+        text: "Generates create, read, update, and delete as one ordered run, with the delete in teardown so nothing leaks.",
+      },
+      {
+        term: "Spec quality",
+        text: "Scores the documentation everything else is generated from, including which checklist statuses each operation is missing.",
+      },
+    ],
+    code: "pnpm dlx contract-tester-cli lint testing/ --min-score 80\npnpm dlx contract-tester-cli run testing/ --shrink",
+  },
+  {
     id: "headless-testing",
     title: "Headless testing and CI",
     detailSlug: "headless-testing",

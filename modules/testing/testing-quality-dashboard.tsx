@@ -1,13 +1,18 @@
 "use client";
 
+import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useQuarantineStore } from "@/lib/stores/quarantine-store";
+import { useGatePolicyStore } from "@/lib/stores/gate-policy-store";
 import { QualityBaseline } from "./quality-baseline";
 import { QualityCoverage } from "./quality-coverage";
 import { QualityFlakyTests } from "./quality-flaky-tests";
 import { QualityKpiRow } from "./quality-kpi-row";
 import { QualityQuarantine } from "./quality-quarantine";
 import { QualityRunComparison } from "./quality-run-comparison";
+import { QualitySpecLint } from "./quality-spec-lint";
+import { QualityThresholds } from "./quality-thresholds";
+import { QualityUndocumented } from "./quality-undocumented";
 import { QualityTaxonomy } from "./quality-taxonomy";
 import { QualityTrends } from "./quality-trends";
 import { useTestingQuality } from "./use-testing-quality";
@@ -23,6 +28,9 @@ import { useTestingQuality } from "./use-testing-quality";
 export function TestingQualityDashboard({ backendId }: { backendId: string }) {
   const quality = useTestingQuality(backendId);
   const release = useQuarantineStore((state) => state.release);
+  const saveThreshold = useGatePolicyStore((state) => state.save);
+  const removeThreshold = useGatePolicyStore((state) => state.remove);
+  const setEnabled = useGatePolicyStore((state) => state.setEnabled);
 
   if (!quality.hydrated) return <Skeleton className="min-h-[28rem] rounded-xl" />;
 
@@ -54,6 +62,20 @@ export function TestingQualityDashboard({ backendId }: { backendId: string }) {
       </div>
 
       <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+        <QualityThresholds
+          assertions={quality.gateAssertions}
+          report={quality.thresholds}
+          onToggle={(assertionId, enabled) => setEnabled(backendId, assertionId, enabled)}
+          onRemove={(assertionId) => removeThreshold(backendId, assertionId)}
+          onAddSuggested={(assertion) => {
+            const result = saveThreshold(backendId, assertion);
+            if (!result.ok) toast.error(result.errors[0]?.message ?? "That threshold is not valid.");
+          }}
+        />
+        <QualitySpecLint report={quality.specQuality} />
+      </div>
+
+      <div className="grid min-w-0 gap-4 xl:grid-cols-2">
         <QualityFlakyTests
           tests={quality.flaky}
           caseNames={quality.caseNames}
@@ -61,6 +83,8 @@ export function TestingQualityDashboard({ backendId }: { backendId: string }) {
         />
         <QualityCoverage coverage={quality.coverage} />
       </div>
+
+      <QualityUndocumented report={quality.undocumented} />
 
     </section>
   );

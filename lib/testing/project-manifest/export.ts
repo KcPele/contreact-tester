@@ -136,6 +136,19 @@ export async function exportTestingProject(
       columns: [...table.columns].sort(compareCanonicalText),
       rows: byId(table.rows).map((row) => ({ ...structuredClone(row) })),
     })),
+    // Gate policy travels with the project. Without this, CI would run the
+    // cases the app quarantined and ignore the thresholds the team agreed on,
+    // and the pipeline's verdict would not be the dashboard's verdict.
+    ...(snapshot.quarantine && snapshot.quarantine.length > 0
+      ? {
+          quarantine: [...snapshot.quarantine].sort((left, right) =>
+            compareCanonicalText(left.testCaseId, right.testCaseId)
+          ),
+        }
+      : {}),
+    ...(snapshot.aggregateAssertions && snapshot.aggregateAssertions.length > 0
+      ? { aggregateAssertions: byId(snapshot.aggregateAssertions) }
+      : {}),
   };
   const contentDigest = await digestTestingProjectContent(manifestContent(unsigned));
   const candidate = { ...unsigned, contentDigest } as TestingProjectManifest;

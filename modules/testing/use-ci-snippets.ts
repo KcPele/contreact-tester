@@ -66,8 +66,15 @@ export function useCiSnippets(fileName: string) {
         ].join("\n"),
       },
       {
+        id: "lint",
+        title: "4. Gate on spec quality",
+        description:
+          "Coverage cannot mean more than the documentation it was derived from. This sends no request and needs no base URL.",
+        command: `pnpm dlx ${CLI_PACKAGE} lint testing/ --min-score 80`,
+      },
+      {
         id: "mock",
-        title: "4. Serve a mock instead",
+        title: "5. Serve a mock instead",
         description:
           "Answers with responses shaped by your imported schemas. Use it to build against an endpoint before it ships, or as the target for a pull request gate so merges never depend on a shared environment.",
         command: `pnpm dlx ${CLI_PACKAGE} mock testing/ --port 4010`,

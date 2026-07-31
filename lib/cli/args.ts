@@ -4,7 +4,7 @@ import { parseShard } from "./selection";
 export const REPORTERS = ["cli", "json", "junit", "html", "sarif"] as const;
 export type Reporter = (typeof REPORTERS)[number];
 
-export type CliCommand = "run" | "mock" | "unpack" | "pack";
+export type CliCommand = "run" | "mock" | "unpack" | "pack" | "lint";
 
 export type CliOptions = {
   command: CliCommand;
@@ -30,6 +30,12 @@ export type CliOptions = {
   /** `run` only: post a summary to a chat webhook. */
   notifyUrl?: string;
   notifyOn: "always" | "on-failure";
+  /** `run` only: minimise each failing request before reporting it. */
+  shrink?: boolean;
+  /** `lint` only: minimum spec quality score in basis points. */
+  minScoreBasisPoints?: number;
+  /** `lint` only: fail on any error-level finding regardless of score. */
+  failOnError?: boolean;
 };
 
 export type ArgsResult =
@@ -41,6 +47,7 @@ const HELP = `contract-tester — run a portable testing project headlessly
 Usage:
   contract-tester run <project> [options]
   contract-tester mock <project> [--port <n>]
+  contract-tester lint <project> [--min-score <percent>] [--fail-on-error]
   contract-tester unpack <manifest.json> <directory>
   contract-tester pack <directory> <manifest.json>
 
@@ -60,6 +67,9 @@ Options:
   --workflow <id>       Run one workflow by id
   --notify <url>        Post a run summary to an https chat webhook
   --notify-on <when>    always | on-failure (default: on-failure)
+  --shrink              Minimise each failing request before reporting it
+  --min-score <percent> Fail the lint below this spec quality score (lint only)
+  --fail-on-error       Fail the lint on any error-level finding (lint only)
   -h, --help            Show this help
 
 Environment:
@@ -96,7 +106,7 @@ export function parseArgs(argv: readonly string[]): ArgsResult {
     return { ok: false, message: HELP };
   }
   const [command, ...rest] = argv;
-  const commands: CliCommand[] = ["run", "mock", "unpack", "pack"];
+  const commands: CliCommand[] = ["run", "mock", "unpack", "pack", "lint"];
   if (!commands.includes(command as CliCommand)) {
     return {
       ok: false,
@@ -128,6 +138,14 @@ export function parseArgs(argv: readonly string[]): ArgsResult {
     }
     if (argument === "--workflows") {
       options.runWorkflows = true;
+      continue;
+    }
+    if (argument === "--shrink") {
+      options.shrink = true;
+      continue;
+    }
+    if (argument === "--fail-on-error") {
+      options.failOnError = true;
       continue;
     }
     const value = rest[index + 1];
@@ -173,6 +191,14 @@ export function parseArgs(argv: readonly string[]): ArgsResult {
           return { ok: false, message: "--notify-on must be always or on-failure." };
         }
         options.notifyOn = value;
+        break;
+      }
+      case "--min-score": {
+        const score = z.coerce.number().min(0).max(100).safeParse(value);
+        if (!score.success) {
+          return { ok: false, message: "--min-score must be a percentage between 0 and 100." };
+        }
+        options.minScoreBasisPoints = Math.round(score.data * 100);
         break;
       }
       case "--changed": {

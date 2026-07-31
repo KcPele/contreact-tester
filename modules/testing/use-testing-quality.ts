@@ -19,6 +19,10 @@ import { aggregateCoverageTaxonomy } from "@/lib/testing/coverage-taxonomy";
 import { buildQualityKpis } from "@/lib/testing/quality-kpis";
 import { buildQuarantineViews } from "@/lib/testing/quarantine";
 import { selectQuarantine, useQuarantineStore } from "@/lib/stores/quarantine-store";
+import { useGatePolicyStore } from "@/lib/stores/gate-policy-store";
+import { evaluateAggregateAssertions } from "@/lib/testing/aggregate-assertions";
+import { analyzeUndocumentedBehaviour } from "@/lib/testing/undocumented-behaviour";
+import { lintSpecQuality } from "@/lib/testing/spec-quality";
 
 export function useTestingQuality(backendId: string) {
   const hydrated = useHydrated();
@@ -27,6 +31,7 @@ export function useTestingQuality(backendId: string) {
   const allRuns = useTestRunsStore((state) => state.runs);
   const defaultProfileId = useAuthStore((state) => state.defaultProfileId);
   const quarantineState = useQuarantineStore((state) => state.byBackend);
+  const gateState = useGatePolicyStore((state) => state.byBackend);
 
   return useMemo(() => {
     const backendEndpoints = endpoints.filter(
@@ -66,9 +71,28 @@ export function useTestingQuality(backendId: string) {
       names: caseNames,
       now: new Date(),
     });
+    // Undocumented behaviour and thresholds describe the latest run; spec
+    // quality describes the documentation and holds even before a first run.
+    const latestRun = runs[0];
+    const undocumented = latestRun
+      ? analyzeUndocumentedBehaviour({ endpoints: backendEndpoints, run: latestRun })
+      : undefined;
+    const gateAssertions = gateState[backendId] ?? [];
+    const thresholds = latestRun
+      ? evaluateAggregateAssertions(gateAssertions, {
+          run: latestRun,
+          excludedCaseIds: (quarantineState[backendId] ?? []).map((entry) => entry.testCaseId),
+          ...(undocumented ? { undocumentedFindingCount: undocumented.findings.length } : {}),
+        })
+      : undefined;
+
     return {
       hydrated,
       runs,
+      gateAssertions,
+      thresholds,
+      undocumented,
+      specQuality: lintSpecQuality(backendEndpoints),
       trend,
       comparison,
       comparisonError,
@@ -94,6 +118,6 @@ export function useTestingQuality(backendId: string) {
     };
   }, [
     allRuns, backendId, defaultProfileId, endpoints, hydrated, testCases,
-    quarantineState,
+    quarantineState, gateState,
   ]);
 }

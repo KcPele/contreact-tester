@@ -62,7 +62,39 @@ export const headlessTestingDetail: DocDetail = {
         { term: "--changed <list>", text: "Narrow the run to the endpoints and tests whose files changed. Anything it cannot map safely runs the full set." },
         { term: "--timeout <ms>", text: "Per-case timeout. Defaults to 30000." },
         { term: "--no-stop-on-failure", text: "Keep going after the first failure." },
+        { term: "--shrink", text: "Replay each failing request with parts removed and report the smallest one that still fails the same way." },
       ],
+    },
+    {
+      id: "run-analysis",
+      title: "What the run reports beyond pass and fail",
+      paragraphs: [
+        "Every run also evaluates the thresholds the project carries and compares each response against what the endpoint documents. Both appear under the case results, and a breached threshold fails the build exactly like a failed assertion.",
+      ],
+      items: [
+        { term: "Run thresholds", text: "Authored in the app and carried in the project, so CI gates on the criteria the team agreed on rather than on flags a pipeline author passed." },
+        { term: "Not measured", text: "A threshold with no sample reports that and never fails the build. A gate that passes because nothing was sampled is worse than no gate." },
+        { term: "Undocumented behaviour", text: "Statuses, media types, and response fields the spec never declared. Endpoints documenting no responses are reported as unchecked, not clean." },
+        { term: "Minimised failures", text: "Printed with --shrink: which parts were removed, the smallest failing request, and whether the replay budget ran out." },
+      ],
+      note: "Headless requests carry only what a committed project carries, so shrinking has less to remove in CI than it does in the app.",
+    },
+    {
+      id: "spec-lint",
+      title: "Linting the spec",
+      paragraphs: [
+        "Coverage cannot mean more than the documentation it was derived from, so the same pipeline can gate on spec quality. The lint sends no request and needs no base URL.",
+      ],
+      code: [
+        "pnpm dlx contract-tester-cli lint testing/",
+        "pnpm dlx contract-tester-cli lint testing/ --min-score 80",
+        "pnpm dlx contract-tester-cli lint testing/ --fail-on-error",
+      ].join("\n"),
+      items: [
+        { term: "--min-score <percent>", text: "Fails below this weighted score. A project with nothing checkable fails rather than passing by default." },
+        { term: "--fail-on-error", text: "Fails on any error-level finding regardless of score — an untyped schema is not offset by good descriptions elsewhere." },
+      ],
+      note: "Descriptions and examples are not scored headlessly: a committed project excludes them by design, so failing on them would report a gap nobody can fix.",
     },
     {
       id: "contract-tests",
