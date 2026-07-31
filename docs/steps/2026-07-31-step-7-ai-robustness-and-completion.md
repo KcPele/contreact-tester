@@ -144,6 +144,22 @@ findings, each phrased as a question rather than an instruction, and nothing is
 deleted. "Never failed" is reported only once there is enough history for it to
 say something about the test rather than about the history.
 
+## A second defect, found by writing the docs
+
+`.env.example` still advertised `moonshotai/kimi-k2` — the exact model whose
+missing structured-output support caused the 2026-07-29 debugging session — and
+listed none of the AI settings.
+
+Worse, `readAiAnalysisConfig` delegates to `readSupervisedAgentConfig`, which
+**required** `OPENROUTER_AGENT_MODEL`. So on a fresh install all three routes
+this step connected threw "Supervised AI agent server configuration is invalid",
+including explain-failure and coverage-gaps, which use no tools at all — an
+error naming a setting that had nothing to do with the failure.
+
+The agent model now falls back to `AI_DEFAULT_MODEL` and then to a
+structured-output-capable default, so one variable configures everything. An
+explicit allowlist is still enforced.
+
 ## A defect found while verifying
 
 **The test suite was running twice.** `next build` copies sources into
@@ -157,7 +173,7 @@ reported "2268 tests" was really ~1134**; that document has been corrected.
 
 ## Verification
 
-**Gate:** 1201 tests across 130 files (real count, no duplication), `tsc` clean,
+**Gate:** 1205 tests across 130 files (real count, no duplication), `tsc` clean,
 ESLint clean, `pnpm build` succeeds.
 
 **Reason plumbing** exercised through the real generation path: a model listed

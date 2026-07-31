@@ -88,3 +88,35 @@ describe("supervised agent server configuration", () => {
     now.mockRestore();
   });
 });
+
+describe("model configuration on a fresh install", () => {
+  it("does not demand an agent model when only the general default is set", () => {
+    // explain-failure and coverage-gaps use no tools, but they read this
+    // config. Requiring an *agent* model made them fail closed on a fresh
+    // install with a message that pointed at the wrong setting.
+    const config = readSupervisedAgentConfig({ AI_DEFAULT_MODEL: "openai/gpt-4o" });
+    expect(config.defaultModel).toBe("openai/gpt-4o");
+    expect(config.allowedModels).toEqual(["openai/gpt-4o"]);
+  });
+
+  it("falls back to a structured-output model when nothing is configured", () => {
+    expect(readSupervisedAgentConfig({}).defaultModel).toBe("openai/gpt-4o-mini");
+  });
+
+  it("prefers an explicit agent model over the general default", () => {
+    const config = readSupervisedAgentConfig({
+      AI_DEFAULT_MODEL: "openai/gpt-4o-mini",
+      OPENROUTER_AGENT_MODEL: "openai/gpt-4o",
+    });
+    expect(config.defaultModel).toBe("openai/gpt-4o");
+  });
+
+  it("still rejects an agent model outside an explicit allowlist", () => {
+    expect(() =>
+      readSupervisedAgentConfig({
+        OPENROUTER_AGENT_MODEL: "openai/gpt-4o",
+        OPENROUTER_AGENT_ALLOWED_MODELS: "openai/gpt-4o-mini",
+      })
+    ).toThrow();
+  });
+});

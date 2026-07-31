@@ -5,6 +5,32 @@ import { AiGatewayError } from "@/lib/ai/errors";
 import type { AiPrivacyPreferences, AiProviderPreferences } from "@/lib/ai/types";
 
 const csv = z.string().transform((value) => value.split(",").map((item) => item.trim()).filter(Boolean));
+
+/**
+ * Kept in step with `lib/ai/draft-policy.ts`. Both must support strict
+ * structured output, and the agent additionally needs tool calling.
+ */
+const DEFAULT_AGENT_MODEL = "openai/gpt-4o-mini";
+
+/**
+ * The agent model falls back to the general default.
+ *
+ * It used to be required, which meant explain-failure and coverage-gaps — which
+ * use no tools at all — refused to run on a fresh install unless an *agent*
+ * model was named. One `AI_DEFAULT_MODEL` now configures everything, and a team
+ * that wants a distinct agent model can still set one.
+ */
+function defaultAgentModel(
+  environment: Record<string, string | undefined>
+): string | undefined {
+  const configured =
+    environment.OPENROUTER_AGENT_MODEL ??
+    environment.AI_DEFAULT_MODEL ??
+    environment.NEXT_PUBLIC_DEFAULT_AI_MODEL;
+  const trimmed = configured?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed : undefined;
+}
+
 const environmentSchema = z.object({
   OPENROUTER_AGENT_MODEL: z.string().trim().min(1).max(256),
   OPENROUTER_AGENT_ALLOWED_MODELS: csv.optional(),
@@ -39,7 +65,10 @@ export type SupervisedAgentServerConfig = {
 export function readSupervisedAgentConfig(
   environment: Record<string, string | undefined> = process.env
 ): SupervisedAgentServerConfig {
-  const parsed = environmentSchema.safeParse(environment);
+  const parsed = environmentSchema.safeParse({
+    ...environment,
+    OPENROUTER_AGENT_MODEL: defaultAgentModel(environment) ?? DEFAULT_AGENT_MODEL,
+  });
   if (!parsed.success) {
     throw new AiGatewayError({
       code: "configuration_error",
