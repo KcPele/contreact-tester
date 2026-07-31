@@ -28,7 +28,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
 import { canApplyBasicAuthSuggestion } from "@/lib/swagger/auth";
-import { parseOpenApiText } from "@/lib/swagger/parse";
+import { formatNote, parseAnySpecText, type SpecFormat } from "@/lib/swagger/parse-any-spec";
 import {
   applyOpenApiImport,
   planOpenApiImport,
@@ -74,6 +74,7 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
   const [text, setText] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [spec, setSpec] = useState<ParsedSpec | null>(null);
+  const [specFormat, setSpecFormat] = useState<SpecFormat>("openapi");
   const [error, setError] = useState<string | null>(null);
   const [serverUrl, setServerUrl] = useState("");
   const [applyBaseUrl, setApplyBaseUrl] = useState(false);
@@ -148,7 +149,9 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
 
   function parse(textToParse: string) {
     try {
-      const parsed = parseOpenApiText(textToParse);
+      const detected = parseAnySpecText(textToParse);
+      const parsed = detected.spec;
+      setSpecFormat(detected.format);
       const initialServer = parsed.baseUrls[0] ?? "";
       const initialPlan = planOpenApiImport(parsed, profileId, endpoints, {
         serverUrl: initialServer || undefined,
@@ -390,7 +393,12 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
                 <div>
                   <p className="font-heading font-semibold">{spec.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    OpenAPI {spec.version} · {spec.operations.length} operations
+                    {specFormat === "openapi"
+                      ? `OpenAPI ${spec.version}`
+                      : specFormat === "asyncapi"
+                        ? `AsyncAPI ${spec.version}`
+                        : "Protobuf / gRPC"}{" "}
+                    · {spec.operations.length} operations
                   </p>
                 </div>
                 {spec.baseUrls.length > 0 ? (
@@ -428,6 +436,12 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
                   </p>
                 )}
               </div>
+
+              {formatNote(specFormat) ? (
+                <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+                  {formatNote(specFormat)}
+                </p>
+              ) : null}
 
               <SwaggerQualitySummary endpoints={plannedEndpoints} />
 

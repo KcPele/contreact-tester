@@ -21,6 +21,9 @@ import {
   shrinkRunFailures,
 } from "./run-analysis";
 import { lintProject } from "./lint-command";
+import { diffProjects } from "./diff-command";
+import { loadConsumerContracts } from "./load-consumers";
+import type { ConsumerContract } from "@/lib/contracts-api/consumer-contract";
 import { createShrinkExecutor } from "./shrink-executor";
 import type { ShrinkResult } from "@/lib/testing/shrink";
 import { resolveRuntimeConfig, type CliEnvironment } from "./runtime-config";
@@ -71,6 +74,33 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
     return EXIT_UNUSABLE;
   }
   const content = loaded.manifest;
+
+  if (options.command === "diff") {
+    // The baseline is the first path and the candidate is the second, matching
+    // `diff old new` everywhere else.
+    const candidate = await loadProject(options.outputPath ?? "");
+    if (!candidate.ok) {
+      for (const message of candidate.messages) io.stderr(message);
+      return EXIT_UNUSABLE;
+    }
+    let consumers: ConsumerContract[] = [];
+    if (options.consumersPath) {
+      const loaded = await loadConsumerContracts(options.consumersPath);
+      if (!loaded.ok) {
+        io.stderr(loaded.message);
+        return EXIT_UNUSABLE;
+      }
+      consumers = loaded.contracts;
+    }
+    const outcome = diffProjects({
+      before: content,
+      after: candidate.manifest,
+      consumers,
+      ...(options.failOnBreaking ? { failOnBreaking: true } : {}),
+    });
+    io.stdout(outcome.text);
+    return outcome.failed ? EXIT_FAILURES : EXIT_OK;
+  }
 
   if (options.command === "lint") {
     const outcome = lintProject(content, {

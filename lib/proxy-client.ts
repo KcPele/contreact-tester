@@ -3,6 +3,8 @@ import { parseJsonPreserving } from "@/lib/json";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import type { HttpMethod } from "@/lib/stores/endpoints-store";
 import { getPath } from "@/lib/utils";
+import { shapePaths } from "@/lib/contracts-api/traffic-recording";
+import { useTrafficStore } from "@/lib/stores/traffic-store";
 
 export type ProxyResult =
   | {
@@ -56,6 +58,7 @@ export async function proxyFetch({
   const headers: Record<string, string> = { ...extraHeaders };
   if (auth && token) headers.authorization = `Bearer ${token}`;
 
+  const startedAt = performance.now();
   const response = await fetch("/api/proxy", {
     method: "POST",
     signal,
@@ -99,6 +102,19 @@ export async function proxyFetch({
     });
   }
 
+  // Recording is off unless the backend has it switched on, and stores shape
+  // only — never a value. See lib/stores/traffic-store.ts.
+  recordExchange({
+    profileId: resolvedProfileId,
+    url,
+    method,
+    status: envelope.status,
+    headers,
+    body,
+    data,
+    durationMs: Math.round(performance.now() - startedAt),
+  });
+
   return {
     ok: envelope.ok,
     status: envelope.status,
@@ -106,6 +122,49 @@ export async function proxyFetch({
     data,
     bodyBytes: utf8BodyBytes(envelope.bodyText),
   };
+}
+
+/**
+ * Derives the recordable shape of one exchange.
+ *
+ * Kept beside the fetch rather than inside the store so the store never sees a
+ * real body: by the time anything is handed over it is already just paths.
+ */
+function recordExchange(input: {
+  profileId: string;
+  url: string;
+  method: string;
+  status: number;
+  headers: Record<string, string>;
+  body: unknown;
+  data: unknown;
+  durationMs: number;
+}): void {
+  const traffic = useTrafficStore.getState();
+  if (!traffic.recording[input.profileId]) return;
+  try {
+    const parsed = new URL(input.url, "https://proxy.invalid");
+    const requestBody =
+      typeof input.body === "string"
+        ? (JSON.parse(input.body) as unknown)
+        : input.body;
+    traffic.record(input.profileId, {
+      method: input.method,
+      path: parsed.pathname,
+      status: input.status,
+      parameters: [
+        ...[...parsed.searchParams.keys()].map((name) => `query:${name}`),
+        ...Object.keys(input.headers).map((name) => `header:${name.toLowerCase()}`),
+      ],
+      requestBodyPaths: shapePaths(requestBody),
+      responseBodyPaths: shapePaths(input.data),
+      durationMs: input.durationMs,
+      observedAt: new Date().toISOString(),
+    });
+  } catch {
+    // Recording is a convenience. A malformed URL or body must never fail the
+    // request it was observing.
+  }
 }
 
 /**

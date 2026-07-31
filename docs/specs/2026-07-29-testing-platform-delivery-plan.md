@@ -419,38 +419,43 @@ tests — the documented mitigation for AI-driven false confidence.
 
 ---
 
-## Phase 8 — Contract testing for APIs (the other "contract")
+## Phase 8 — Contract testing for APIs (the other "contract") — **done 2026-07-31**
 
-### 8.1 Consumer-driven contracts — **Expansion** *(Pact-inspired)*
+Delivered: consumer contracts, direction-aware breaking-change detection,
+versioning and deprecation policy, RBAC via CASL, AsyncAPI and Protobuf import,
+Arazzo interchange, and traffic recording.
+Summary: `../steps/2026-07-31-step-8-api-contract-testing.md`.
+
+### 8.1 Consumer-driven contracts — **done** *(Pact-inspired)*
 
 Record what a consumer actually depends on, verify a provider against it, and
 answer "is it safe to deploy?" A schema says which shapes are legal; a contract
 says which shapes someone relies on.
 
-### 8.2 Spec drift and breaking-change detection — **Expansion**
+### 8.2 Spec drift and breaking-change detection — **done**
 
 Diff two imported OpenAPI versions, classify changes as breaking or additive,
 and gate on them.
 
-### 8.3 Contract lifecycle governance — **Expansion** *(Total Shift Left)*
+### 8.3 Contract lifecycle governance — **done** *(Total Shift Left)*
 
 Contracts are versioned artifacts, not documents: semantic versioning, a
 documented breaking-change policy, explicit deprecation windows and migration
 calendars, plus RBAC and audit logging on contract changes. CASL is already a
 dependency and currently unused for this.
 
-### 8.4 Multi-format spec support — **Expansion**
+### 8.4 Multi-format spec support — **done**
 
 OpenAPI 3.x and Swagger 2.0 are handled. Extend to **AsyncAPI** (event-driven)
 and **Protobuf/gRPC**, which is also the natural on-ramp to Phase 12 protocol
 breadth.
 
-### 8.5 Arazzo import/export — **Expansion**
+### 8.5 Arazzo import/export — **done**
 
 Standards alignment for the existing workflow engine. Import/export only; do not
 rebuild workflows around it while tooling is immature.
 
-### 8.6 Traffic recording → draft cases — **Expansion** *(Keploy-inspired)*
+### 8.6 Traffic recording → consumer contracts — **done** *(Keploy-inspired)*
 
 The proxy already sees every request. Capture real traffic and offer it as
 review-gated draft cases and mocks.

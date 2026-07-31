@@ -3,6 +3,8 @@
 import { Plus, Repeat, Workflow } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { ArazzoTransferPanel } from "./arazzo-transfer-panel";
+import { useArazzoTransfer } from "./arazzo-transfer-hook";
 import { StatefulSequenceDialog } from "./stateful-sequence-dialog";
 import { useStatefulSequences } from "./stateful-sequence-hook";
 import { TestWorkflowCard } from "./test-workflow-card";
@@ -20,6 +22,7 @@ export function TestWorkflowManager({
 }) {
   const manager = useTestWorkflowManager(backendId);
   const sequences = useStatefulSequences(backendId, manager.catalog);
+  const arazzo = useArazzoTransfer(backendId);
   const environmentNames = new Map(manager.environments.map((item) => [item.id, item.name]));
   const dataTableNames = new Map(manager.dataTables.map((item) => [item.id, item.name]));
   return (
@@ -38,6 +41,8 @@ export function TestWorkflowManager({
           </Button>
         </div>
       </div>
+      <ArazzoTransferPanel backendId={backendId} />
+
       {manager.workflows.length === 0 ? (
         <Empty className="border">
           <EmptyHeader>
@@ -56,6 +61,7 @@ export function TestWorkflowManager({
               dataTableName={workflow.dataTableId ? dataTableNames.get(workflow.dataTableId) : undefined}
               onEdit={() => manager.openEditor(workflow)}
               onDuplicate={() => manager.duplicate(workflow.id)}
+              onExportArazzo={() => arazzo.exportWorkflow(workflow)}
               onDelete={() => manager.remove(workflow.id)}
               onToggle={(enabled) => manager.toggle(workflow.id, enabled)}
               onRun={() => execution.runWorkflow(workflow)}

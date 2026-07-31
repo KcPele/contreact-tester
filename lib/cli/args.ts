@@ -4,7 +4,7 @@ import { parseShard } from "./selection";
 export const REPORTERS = ["cli", "json", "junit", "html", "sarif"] as const;
 export type Reporter = (typeof REPORTERS)[number];
 
-export type CliCommand = "run" | "mock" | "unpack" | "pack" | "lint";
+export type CliCommand = "run" | "mock" | "unpack" | "pack" | "lint" | "diff";
 
 export type CliOptions = {
   command: CliCommand;
@@ -36,6 +36,10 @@ export type CliOptions = {
   minScoreBasisPoints?: number;
   /** `lint` only: fail on any error-level finding regardless of score. */
   failOnError?: boolean;
+  /** `diff` only: fail the build on any breaking change. */
+  failOnBreaking?: boolean;
+  /** `diff` only: path to recorded consumer contracts. */
+  consumersPath?: string;
 };
 
 export type ArgsResult =
@@ -48,6 +52,7 @@ Usage:
   contract-tester run <project> [options]
   contract-tester mock <project> [--port <n>]
   contract-tester lint <project> [--min-score <percent>] [--fail-on-error]
+  contract-tester diff <baseline> <project> [--consumers <file>] [--fail-on-breaking]
   contract-tester unpack <manifest.json> <directory>
   contract-tester pack <directory> <manifest.json>
 
@@ -70,6 +75,8 @@ Options:
   --shrink              Minimise each failing request before reporting it
   --min-score <percent> Fail the lint below this spec quality score (lint only)
   --fail-on-error       Fail the lint on any error-level finding (lint only)
+  --consumers <file>    Consumer contracts JSON to verify against (diff only)
+  --fail-on-breaking    Fail on any breaking API change (diff only)
   -h, --help            Show this help
 
 Environment:
@@ -106,7 +113,7 @@ export function parseArgs(argv: readonly string[]): ArgsResult {
     return { ok: false, message: HELP };
   }
   const [command, ...rest] = argv;
-  const commands: CliCommand[] = ["run", "mock", "unpack", "pack", "lint"];
+  const commands: CliCommand[] = ["run", "mock", "unpack", "pack", "lint", "diff"];
   if (!commands.includes(command as CliCommand)) {
     return {
       ok: false,
@@ -146,6 +153,10 @@ export function parseArgs(argv: readonly string[]): ArgsResult {
     }
     if (argument === "--fail-on-error") {
       options.failOnError = true;
+      continue;
+    }
+    if (argument === "--fail-on-breaking") {
+      options.failOnBreaking = true;
       continue;
     }
     const value = rest[index + 1];
@@ -193,6 +204,10 @@ export function parseArgs(argv: readonly string[]): ArgsResult {
         options.notifyOn = value;
         break;
       }
+      case "--consumers": {
+        options.consumersPath = value;
+        break;
+      }
       case "--min-score": {
         const score = z.coerce.number().min(0).max(100).safeParse(value);
         if (!score.success) {
@@ -226,12 +241,15 @@ export function parseArgs(argv: readonly string[]): ArgsResult {
     }
   }
 
-  const expected = options.command === "unpack" || options.command === "pack" ? 2 : 1;
+  const expected =
+    options.command === "unpack" || options.command === "pack" || options.command === "diff"
+      ? 2
+      : 1;
   if (positional.length !== expected) {
     return {
       ok: false,
       message: expected === 2
-        ? `${options.command} expects a source and a destination.\n\n${HELP}`
+        ? `${options.command} expects two paths.\n\n${HELP}`
         : `Expected exactly one project path.\n\n${HELP}`,
     };
   }

@@ -408,6 +408,34 @@ export const DOC_SECTIONS: DocSection[] = [
     code: "pnpm dlx contract-tester-cli lint testing/ --min-score 80\npnpm dlx contract-tester-cli run testing/ --shrink",
   },
   {
+    id: "api-contracts",
+    title: "API contracts and breaking changes",
+    detailSlug: "api-contracts",
+    paragraphs: [
+      "A schema says which shapes are legal. A contract says which shapes somebody relies on — and you can break the second without breaking the first. Testing → Contracts records who depends on this API, classifies every change by who it breaks, and answers the only question that matters before a deploy.",
+      "Requests and responses break in opposite directions: tightening a request breaks callers, and loosening a response breaks them too. Every comparison here is judged by direction, because a tool that ignores it gets half of these exactly backwards.",
+    ],
+    bullets: [
+      {
+        term: "Consumer contracts",
+        text: "record real traffic as shape — never values — and verify each consumer against the current API.",
+      },
+      {
+        term: "Breaking-change detection",
+        text: "diff two versions and classify each change as breaking or additive, with the operation and field named.",
+      },
+      {
+        term: "Versions and deprecation",
+        text: "the version bump follows from the diff, and removing an operation that was never deprecated is a policy violation.",
+      },
+      {
+        term: "More formats",
+        text: "AsyncAPI and Protobuf import as documented contracts; Arazzo workflows import and export.",
+      },
+    ],
+    code: "pnpm dlx contract-tester-cli diff baseline/ testing/ --consumers consumers.json",
+  },
+  {
     id: "headless-testing",
     title: "Headless testing and CI",
     detailSlug: "headless-testing",
