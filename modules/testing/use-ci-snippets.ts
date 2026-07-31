@@ -55,8 +55,19 @@ export function useCiSnippets(fileName: string) {
         ].join("\n"),
       },
       {
+        id: "notify",
+        title: "3. Tell a channel when it breaks",
+        description:
+          "Posts only on failure by default. A bot that announces every green run gets muted, and then it is not there for the run that matters.",
+        command: [
+          `pnpm dlx ${CLI_PACKAGE} run testing/ \\`,
+          "  --notify https://hooks.slack.com/services/... \\",
+          "  --notify-on on-failure",
+        ].join("\n"),
+      },
+      {
         id: "mock",
-        title: "3. Serve a mock instead",
+        title: "4. Serve a mock instead",
         description:
           "Answers with responses shaped by your imported schemas. Use it to build against an endpoint before it ships, or as the target for a pull request gate so merges never depend on a shared environment.",
         command: `pnpm dlx ${CLI_PACKAGE} mock testing/ --port 4010`,

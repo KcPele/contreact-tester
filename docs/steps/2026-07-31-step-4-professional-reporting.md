@@ -121,19 +121,53 @@ failing case auto-opened, 4 provenance rows.
 a 10⁶ spike. Every point stays inside the plot box; the baseline is anchored and
 no case produces NaN or overflow.
 
+## 4.5 Baselines and retention (completed in a follow-up pass)
+
+Approving a run stores an **immutable snapshot**, not a reference. That is what
+makes it a baseline: comparison must not quietly change because history was
+pruned or a run was re-recorded. Approval records who, when, and why, and
+supersedes the previous baseline rather than losing the chain.
+
+Retention became a configurable per-backend policy — run count (5–500) and
+optional age cutoff — applied **per backend**, so a busy backend cannot flush a
+quiet one's history.
+
+The coupling between them is the part worth stating: **an approved baseline pins
+its run against eviction.** Without that, retention would be free to delete the
+exact run a baseline depends on, leaving it pointing at nothing and breaking
+comparison with no error. Pinned runs also do not consume another run's quota.
+
+## Quarantine reaches the gate
+
+`summarizeGate` was previously built and tested but not wired. Now:
+
+- Quarantine travels **in the exported project**, so CI excludes exactly the
+  cases the app does. A gate disagreeing with the dashboard is worse than none.
+- `exitCodeFor` consults it, and the CLI prints how many failures were excluded,
+  so a green exit never hides a failure silently.
+
+Verified through the built binary against a live server:
+
+```
+without quarantine   EXIT=1
+with c-fail quarantined
+  1/2 passed · 1 failed · 0 errored · 0 skipped
+  1 quarantined failure(s) excluded from the gate
+                     EXIT=0
+```
+
+The failure is still counted and still shown; it just no longer decides.
+
 ## Not done
 
 - **No dark mode validation**, because the app has no dark mode — there is no
   `.dark` block and no theme provider. If one is added, the pair must be
   re-validated against the dark surface rather than flipped.
-- **Retention is still a fixed 50-run cap** (`TEST_RUN_HISTORY_LIMIT`). 4.5's
-  configurable policy and accepted-baseline approval flow are not built;
-  `lib/testing/baselines.ts` still has no store or UI behind it.
-- **Notifications are CLI-only.** There is no in-app webhook setting, so a
-  browser run cannot notify.
-- **Quarantine does not yet affect the CLI exit code.** `summarizeGate` exists
-  and is tested, but the headless runner still fails on any failure regardless
-  of quarantine state. Wiring it is small and belongs with the retention work.
 - **The dashboard was not screenshotted in a browser.** Charts are verified by
   build, by geometry at the edges, and by a validated palette — not by eye
   against a real dataset behind auth.
+- **Baseline comparison is stored but not yet surfaced as a diff.** The snapshot
+  is pinned and displayed; comparing the latest run *against the baseline*
+  (rather than against the previous run) still needs a view.
+- **AI draft-acceptance remains absent** until draft generation is recorded, not
+  only approvals.

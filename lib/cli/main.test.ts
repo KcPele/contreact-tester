@@ -258,3 +258,38 @@ describe("runCli mock", () => {
     expect(await finished).toBe(0);
   });
 });
+
+describe("runCli quarantine gate", () => {
+  it("exits 0 when the only failure is quarantined, and says so", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "ct-quar-"));
+    const path = await writeManifest(directory, {
+      quarantine: [{
+        testCaseId: "case-1",
+        reason: "intermittent timeout",
+        quarantinedAt: "2026-07-30T00:00:00.000Z",
+      }],
+    } as never);
+    const failing = (async () => new Response("{}", { status: 500 })) as unknown as typeof fetch;
+    const { cli, out } = io({ CT_BASE_URL_CORE: "https://api.example.test" }, failing);
+
+    const code = await runCli(["run", path], cli);
+
+    expect(code).toBe(0);
+    expect(out.join("\n")).toContain("quarantined failure(s) excluded");
+  });
+
+  it("still exits 1 when an unquarantined case fails", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "ct-quar2-"));
+    const path = await writeManifest(directory, {
+      quarantine: [{
+        testCaseId: "some-other-case",
+        reason: "x",
+        quarantinedAt: "2026-07-30T00:00:00.000Z",
+      }],
+    } as never);
+    const failing = (async () => new Response("{}", { status: 500 })) as unknown as typeof fetch;
+    const { cli } = io({ CT_BASE_URL_CORE: "https://api.example.test" }, failing);
+
+    expect(await runCli(["run", path], cli)).toBe(1);
+  });
+});

@@ -50,6 +50,7 @@ export function manifestContent(manifest: Omit<TestingProjectManifest, "contentD
     ...(manifest.contracts ? { contracts: manifest.contracts } : {}),
     ...(manifest.contractTestCases ? { contractTestCases: manifest.contractTestCases } : {}),
     ...(manifest.contractSuites ? { contractSuites: manifest.contractSuites } : {}),
+    ...(manifest.quarantine ? { quarantine: manifest.quarantine } : {}),
   };
 }
 

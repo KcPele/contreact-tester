@@ -102,6 +102,15 @@ export const headlessTestingDetail: DocDetail = {
       note: "A hybrid workflow needs both CT_BASE_URL_<REF> for the backend and CT_RPC_URL_<REF> for the contracts it touches.",
     },
     {
+      id: "quarantine-gate",
+      title: "Quarantine in CI",
+      paragraphs: [
+        "Quarantined cases travel with the exported project, so the pipeline excludes exactly the cases the app does. A gate that disagreed with the dashboard would be worse than no gate at all.",
+        "A quarantined case still runs and still appears in the report — it simply does not decide the exit code. The run states how many failures were excluded, so a green exit never hides a failure silently.",
+      ],
+      note: "Any failure outside the quarantine list still exits 1.",
+    },
+    {
       id: "exit-codes",
       title: "Exit codes",
       items: [

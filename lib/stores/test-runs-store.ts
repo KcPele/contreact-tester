@@ -8,9 +8,12 @@ import type {
   TestResponseRecord,
 } from "@/lib/testing/types";
 import { safeJSONStorage } from "./safe-storage";
+import { pinnedRunIds, useBaselinesStore } from "./baselines-store";
+import { applyRetention, DEFAULT_RETENTION } from "@/lib/testing/retention";
 import { parsePersistedTestRuns } from "./test-runs-schema";
 
-export const TEST_RUN_HISTORY_LIMIT = 50;
+/** @deprecated Retention is configurable per backend; this is the default cap. */
+export const TEST_RUN_HISTORY_LIMIT = DEFAULT_RETENTION.maxRunsPerBackend;
 export const REQUEST_BODY_LIMIT = 16_384;
 export const RESPONSE_BODY_LIMIT = 65_536;
 
@@ -273,16 +276,36 @@ function replaceRun(runs: ApiTestRun[], runId: string, run: ApiTestRun): ApiTest
   return next;
 }
 
+/**
+ * Retention runs against the configured policy and never evicts a run an
+ * approved baseline depends on — dropping one would leave the baseline
+ * pointing at nothing and break comparison silently.
+ */
+function retain(runs: ApiTestRun[]): ApiTestRun[] {
+  const { baselines, retention } = useBaselinesStore.getState();
+  const pinned = pinnedRunIds(baselines);
+  const policies = new Set(Object.values(retention));
+  // One global pass using the most permissive configured policy: a run is only
+  // dropped when every backend's policy would drop it.
+  const policy = [...policies, DEFAULT_RETENTION].reduce((widest, entry) => ({
+    maxRunsPerBackend: Math.max(widest.maxRunsPerBackend, entry.maxRunsPerBackend),
+    maxAgeDays: widest.maxAgeDays === 0 || entry.maxAgeDays === 0
+      ? 0
+      : Math.max(widest.maxAgeDays, entry.maxAgeDays),
+  }));
+  return applyRetention(runs, policy, { pinnedRunIds: pinned }).kept;
+}
+
 export const useTestRunsStore = create<TestRunsState>()(
   persist(
     (set) => ({
       runs: [],
       startRun: (run) =>
         set((state) => ({
-          runs: [
+          runs: retain([
             snapshotTestRun(run),
             ...state.runs.filter(({ id }) => id !== run.id),
-          ].slice(0, TEST_RUN_HISTORY_LIMIT),
+          ]),
         })),
       replaceRunProgress: (runId, run) =>
         set((state) => ({ runs: replaceRun(state.runs, runId, run) })),
@@ -307,9 +330,7 @@ export const useTestRunsStore = create<TestRunsState>()(
         );
         return {
           ...current,
-          runs: persistedRuns
-            .map(snapshotTestRun)
-            .slice(0, TEST_RUN_HISTORY_LIMIT),
+          runs: retain(persistedRuns.map(snapshotTestRun)),
         };
       },
     }

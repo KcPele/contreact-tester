@@ -277,10 +277,29 @@ export const REPORTS_QUALITY_DETAIL: DocDetail = {
       note: "A webhook must use https, and a webhook failure never changes the exit code — a chat outage is not a test result.",
     },
     {
+      id: "baseline",
+      title: "Accept a baseline",
+      paragraphs: [
+        "Approving a run stores an immutable snapshot of it, not just a reference. That is what makes it a baseline — comparison must not quietly change because history was pruned or a run was re-recorded.",
+        "An approved baseline also pins its run against retention. Retention would otherwise be free to evict the very run a baseline depends on, leaving the baseline pointing at nothing and breaking comparison without saying so.",
+      ],
+      items: [
+        { term: "Who and why", text: "Approval records the approver, the timestamp, and an optional reason." },
+        { term: "Superseding", text: "Approving a newer run records which baseline it replaced, so the chain is not lost." },
+        { term: "Revoking", text: "Removes the baseline and unpins its run, which becomes eligible for retention again." },
+      ],
+    },
+    {
       id: "retention",
       title: "Manage report history",
       paragraphs: [
+        "History is bounded because a browser store is not an archive. Retention is configurable per backend and applied per backend, so a busy backend cannot flush a quiet one's history.",
         "Reports remain immutable until deleted. Delete one obsolete report or clear history with confirmation. Export required audit evidence before removal because deleted local reports cannot be reconstructed from the test definition alone.",
+      ],
+      items: [
+        { term: "Keep runs per backend", text: "Between 5 and 500. The default is 50." },
+        { term: "Discard after (days)", text: "0 keeps runs regardless of age." },
+        { term: "Pinned runs", text: "A run backing an approved baseline is never evicted, by count or by age." },
       ],
     },
   ],

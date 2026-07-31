@@ -12,6 +12,7 @@ import { useApiTestsStore } from "@/lib/stores/api-tests-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { useContractsStore } from "@/lib/stores/contracts-store";
 import { useContractTestsStore } from "@/lib/stores/contract-tests-store";
+import { useQuarantineStore } from "@/lib/stores/quarantine-store";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
 import { useTestingDataStore } from "@/lib/stores/testing-data-store";
 import { useTestWorkflowsStore } from "@/lib/stores/test-workflows-store";
@@ -83,6 +84,7 @@ export function useProjectManifestTransfer(backendId: string) {
   const contracts = useContractsStore((state) => state.contracts);
   const contractTestCases = useContractTestsStore((state) => state.testCases);
   const contractSuites = useContractTestsStore((state) => state.suites);
+  const quarantine = useQuarantineStore((state) => state.byBackend[backendId] ?? []);
   const [conflictPolicy, setConflictPolicy] = useState<TestingProjectConflictPolicy>("skip");
   const [manifestText, setManifestText] = useState<string | null>(null);
   const [filename, setFilename] = useState<string | null>(null);
@@ -96,6 +98,7 @@ export function useProjectManifestTransfer(backendId: string) {
     contracts,
     contractTestCases,
     contractSuites,
+    quarantine,
     defaultBackendId,
     endpoints,
     testCases,
@@ -108,6 +111,7 @@ export function useProjectManifestTransfer(backendId: string) {
     contracts,
     contractTestCases,
     contractSuites,
+    quarantine,
     dataTables,
     defaultBackendId,
     endpoints,

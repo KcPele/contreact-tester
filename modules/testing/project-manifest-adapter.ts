@@ -26,6 +26,7 @@ import type {
   ContractTestSuite,
 } from "@/lib/testing/contract-types";
 import type { JsonValue } from "@/lib/testing/types";
+import type { QuarantineEntry } from "@/lib/testing/quarantine";
 import type { SavedContract } from "@/modules/dashboard/types";
 
 export type TestingProjectStoreSnapshot = {
@@ -41,6 +42,7 @@ export type TestingProjectStoreSnapshot = {
   contracts?: readonly SavedContract[];
   contractTestCases?: readonly ContractTestCase[];
   contractSuites?: readonly ContractTestSuite[];
+  quarantine?: readonly QuarantineEntry[];
 };
 
 export type TestingProjectStoreCollections = {
@@ -115,6 +117,11 @@ export function selectBackendTestingProject(
     // Contracts are workspace-level, not backend-scoped, so every contract with
     // at least one test travels with the project.
     ...contractCollections(source),
+    // Quarantine travels so CI excludes the same cases the app does; a gate
+    // that disagreed with the dashboard would be worse than no gate.
+    ...(source.quarantine && source.quarantine.length > 0
+      ? { quarantine: structuredClone(source.quarantine) as QuarantineEntry[] }
+      : {}),
   };
 }
 

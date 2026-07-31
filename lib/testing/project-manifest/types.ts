@@ -8,6 +8,7 @@ import type {
 } from "../types";
 import type { ApiTestWorkflowDefinition } from "../workflow-definitions";
 import type { ContractTestCase, ContractTestSuite } from "../contract-types";
+import type { QuarantineEntry } from "../quarantine";
 
 export const TESTING_PROJECT_SCHEMA_VERSION = 1 as const;
 
@@ -80,6 +81,8 @@ export type TestingProjectContent = {
   contracts?: PortableContractDefinition[];
   contractTestCases?: ContractTestCase[];
   contractSuites?: ContractTestSuite[];
+  /** Cases excluded from the gate. Committed so CI honours the same list. */
+  quarantine?: QuarantineEntry[];
 };
 
 export type TestingProjectManifest = TestingProjectContent & {

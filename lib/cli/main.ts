@@ -12,7 +12,8 @@ import { loadProject } from "./load-project";
 import { runPackCommand } from "./pack-command";
 import { applyShard, selectAffected } from "./selection";
 import { parseArgs, type CliOptions } from "./args";
-import { exitCodeFor, formatCliReport, reporterFiles } from "./reporters";
+import { exitCodeFor, formatCliReport, quarantineNote, reporterFiles } from "./reporters";
+import type { QuarantineEntry } from "@/lib/testing/quarantine";
 import { resolveRuntimeConfig, type CliEnvironment } from "./runtime-config";
 import { planContractRuns, runContractPlans } from "./run-contracts";
 import { runProject, selectCases } from "./run-project";
@@ -82,7 +83,7 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
     const runs = await runContractPlans(contractPlan.plans, content, {
       stopOnFailure: options.stopOnFailure,
     });
-    return reportRuns(runs, options, io, reportedPathFor(options.manifestPath));
+    return reportRuns(runs, options, io, reportedPathFor(options.manifestPath), content);
   }
 
   const runtime = resolveRuntimeConfig(
@@ -126,7 +127,7 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
     });
     for (const message of executed.errors) io.stderr(`  ${message}`);
     if (executed.runs.length === 0) return EXIT_UNUSABLE;
-    return reportRuns(executed.runs, options, io, reportedPathFor(options.manifestPath));
+    return reportRuns(executed.runs, options, io, reportedPathFor(options.manifestPath), content);
   }
 
   const selection = selectCases(content, {
@@ -167,7 +168,7 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
     fetchImplementation: io.fetchImplementation,
   });
 
-  return reportRuns([run], options, io, reportedPathFor(options.manifestPath));
+  return reportRuns([run], options, io, reportedPathFor(options.manifestPath), content);
 }
 
 /**
@@ -188,15 +189,21 @@ async function reportRuns(
   runs: readonly ApiTestRun[],
   options: CliOptions,
   io: CliIo,
-  reportedPath: string
+  reportedPath: string,
+  content?: { quarantine?: readonly QuarantineEntry[] }
 ): Promise<number> {
   if (runs.length === 0) {
     io.stderr("No enabled test cases matched the selection.");
     return EXIT_UNUSABLE;
   }
 
+  const quarantined = content?.quarantine ?? [];
+
   for (const run of runs) {
     if (options.reporters.includes("cli")) io.stdout(formatCliReport(run));
+
+    const note = quarantineNote(run, quarantined);
+    if (note) io.stdout(note);
 
     if (isGithubActions(io.environment)) {
       for (const annotation of githubAnnotations(run, reportedPath)) {
@@ -217,7 +224,9 @@ async function reportRuns(
   }
 
   await notifyRuns(runs, options, io);
-  return runs.every((run) => exitCodeFor(run) === 0) ? EXIT_OK : EXIT_FAILURES;
+  return runs.every((run) => exitCodeFor(run, quarantined) === 0)
+    ? EXIT_OK
+    : EXIT_FAILURES;
 }
 
 /**

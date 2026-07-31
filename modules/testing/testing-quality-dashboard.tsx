@@ -2,6 +2,7 @@
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useQuarantineStore } from "@/lib/stores/quarantine-store";
+import { QualityBaseline } from "./quality-baseline";
 import { QualityCoverage } from "./quality-coverage";
 import { QualityFlakyTests } from "./quality-flaky-tests";
 import { QualityKpiRow } from "./quality-kpi-row";
@@ -48,15 +49,19 @@ export function TestingQualityDashboard({ backendId }: { backendId: string }) {
       <QualityTrends trend={quality.trend} />
 
       <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+        <QualityBaseline backendId={backendId} latestRun={quality.runs[0]} />
         <QualityTaxonomy report={quality.taxonomy} />
+      </div>
+
+      <div className="grid min-w-0 gap-4 xl:grid-cols-2">
         <QualityFlakyTests
           tests={quality.flaky}
           caseNames={quality.caseNames}
           backendId={backendId}
         />
+        <QualityCoverage coverage={quality.coverage} />
       </div>
 
-      <QualityCoverage coverage={quality.coverage} />
     </section>
   );
 }

@@ -1,5 +1,6 @@
 import { createReportArtifact } from "@/lib/testing/report-export";
 import type { ApiTestRun, TestCaseRunResult } from "@/lib/testing/types";
+import { summarizeGate, type QuarantineEntry } from "@/lib/testing/quarantine";
 import type { Reporter } from "./args";
 import { serializeSarif } from "./sarif";
 
@@ -64,7 +65,34 @@ export function reporterFiles(
   return files;
 }
 
-/** 0 when everything passed, 1 when any case failed or errored. */
-export function exitCodeFor(run: ApiTestRun): 0 | 1 {
-  return run.failed > 0 || run.errors > 0 ? 1 : 0;
+/**
+ * 0 when everything passed, 1 when any case failed or errored.
+ *
+ * Quarantined cases still run and are still reported, but they do not decide
+ * the exit code — that is the whole purpose of quarantining rather than
+ * disabling a flaky test. The CLI report states how many were excluded, so a
+ * green exit never hides a failure silently.
+ */
+export function exitCodeFor(
+  run: ApiTestRun,
+  quarantined: readonly QuarantineEntry[] = []
+): 0 | 1 {
+  const summary = summarizeGate(
+    run.results.map((result) => ({ testCaseId: result.testCaseId, status: result.status })),
+    quarantined
+  );
+  return summary.passed ? 0 : 1;
+}
+
+/** Human-readable note when quarantine changed the verdict. */
+export function quarantineNote(
+  run: ApiTestRun,
+  quarantined: readonly QuarantineEntry[]
+): string | undefined {
+  const summary = summarizeGate(
+    run.results.map((result) => ({ testCaseId: result.testCaseId, status: result.status })),
+    quarantined
+  );
+  if (summary.quarantinedFailures === 0) return undefined;
+  return `  ${summary.quarantinedFailures} quarantined failure(s) excluded from the gate`;
 }

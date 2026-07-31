@@ -228,6 +228,12 @@ const manifestSchema = z.strictObject({
   contracts: z.array(contractDefinitionSchema).max(2_000).optional(),
   contractTestCases: z.array(contractTestCaseSchema).max(10_000).optional(),
   contractSuites: z.array(contractTestSuiteSchema).max(2_000).optional(),
+  quarantine: z.array(z.strictObject({
+    testCaseId: id,
+    reason: z.string().trim().min(1).max(500),
+    quarantinedAt: timestamp,
+    quarantinedBy: z.string().trim().max(200).optional(),
+  })).max(2_000).optional(),
   contentDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
 });
 
@@ -482,6 +488,7 @@ export async function validateTestingProjectManifest(value: unknown): Promise<Ma
     ...(rawRecord.contractSuites !== undefined
       ? { contractSuites: rawRecord.contractSuites }
       : {}),
+    ...(rawRecord.quarantine !== undefined ? { quarantine: rawRecord.quarantine } : {}),
   };
   const suppliedDigest = rawRecord.contentDigest;
   const rawDigest = await digestTestingProjectContent(rawContent);
