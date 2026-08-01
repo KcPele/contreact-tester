@@ -44,6 +44,8 @@ export type CliOptions = {
   scenario?: string;
   /** `mock` only: remember what was written so a create is readable. */
   stateful?: boolean;
+  /** `run` only: execute under a performance profile instead of once. */
+  performanceProfile?: string;
   /** `agent` only: control plane URL and runner token. */
   serverUrl?: string;
   runnerToken?: string;
@@ -88,6 +90,7 @@ Options:
   --notify <url>        Post a run summary to an https chat webhook
   --notify-on <when>    always | on-failure (default: on-failure)
   --shrink              Minimise each failing request before reporting it
+  --perf <preset>       Repeat the suite under load: smoke|baseline|sustained
   --min-score <percent> Fail the lint below this spec quality score (lint only)
   --fail-on-error       Fail the lint on any error-level finding (lint only)
   --consumers <file>    Consumer contracts JSON to verify against (diff only)
@@ -221,6 +224,14 @@ export function parseArgs(argv: readonly string[]): ArgsResult {
           return { ok: false, message: "--notify-on must be always or on-failure." };
         }
         options.notifyOn = value;
+        break;
+      }
+      case "--perf": {
+        const presets = ["smoke", "baseline", "sustained"];
+        if (!presets.includes(value)) {
+          return { ok: false, message: `--perf must be one of: ${presets.join(", ")}` };
+        }
+        options.performanceProfile = value;
         break;
       }
       case "--server": {

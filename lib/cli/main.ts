@@ -37,7 +37,10 @@ import {
 } from "./runtime-config";
 import { resolveMutualTls } from "@/lib/testing/credential-vault";
 import { planContractRuns, runContractPlans } from "./run-contracts";
-import { runProject, selectCases } from "./run-project";
+import { createProjectExecutor, runProject, selectCases } from "./run-project";
+import { runPerformanceProfile } from "@/lib/testing/performance/executor";
+import { PROFILE_PRESETS } from "@/lib/testing/performance/profile";
+import { formatPerformanceReport } from "@/lib/testing/performance/report";
 import { runWorkflows, selectWorkflows } from "./run-workflows";
 
 export type CliIo = {
@@ -261,6 +264,33 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
   if (tls.ok) io.stdout("  presenting a client certificate (mTLS)");
 
   const secretValues = Object.values(runtime.secrets);
+
+  // A performance profile repeats the same cases through the same executor.
+  // It reports separately rather than producing a run, because the interesting
+  // output is a distribution, not a pass/fail list.
+  if (options.performanceProfile) {
+    const preset = PROFILE_PRESETS.find((entry) =>
+      entry.name.toLowerCase().startsWith(options.performanceProfile!)
+    );
+    if (!preset) {
+      io.stderr(`Unknown performance preset "${options.performanceProfile}".`);
+      return EXIT_UNUSABLE;
+    }
+    const outcome = await runPerformanceProfile({
+      profile: { id: options.performanceProfile, ...preset },
+      cases,
+      execute: createProjectExecutor({
+        content,
+        baseUrl: runtime.baseUrl,
+        secretValues,
+        ...(io.fetchImplementation ? { fetchImplementation: io.fetchImplementation } : {}),
+        ...(tls.ok ? { mutualTls: tls.material } : {}),
+      }),
+    });
+    io.stdout(formatPerformanceReport(outcome.report));
+    return outcome.report.failures > 0 ? EXIT_FAILURES : EXIT_OK;
+  }
+
   const run = await runProject({
     content,
     cases,

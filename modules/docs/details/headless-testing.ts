@@ -63,6 +63,7 @@ export const headlessTestingDetail: DocDetail = {
         { term: "--timeout <ms>", text: "Per-case timeout. Defaults to 30000." },
         { term: "--no-stop-on-failure", text: "Keep going after the first failure." },
         { term: "--shrink", text: "Replay each failing request with parts removed and report the smallest one that still fails the same way." },
+        { term: "--perf <preset>", text: "Repeat the suite under concurrency and report a latency distribution: smoke, baseline, or sustained." },
       ],
     },
     {

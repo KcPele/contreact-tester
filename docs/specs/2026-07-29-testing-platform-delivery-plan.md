@@ -495,17 +495,22 @@ CASL is already a project dependency and unused for run authorisation.
 
 ---
 
-## Phase 10 — Specialised testing
+## Phase 10 — Specialised testing — **done 2026-08-01**
 
-### 10.1 Performance profiles and thresholds — **Gap**
-### 10.2 API security checks (OWASP API Top 10 oriented) — **Gap**
-### 10.3 Security finding ingestion — **Expansion**
+Delivered: bounded performance profiles with an honest distribution, passive
+OWASP API checks, the authorisation persona matrix, and scanner finding
+ingestion with triage and a deploy gate.
+Summary: `../steps/2026-08-01-step-10-specialised-testing.md`.
+
+### 10.1 Performance profiles and thresholds — **done**
+### 10.2 API security checks (OWASP API Top 10 oriented) — **done**
+### 10.3 Security finding ingestion — **done**
 
 Import Slither/Echidna/Halmos output as a finding stream against a contract,
 with lifecycle and deploy gating. Import only — analysis needs source or
 bytecode and is outside the ABI-only constraint.
 
-### 10.4 Authorisation persona matrix — **Expansion**
+### 10.4 Authorisation persona matrix — **done**
 
 Run the same suite as each role and assert the authorisation boundary — for
 backends via auth profiles, for contracts via caller identity.

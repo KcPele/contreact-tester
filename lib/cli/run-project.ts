@@ -51,6 +51,41 @@ export function selectCases(
   };
 }
 
+/**
+ * Exposes the executor so a performance profile can drive it directly.
+ *
+ * The profile runs the same cases through the same executor as an ordinary
+ * run — a separate "performance path" would measure a request nobody makes.
+ */
+export function createProjectExecutor(input: {
+  content: TestingProjectContent;
+  baseUrl: string;
+  token?: string;
+  secretValues?: string[];
+  fetchImplementation?: typeof fetch;
+  mutualTls?: MutualTlsMaterial;
+}) {
+  const endpoints = new Map(
+    input.content.endpoints.map((definition) => [
+      definition.id,
+      portableEndpointToConfig(definition),
+    ])
+  );
+  return createNodeRequestExecutor({
+    baseUrl: input.baseUrl,
+    token: input.token,
+    fetchImplementation: input.fetchImplementation,
+    ...(input.mutualTls ? { mutualTls: input.mutualTls } : {}),
+    source: (testCase) => {
+      const endpoint = endpoints.get(testCase.endpointId);
+      if (!endpoint) {
+        throw new Error(`Endpoint "${testCase.endpointId}" is missing from the manifest.`);
+      }
+      return { testCase, endpoint, secretValues: input.secretValues };
+    },
+  });
+}
+
 export async function runProject(input: {
   content: TestingProjectContent;
   cases: readonly ApiTestCase[];

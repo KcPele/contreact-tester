@@ -468,6 +468,34 @@ export const DOC_SECTIONS: DocSection[] = [
     code: "pnpm dlx contract-tester-cli agent --server https://your-app --token ctr_...",
   },
   {
+    id: "specialised-testing",
+    title: "Performance and security",
+    detailSlug: "specialised-testing",
+    paragraphs: [
+      "Two more questions answered with the tests you already have. A performance profile repeats them under modest concurrency so latency comes from a distribution rather than one lucky request. Testing → Security reads your documentation and past runs for the OWASP API categories, compares the same suite run as each identity, and triages findings imported from contract scanners.",
+      "One rule runs through both: never report a number or a clean result the evidence does not support. Below 100 samples the report says to read p95 as the slowest requests rather than as a percentile, and a security category with nothing to read is marked not assessed rather than clean.",
+    ],
+    bullets: [
+      {
+        term: "Performance profiles",
+        text: "smoke, baseline, and sustained — the same assertions, so a fast wrong answer still counts as a failure.",
+      },
+      {
+        term: "OWASP API checks",
+        text: "passive only: authentication, data exposure, resource limits, SSRF-shaped inputs, misconfiguration, inventory.",
+      },
+      {
+        term: "Authorisation matrix",
+        text: "run the suite as each identity and assert the boundary; only unexpected access is treated as a vulnerability.",
+      },
+      {
+        term: "Finding lifecycle",
+        text: "import Slither or SARIF, keep triage across rescans, and require a reason before accepting a risk.",
+      },
+    ],
+    code: "pnpm dlx contract-tester-cli run testing/ --perf baseline",
+  },
+  {
     id: "headless-testing",
     title: "Headless testing and CI",
     detailSlug: "headless-testing",

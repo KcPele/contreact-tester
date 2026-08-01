@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, Bot, FileSignature, FlaskConical, Layers3, ScrollText } from "lucide-react";
+import { Activity, Bot, FileSignature, FlaskConical, Layers3, ScrollText, ShieldAlert } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -23,6 +23,7 @@ const TESTING_SECTIONS = [
   { segment: "runs", label: "Runs & reports", icon: ScrollText },
   { segment: "contracts", label: "Contracts", icon: FileSignature },
   { segment: "operations", label: "Operations", icon: Activity },
+  { segment: "security", label: "Security", icon: ShieldAlert },
   { segment: "ai", label: "AI Runner", icon: Bot },
 ] as const;
 
