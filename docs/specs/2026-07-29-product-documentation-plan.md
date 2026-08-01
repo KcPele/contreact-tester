@@ -1,7 +1,7 @@
 # Product Documentation Plan — Expanding the `/docs` Route
 
 Date: 2026-07-29
-Status: active plan
+Status: delivered 2026-08-01 — see the note at the end
 Parent: `2026-07-29-testing-platform-delivery-plan.md` (Phase 11)
 
 Goal: every tool and every section of the product is documented in-app, so a
@@ -176,3 +176,22 @@ Wave A is the honesty debt: the product currently does far more than it explains
   detail, so a missing page fails the build rather than 404ing.
 - Documentation is content, not code — but it lives in typed TS modules here, so
   it is type-checked and lint-clean like everything else.
+
+
+---
+
+## 7. Delivery note — 2026-08-01
+
+Waves C and D happened as intended: every phase from 6 onward shipped its detail
+page as a completion requirement, and the security and privacy model landed with
+Phase 9's RBAC and audit work.
+
+Wave B's references are now in place — getting started, glossary, limits and
+failure codes. `DocDetailSection` gained the `table` block this document
+anticipated, and `content.test.ts` now checks the link graph in both directions
+so an orphaned page fails the build.
+
+**Still outstanding from Wave A:** the per-assertion-family reference pages in
+§3.3. Assertions are documented as a single page rather than one page per
+family, and the assertion index in §4 does not exist. That is the remaining
+honesty debt in this plan.

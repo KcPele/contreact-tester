@@ -13,6 +13,7 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: "getting-started",
     title: "Getting started",
+    detailSlug: "first-steps",
     paragraphs: [
       "Contract Tester generates an Etherscan-style interaction page from any contract ABI, and wires your backend's signature endpoints straight into write calls. Open the Workbench, click Add Contract, and paste a name, the deployed address, the chain, and the full ABI JSON array. Generate takes you to the contract page.",
       "Everything you configure — contracts, endpoints, auth settings, panel layout, drag bindings — persists in your browser. Nothing leaves your machine except the requests you fire.",
@@ -518,6 +519,20 @@ export const DOC_SECTIONS: DocSection[] = [
       },
     ],
     code: "pnpm dlx contract-tester-cli unpack project.json testing/\npnpm dlx contract-tester-cli run testing/\npnpm dlx contract-tester-cli mock testing/ --port 4010",
+  },
+  {
+    id: "reference",
+    title: "Reference",
+    detailSlug: "glossary",
+    paragraphs: [
+      "Three cross-cutting pages that are looked up rather than read: a glossary fixing every overloaded term to one meaning, every limit and failure code in one place, and the security and privacy model.",
+      "The glossary exists because two words in this product mean genuinely different things in different places — \"contract\" means both a smart contract and an API agreement, and \"environment\" means three things. Each entry says what a term is, and where useful what it is not.",
+    ],
+    bullets: [
+      { term: "Glossary", text: "one definition per domain term, including the ones that collide." },
+      { term: "Limits and failure codes", text: "every cap, every exit code, and every AI failure with what to change." },
+      { term: "Security and privacy", text: "what is stored, redacted, transmitted, and never collected — the page to hand a reviewer." },
+    ],
   },
   {
     id: "deployment",

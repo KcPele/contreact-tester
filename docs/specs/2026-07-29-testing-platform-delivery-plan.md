@@ -517,18 +517,32 @@ backends via auth profiles, for contracts via caller identity.
 
 ---
 
-## Phase 11 — Documentation
+## Phase 11 — Documentation — **done 2026-08-01**
 
 Full plan in `2026-07-29-product-documentation-plan.md`. Summary: expand the
 `/docs` route to cover every tool and section, written as the app grows rather
 than retrofitted at the end.
 
+Phases 6–10 each shipped their detail page with the feature, as the plan
+requires. This step added the cross-cutting references — getting started,
+glossary, limits and failure codes, and the security and privacy model.
+Summary: `../steps/2026-08-01-step-11-12-documentation-and-ecosystem.md`.
+
 ---
 
-## Phase 12 — Ecosystem
+## Phase 12 — Ecosystem — **partially done 2026-08-01, by design**
 
 Protocol expansion (GraphQL, gRPC, WebSocket, SSE), multi-chain breadth,
 SSO/SCIM, residency and quotas, OpenTelemetry correlation.
+
+**Done:** GraphQL (executable — it is HTTP underneath), trace correlation via
+W3C `traceparent` without an SDK, and multi-chain breadth across eleven chains.
+gRPC contracts import and diff from Phase 8; execution does not.
+
+**Deliberately not built**, because this phase is demand-driven and building it
+speculatively would guess at requirements nobody has stated: WebSocket and SSE
+execution, gRPC execution, SSO/SCIM, and residency and quotas. Reasons are in
+`../steps/2026-08-01-step-11-12-documentation-and-ecosystem.md`.
 
 ---
 

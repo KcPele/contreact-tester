@@ -316,7 +316,7 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
                 <span className="text-xs text-muted-foreground">Maximum 5 MB</span>
                 <Input
                   type="file"
-                  accept=".json,application/json"
+                  accept=".json,.graphql,.gql,.proto,application/json,text/plain"
                   className="max-w-sm"
                   onChange={(event) => void readFile(event.target.files?.[0])}
                 />
@@ -397,7 +397,9 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
                       ? `OpenAPI ${spec.version}`
                       : specFormat === "asyncapi"
                         ? `AsyncAPI ${spec.version}`
-                        : "Protobuf / gRPC"}{" "}
+                        : specFormat === "graphql"
+                          ? "GraphQL schema"
+                          : "Protobuf / gRPC"}{" "}
                     · {spec.operations.length} operations
                   </p>
                 </div>

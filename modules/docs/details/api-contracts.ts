@@ -84,9 +84,10 @@ export const API_CONTRACTS_DETAIL: DocDetail = {
         { term: "OpenAPI 3.x and Swagger 2.0", text: "Fully executable, as before." },
         { term: "AsyncAPI 2.x and 3.x", text: "Channels and message payloads are imported as documented contracts. Nothing is sent — there is no request/response pair to execute." },
         { term: "Protobuf / gRPC", text: "Services, methods, and message shapes are read from a .proto. Methods appear at their real gRPC path, documented but not yet executable." },
+        { term: "GraphQL", text: "Each root field becomes a POST with a ready-made query body and variables. Executable, because GraphQL is HTTP underneath." },
         { term: "Arazzo", text: "Workflows import and export for interchange with other tooling. Import previews what it matched and what it could not." },
       ],
-      note: "64-bit integers are declared as strings, matching proto3 JSON encoding. Declaring them as numbers would invite silent precision loss.",
+      note: "64-bit integers are declared as strings, matching proto3 JSON encoding. Declaring them as numbers would invite silent precision loss. GraphQL answers 200 even when an operation failed, so its imported responses document an `errors` array — assert that it is absent rather than trusting the status.",
     },
     {
       id: "in-ci",

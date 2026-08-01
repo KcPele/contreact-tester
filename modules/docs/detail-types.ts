@@ -5,12 +5,25 @@ export type DocDefinitionItem = {
   example?: string;
 };
 
+/**
+ * A reference table.
+ *
+ * Added for the cross-cutting pages — limits, error codes, glossary — where the
+ * content is genuinely tabular. Forcing those into definition items made them
+ * unscannable, which defeats the point of a reference.
+ */
+export type DocDetailTable = {
+  columns: string[];
+  rows: string[][];
+};
+
 export type DocDetailSection = {
   id: string;
   title: string;
   paragraphs?: string[];
   items?: DocDefinitionItem[];
   steps?: string[];
+  table?: DocDetailTable;
   code?: string;
   note?: string;
 };

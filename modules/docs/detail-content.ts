@@ -17,10 +17,15 @@ import { headlessTestingDetail } from "./details/headless-testing";
 import { API_CONTRACTS_DETAIL } from "./details/api-contracts";
 import { OPERATIONS_DETAIL } from "./details/operations";
 import { SPECIALISED_TESTING_DETAIL } from "./details/specialised-testing";
+import { GETTING_STARTED_DETAIL } from "./details/getting-started";
+import { GLOSSARY_DETAIL } from "./details/reference-glossary";
+import { LIMITS_DETAIL } from "./details/reference-limits";
+import { SECURITY_MODEL_DETAIL } from "./details/reference-security";
 import { ROBUST_TESTING_DETAIL } from "./details/robust-testing";
 import type { DocDetail } from "./detail-types";
 
 export const DOC_DETAILS = [
+  GETTING_STARTED_DETAIL,
   CONTRACT_INTERACTIONS_DETAIL,
   CONTRACT_TESTING_DETAIL,
   BACKEND_AUTH_DETAIL,
@@ -35,6 +40,9 @@ export const DOC_DETAILS = [
   API_CONTRACTS_DETAIL,
   OPERATIONS_DETAIL,
   SPECIALISED_TESTING_DETAIL,
+  GLOSSARY_DETAIL,
+  LIMITS_DETAIL,
+  SECURITY_MODEL_DETAIL,
   AI_TESTING_DETAIL,
   PROJECT_PORTABILITY_DETAIL,
   headlessTestingDetail,

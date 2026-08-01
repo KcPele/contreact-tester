@@ -11,6 +11,7 @@ import type { RequestExecutor } from "@/lib/testing/runner";
 import type { ExecutableApiTestCase } from "@/lib/testing/types";
 import { Agent } from "undici";
 import type { MutualTlsMaterial } from "@/lib/testing/credential-vault";
+import { createTraceContext, TRACEPARENT_HEADER } from "@/lib/testing/tracing";
 
 /**
  * A dispatcher carrying client certificates.
@@ -128,6 +129,11 @@ export function createNodeRequestExecutor({
       prepared.testCase.requestMutationPlan
     );
     if (!variant.supported) throw new RequestMaterializationError(variant.reason);
+
+    // A fresh trace per request, so a failed assertion links to the span the
+    // backend recorded rather than to a guess from timestamps.
+    const trace = createTraceContext();
+    variant.request.headers[TRACEPARENT_HEADER] = trace.traceparent;
 
     const started = performance.now();
     let response: Response;

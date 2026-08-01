@@ -36,11 +36,19 @@ describe("in-app documentation", () => {
   test("links only substantial summaries to complete detail pages", () => {
     const linked = DOC_SECTIONS.filter((section) => section.detailSlug);
 
-    expect(linked.length).toBe(DOC_DETAILS.length);
+    // Every link resolves, so a missing page fails the build rather than 404s.
     for (const section of linked) {
       const detail = getDocDetail(section.detailSlug!);
       expect(detail?.overviewSectionId).toBe(section.id);
       expect(detail?.sections.length).toBeGreaterThan(0);
+    }
+
+    // And every detail belongs to a real overview section. A reference area
+    // carries several details under one section, so this is no longer 1:1 —
+    // but an orphaned page still has to fail.
+    const sectionIds = new Set(DOC_SECTIONS.map((section) => section.id));
+    for (const detail of DOC_DETAILS) {
+      expect(sectionIds.has(detail.overviewSectionId)).toBe(true);
     }
   });
 

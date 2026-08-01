@@ -41,6 +41,42 @@ function DetailSection({ section }: { section: DocDetail["sections"][number] }) 
         </dl>
       ) : null}
 
+      {section.table ? (
+        // Scrolls inside its own container: a wide reference table must never
+        // make the whole page scroll sideways on a phone.
+        <div className="overflow-x-auto rounded-lg border">
+          <table className="w-full min-w-[32rem] border-collapse text-sm">
+            <thead>
+              <tr className="border-b bg-muted/50 text-left">
+                {section.table.columns.map((column) => (
+                  <th key={column} className="px-4 py-2 font-medium">
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {section.table.rows.map((row) => (
+                <tr key={row.join("|")} className="border-b last:border-b-0">
+                  {row.map((cell, index) => (
+                    <td
+                      key={`${row[0]}-${index}`}
+                      className={
+                        index === 0
+                          ? "px-4 py-2 font-mono text-xs"
+                          : "px-4 py-2 text-muted-foreground"
+                      }
+                    >
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+
       {section.code ? (
         <pre className="overflow-x-auto rounded-md bg-muted px-4 py-3 font-mono text-xs leading-relaxed">
           {section.code}

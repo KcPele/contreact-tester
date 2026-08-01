@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { createCurlCommand } from "@/lib/testing/replay-command";
 import type { TestCaseRunResult } from "@/lib/testing/types";
 import { formatDuration, formatEvidence } from "./test-reports-utils";
+import { TestReportTrace } from "./test-report-trace";
 
 function HeaderEvidence({ headers }: { headers: Record<string, string> }) {
   const entries = Object.entries(headers);
@@ -47,7 +48,9 @@ export function TestReportEvidence({ result }: { result: TestCaseRunResult }) {
   }
 
   return (
-    <div className="grid gap-3 xl:grid-cols-2">
+    <div className="flex flex-col gap-3">
+      <TestReportTrace result={result} />
+      <div className="grid gap-3 xl:grid-cols-2">
       <section className="flex min-w-0 flex-col gap-3 rounded-lg border p-3" aria-label="Request evidence">
         <div className="flex items-center justify-between gap-2 font-medium">
           <span className="flex items-center gap-2">
@@ -97,6 +100,7 @@ export function TestReportEvidence({ result }: { result: TestCaseRunResult }) {
           <p className="text-sm text-muted-foreground">No response evidence was recorded.</p>
         )}
       </section>
+      </div>
     </div>
   );
 }
