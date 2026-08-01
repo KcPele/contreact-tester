@@ -15,6 +15,7 @@ import { CONTRACT_INTERACTIONS_DETAIL } from "./details/contracts";
 import { CONTRACT_TESTING_DETAIL } from "./details/contract-testing";
 import { headlessTestingDetail } from "./details/headless-testing";
 import { API_CONTRACTS_DETAIL } from "./details/api-contracts";
+import { OPERATIONS_DETAIL } from "./details/operations";
 import { ROBUST_TESTING_DETAIL } from "./details/robust-testing";
 import type { DocDetail } from "./detail-types";
 
@@ -31,6 +32,7 @@ export const DOC_DETAILS = [
   REPORTS_QUALITY_DETAIL,
   ROBUST_TESTING_DETAIL,
   API_CONTRACTS_DETAIL,
+  OPERATIONS_DETAIL,
   AI_TESTING_DETAIL,
   PROJECT_PORTABILITY_DETAIL,
   headlessTestingDetail,

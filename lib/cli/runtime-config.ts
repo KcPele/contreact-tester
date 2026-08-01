@@ -14,6 +14,16 @@ export const SECRET_ENV_PREFIX = "CT_SECRET_";
 export const RPC_ENV_PREFIX = "CT_RPC_URL_";
 
 /**
+ * Mutual TLS aliases, read the same way as everything else.
+ *
+ * A certificate is a credential, so it follows the credential rule: the
+ * environment holds it, a project never does.
+ */
+export const TLS_CERT_ALIAS = "CLIENT_CERT";
+export const TLS_KEY_ALIAS = "CLIENT_KEY";
+export const TLS_CA_ALIAS = "CLIENT_CA";
+
+/**
  * Only the shape actually needed. `NodeJS.ProcessEnv` is augmented by Next to
  * require `NODE_ENV`, which would force every caller to fabricate one.
  */

@@ -4,7 +4,7 @@ import { parseShard } from "./selection";
 export const REPORTERS = ["cli", "json", "junit", "html", "sarif"] as const;
 export type Reporter = (typeof REPORTERS)[number];
 
-export type CliCommand = "run" | "mock" | "unpack" | "pack" | "lint" | "diff";
+export type CliCommand = "run" | "mock" | "unpack" | "pack" | "lint" | "diff" | "agent";
 
 export type CliOptions = {
   command: CliCommand;
@@ -40,6 +40,14 @@ export type CliOptions = {
   failOnBreaking?: boolean;
   /** `diff` only: path to recorded consumer contracts. */
   consumersPath?: string;
+  /** `mock` only: virtualisation scenario to serve. */
+  scenario?: string;
+  /** `mock` only: remember what was written so a create is readable. */
+  stateful?: boolean;
+  /** `agent` only: control plane URL and runner token. */
+  serverUrl?: string;
+  runnerToken?: string;
+  pollIntervalMs?: number;
 };
 
 export type ArgsResult =
@@ -53,6 +61,7 @@ Usage:
   contract-tester mock <project> [--port <n>]
   contract-tester lint <project> [--min-score <percent>] [--fail-on-error]
   contract-tester diff <baseline> <project> [--consumers <file>] [--fail-on-breaking]
+  contract-tester agent --server <url> --token <token>
   contract-tester unpack <manifest.json> <directory>
   contract-tester pack <directory> <manifest.json>
 
@@ -66,6 +75,12 @@ Options:
   --timeout <ms>        Per-case timeout (default: 30000)
   --no-stop-on-failure  Continue after the first failure
   --port <n>            Mock server port (mock only; default: 4010)
+  --scenario <name>     Mock scenario: documented|slow|error|rate-limited|
+                        unavailable|empty (mock only; default: documented)
+  --stateful            Mock remembers writes, so a create is readable back
+  --server <url>        Control plane URL (agent only)
+  --token <token>       Runner token from Testing → Contracts (agent only)
+  --poll <ms>           Poll interval, 1000-300000 (agent only; default: 5000)
   --shard <i/n>         Run only shard i of n (order preserved)
   --changed <list>      Comma-separated changed files; narrows the run
   --workflows           Run the project's enabled workflows
@@ -113,7 +128,7 @@ export function parseArgs(argv: readonly string[]): ArgsResult {
     return { ok: false, message: HELP };
   }
   const [command, ...rest] = argv;
-  const commands: CliCommand[] = ["run", "mock", "unpack", "pack", "lint", "diff"];
+  const commands: CliCommand[] = ["run", "mock", "unpack", "pack", "lint", "diff", "agent"];
   if (!commands.includes(command as CliCommand)) {
     return {
       ok: false,
@@ -157,6 +172,10 @@ export function parseArgs(argv: readonly string[]): ArgsResult {
     }
     if (argument === "--fail-on-breaking") {
       options.failOnBreaking = true;
+      continue;
+    }
+    if (argument === "--stateful") {
+      options.stateful = true;
       continue;
     }
     const value = rest[index + 1];
@@ -204,6 +223,32 @@ export function parseArgs(argv: readonly string[]): ArgsResult {
         options.notifyOn = value;
         break;
       }
+      case "--server": {
+        options.serverUrl = value;
+        break;
+      }
+      case "--token": {
+        options.runnerToken = value;
+        break;
+      }
+      case "--poll": {
+        const poll = z.coerce.number().int().min(1_000).max(300_000).safeParse(value);
+        if (!poll.success) {
+          return { ok: false, message: "--poll must be between 1000 and 300000 ms." };
+        }
+        options.pollIntervalMs = poll.data;
+        break;
+      }
+      case "--scenario": {
+        const scenarios = [
+          "documented", "slow", "error", "rate-limited", "unavailable", "empty",
+        ];
+        if (!scenarios.includes(value)) {
+          return { ok: false, message: `--scenario must be one of: ${scenarios.join(", ")}` };
+        }
+        options.scenario = value;
+        break;
+      }
       case "--consumers": {
         options.consumersPath = value;
         break;
@@ -239,6 +284,17 @@ export function parseArgs(argv: readonly string[]): ArgsResult {
       default:
         return { ok: false, message: `Unknown option ${argument}.` };
     }
+  }
+
+  // `agent` takes no project: its work arrives from the control plane.
+  if (options.command === "agent") {
+    if (positional.length !== 0) {
+      return { ok: false, message: `agent takes no project path.\n\n${HELP}` };
+    }
+    if (!options.serverUrl || !options.runnerToken) {
+      return { ok: false, message: "agent requires --server and --token." };
+    }
+    return { ok: true, options };
   }
 
   const expected =

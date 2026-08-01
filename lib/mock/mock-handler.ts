@@ -1,6 +1,12 @@
 import type { TestingProjectContent } from "@/lib/testing/project-manifest";
 import { allowedMethods, compileRoutes, matchRoute } from "./route-matcher";
 import { schemaExample } from "./schema-example";
+import {
+  applyStateful,
+  scenarioEffect,
+  type MockScenario,
+  type MockStore,
+} from "./virtualisation";
 
 /**
  * Pure request → response mapping for the mock server.
@@ -12,12 +18,19 @@ import { schemaExample } from "./schema-example";
 export type MockRequest = {
   method: string;
   url: string;
+  /** Parsed JSON body, when the caller sent one. */
+  body?: unknown;
 };
 
 export type MockResponse = {
   status: number;
   headers: Record<string, string>;
   body: string;
+  /**
+   * How long the transport should wait before writing this response. Returned
+   * rather than slept here so the handler stays pure and testable.
+   */
+  delayMs?: number;
 };
 
 /**
@@ -41,6 +54,13 @@ export type MockHandlerOptions = {
   seed?: string;
   /** Query parameter that selects a documented status, e.g. `?__status=404`. */
   statusParameter?: string;
+  /** Active virtualisation scenario. Absent means "as documented". */
+  scenario?: MockScenario;
+  /**
+   * Records written through the mock, so a client can create then read. Absent
+   * keeps the mock stateless, which is the right default for a PR gate.
+   */
+  store?: MockStore;
 };
 
 const DEFAULT_STATUS_PARAMETER = "__status";
@@ -110,6 +130,51 @@ export function createEndpointMockHandler(
       });
     }
 
+    const operationKey = `${match.endpoint.method} ${match.endpoint.path}`;
+    const effect = scenarioEffect(options.scenario, operationKey);
+    if (effect.override) {
+      return {
+        ...jsonResponse(effect.override.status, effect.override.body),
+        headers: {
+          "content-type": JSON_CONTENT_TYPE,
+          ...(effect.override.headers ?? {}),
+        },
+        delayMs: effect.delayMs,
+      };
+    }
+
+    // State is consulted before the documented response so a create is visible
+    // to the read that follows it — the sequence a stateless mock cannot serve.
+    if (options.store) {
+      const outcome = applyStateful(options.store, {
+        method: request.method,
+        pathname: parsed.pathname,
+        body: request.body,
+        seed,
+      });
+      if (outcome.kind === "created") {
+        return { ...jsonResponse(201, outcome.record), delayMs: effect.delayMs };
+      }
+      if (outcome.kind === "found") {
+        return { ...jsonResponse(200, outcome.record), delayMs: effect.delayMs };
+      }
+      if (outcome.kind === "listed") {
+        return {
+          ...jsonResponse(200, effect.emptyCollection ? [] : outcome.records),
+          delayMs: effect.delayMs,
+        };
+      }
+      if (outcome.kind === "deleted") {
+        return { ...jsonResponse(204, ""), delayMs: effect.delayMs };
+      }
+      if (outcome.kind === "missing") {
+        return {
+          ...jsonResponse(404, { error: "No such record in the mock's state." }),
+          delayMs: effect.delayMs,
+        };
+      }
+    }
+
     const requestedStatus = parsed.searchParams.get(statusParameter);
     const candidates = [...match.endpoint.responses].sort(
       (left, right) => statusRank(left.status) - statusRank(right.status)
@@ -143,10 +208,18 @@ export function createEndpointMockHandler(
             seed: `${seed}:${match.endpoint.id}:${selected.status}`,
           });
 
-    return jsonResponse(
-      Number.isFinite(status) ? status : 200,
-      body,
-      selected.contentType ?? JSON_CONTENT_TYPE
-    );
+    // A documented example arrives as text and is passed through untouched: the
+    // empty-collection scenario rewrites synthesised arrays, not evidence
+    // copied verbatim from the specification.
+    const emptied = effect.emptyCollection && Array.isArray(body) ? [] : body;
+
+    return {
+      ...jsonResponse(
+        Number.isFinite(status) ? status : 200,
+        emptied,
+        selected.contentType ?? JSON_CONTENT_TYPE
+      ),
+      delayMs: effect.delayMs,
+    };
   };
 }

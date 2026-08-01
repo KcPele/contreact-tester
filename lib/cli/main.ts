@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
 import { startMockServer } from "@/lib/mock/server";
+import { createMockStore, SCENARIO_PRESETS } from "@/lib/mock/virtualisation";
 import type { ApiTestRun } from "@/lib/testing/types";
 import {
   buildNotificationText,
@@ -10,6 +11,7 @@ import {
 import { githubAnnotations, githubSummary, isGithubActions } from "./annotations";
 import { loadProject } from "./load-project";
 import { runPackCommand } from "./pack-command";
+import { runAgent } from "./agent-command";
 import { applyShard, selectAffected } from "./selection";
 import { parseArgs, type CliOptions } from "./args";
 import { exitCodeFor, formatCliReport, quarantineNote, reporterFiles } from "./reporters";
@@ -26,7 +28,14 @@ import { loadConsumerContracts } from "./load-consumers";
 import type { ConsumerContract } from "@/lib/contracts-api/consumer-contract";
 import { createShrinkExecutor } from "./shrink-executor";
 import type { ShrinkResult } from "@/lib/testing/shrink";
-import { resolveRuntimeConfig, type CliEnvironment } from "./runtime-config";
+import {
+  resolveRuntimeConfig,
+  TLS_CA_ALIAS,
+  TLS_CERT_ALIAS,
+  TLS_KEY_ALIAS,
+  type CliEnvironment,
+} from "./runtime-config";
+import { resolveMutualTls } from "@/lib/testing/credential-vault";
 import { planContractRuns, runContractPlans } from "./run-contracts";
 import { runProject, selectCases } from "./run-project";
 import { runWorkflows, selectWorkflows } from "./run-workflows";
@@ -66,6 +75,22 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
 
   if (options.command === "unpack" || options.command === "pack") {
     return runPackCommand(options, io);
+  }
+
+  // The agent gets its work from the control plane, so there is no project to
+  // load and no base URL to resolve before starting.
+  if (options.command === "agent") {
+    return runAgent(
+      {
+        serverUrl: options.serverUrl!,
+        token: options.runnerToken!,
+        environment: io.environment,
+        timeoutMs: options.timeoutMs,
+        ...(options.pollIntervalMs ? { pollIntervalMs: options.pollIntervalMs } : {}),
+        ...(io.fetchImplementation ? { fetchImplementation: io.fetchImplementation } : {}),
+      },
+      io
+    );
   }
 
   const loaded = await loadProject(options.manifestPath);
@@ -114,9 +139,22 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
   }
 
   if (options.command === "mock") {
-    const server = await startMockServer(content, { port: options.port });
+    const preset = options.scenario
+      ? SCENARIO_PRESETS.find((entry) => entry.kind === options.scenario)
+      : undefined;
+    const server = await startMockServer(content, {
+      port: options.port,
+      ...(preset
+        ? { scenario: { id: "cli", operationKeys: [], ...preset } }
+        : {}),
+      ...(options.stateful ? { store: createMockStore() } : {}),
+    });
     io.stdout(`Mock server for "${content.backend.name}" listening on ${server.url}`);
     io.stdout(`  ${content.endpoints.length} documented endpoints`);
+    if (preset) io.stdout(`  scenario: ${preset.name}`);
+    if (options.stateful) {
+      io.stdout("  stateful: writes are remembered and served back to reads");
+    }
     await (io.waitForShutdown ?? waitForSignal)();
     await server.close();
     return EXIT_OK;
@@ -205,6 +243,23 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
     return EXIT_UNUSABLE;
   }
 
+  // Presenting a client certificate is opt-in by presence: set the variables
+  // and mTLS is used, leave them unset and nothing changes.
+  const tls = resolveMutualTls(
+    {
+      certificateAlias: TLS_CERT_ALIAS,
+      keyAlias: TLS_KEY_ALIAS,
+      ...(io.environment[`CT_TLS_CA_${TLS_CA_ALIAS}`] ? { caAlias: TLS_CA_ALIAS } : {}),
+    },
+    io.environment
+  );
+  if (!tls.ok && io.environment[`CT_TLS_CERT_${TLS_CERT_ALIAS}`]) {
+    io.stderr("Client certificate configuration is incomplete:");
+    for (const missing of tls.missing) io.stderr(`  ${missing}`);
+    return EXIT_UNUSABLE;
+  }
+  if (tls.ok) io.stdout("  presenting a client certificate (mTLS)");
+
   const secretValues = Object.values(runtime.secrets);
   const run = await runProject({
     content,
@@ -216,6 +271,7 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
     stopOnFailure: selection.stopOnFailure,
     timeoutMs: options.timeoutMs,
     fetchImplementation: io.fetchImplementation,
+    ...(tls.ok ? { mutualTls: tls.material } : {}),
   });
 
   // Shrinking replays requests, so it runs only when asked for and only after

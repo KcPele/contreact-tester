@@ -436,6 +436,38 @@ export const DOC_SECTIONS: DocSection[] = [
     code: "pnpm dlx contract-tester-cli diff baseline/ testing/ --consumers consumers.json",
   },
   {
+    id: "operations",
+    title: "Operations",
+    detailSlug: "operations",
+    paragraphs: [
+      "Everything else runs because somebody pressed a button. Testing → Operations is what runs when nobody is watching: suites on a timer, alerts that stay quiet enough to be believed, runners for networks this server cannot reach, and a record of every decision that needed permission.",
+      "Two rules shape it. A monitor that cannot tell \"passing\" from \"not measured\" reports health it never observed, so a schedule that stops running shows as stale. And a target that does not identify itself as non-production is treated as production, because the cost of the two mistakes is not the same.",
+    ],
+    bullets: [
+      {
+        term: "Scheduled runs",
+        text: "an external cron advances the clock; a schedule that stops being called shows as stale rather than staying green.",
+      },
+      {
+        term: "Alerting",
+        text: "waits for confirmation, deduplicates by which cases fail, and always announces recovery.",
+      },
+      {
+        term: "Self-hosted runners",
+        text: "poll for work from inside a private network — no inbound firewall rule, and the control plane never learns the target.",
+      },
+      {
+        term: "Production approvals",
+        text: "name one base URL and expire; unknown hosts are treated as production.",
+      },
+      {
+        term: "Mock scenarios",
+        text: "slow, error, rate-limited, empty, and stateful — explicit and reproducible, never random.",
+      },
+    ],
+    code: "pnpm dlx contract-tester-cli agent --server https://your-app --token ctr_...",
+  },
+  {
     id: "headless-testing",
     title: "Headless testing and CI",
     detailSlug: "headless-testing",

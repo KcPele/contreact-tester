@@ -9,6 +9,26 @@ import {
 } from "@/lib/testing/request-variants";
 import type { RequestExecutor } from "@/lib/testing/runner";
 import type { ExecutableApiTestCase } from "@/lib/testing/types";
+import { Agent } from "undici";
+import type { MutualTlsMaterial } from "@/lib/testing/credential-vault";
+
+/**
+ * A dispatcher carrying client certificates.
+ *
+ * Node's built-in `fetch` is undici, and undici reads TLS material from a
+ * dispatcher rather than from request options — so this is the only way to
+ * present a client certificate without hand-rolling a second HTTP client.
+ */
+function createMutualTlsDispatcher(material: MutualTlsMaterial): Agent {
+  return new Agent({
+    connect: {
+      cert: material.certificate,
+      key: material.key,
+      ...(material.ca ? { ca: material.ca } : {}),
+      rejectUnauthorized: material.rejectUnauthorized,
+    },
+  });
+}
 
 /**
  * The headless counterpart to the browser's request executor.
@@ -66,12 +86,18 @@ export function createNodeRequestExecutor({
   token,
   source,
   fetchImplementation = fetch,
+  mutualTls,
 }: {
   baseUrl: string;
   token?: string;
   source: NodeExecutionSource;
   fetchImplementation?: typeof fetch;
+  /** Client certificate material for a target that demands mTLS. */
+  mutualTls?: MutualTlsMaterial;
 }): RequestExecutor {
+  // Undici reads TLS material from a dispatcher, not from `fetch` options, so
+  // the agent is built once here rather than per request.
+  const dispatcher = mutualTls ? createMutualTlsDispatcher(mutualTls) : undefined;
   return async ({ testCase }, context) => {
     const prepared = source(testCase, context);
     const endpoint = prepared.endpoint;
@@ -112,7 +138,8 @@ export function createNodeRequestExecutor({
         body: variant.request.body,
         signal: context.signal,
         redirect: "manual",
-      });
+        ...(dispatcher ? ({ dispatcher } as Record<string, unknown>) : {}),
+      } as RequestInit);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       throw new Error(redactText(message, { secretValues: prepared.secretValues }));

@@ -462,10 +462,15 @@ review-gated draft cases and mocks.
 
 ---
 
-## Phase 9 — Operations
+## Phase 9 — Operations — **done 2026-08-01**
 
-### 9.1 Scheduling and monitoring — **Gap**
-### 9.2 Alerting — **Gap**
+Delivered: scheduling with staleness-aware monitoring, dedupe-first alerting,
+advanced mock virtualisation, a self-hosted runner, one credential surface with
+mTLS, and RBAC enforcement with audit and production approvals.
+Summary: `../steps/2026-08-01-step-9-operations.md`.
+
+### 9.1 Scheduling and monitoring — **done**
+### 9.2 Alerting — **done**
 
 ### 9.3 Mocks and service virtualisation from OpenAPI — **moved to Phase 1**
 
@@ -473,18 +478,18 @@ Decided 2026-07-29: built as a Phase 1 dependency, because the PR gate
 (Phase 1.3) runs against mocks. The second payoff — dependent teams building
 against a realistic API before the backend exists — arrives with it.
 
-Remaining here: advanced virtualisation only (stateful mocks, latency and
-failure injection, scenario switching).
+Remaining here: advanced virtualisation — **done 2026-08-01** (stateful mocks,
+latency and failure injection, scenario presets).
 
-### 9.4 Self-hosted runner for private networks — **Gap**
+### 9.4 Self-hosted runner for private networks — **done**
 
-### 9.5 Centralised credential handling — **Improvement**
+### 9.5 Centralised credential handling — **done**
 
 Auth profiles cover bearer/basic/apiKey/OAuth2 flows. Add **mTLS**, and treat
 credential storage as one vault surface across backends, contracts, and
 environments.
 
-### 9.6 RBAC, ownership, audit events, production approvals — **Gap**
+### 9.6 RBAC, ownership, audit events, production approvals — **done**
 
 CASL is already a project dependency and unused for run authorisation.
 

@@ -6,6 +6,7 @@ import {
   boolean,
   timestamp,
   jsonb,
+  index,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
@@ -148,3 +149,108 @@ export const testingProjects = pgTable(
   },
   (table) => [uniqueIndex("testing_projects_team_backend_idx").on(table.teamId, table.backendId)]
 );
+
+/**
+ * Security-relevant decisions, kept apart from the activity log.
+ *
+ * The activity log is a convenience feed: it is written by the client, trimmed,
+ * and read for "what did I just do". An audit event is the opposite — written
+ * only by the server, never by a client, and never deleted by the app. Mixing
+ * them would mean a client could forge an audit entry or a trim could erase
+ * one.
+ */
+export const auditEvents = pgTable(
+  "audit_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    /** Nullable so a removed user never erases the record of what they did. */
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    actorEmail: text("actor_email").notNull(),
+    actorRole: text("actor_role").notNull(),
+    action: text("action").notNull(),
+    subject: text("subject").notNull(),
+    subjectId: text("subject_id"),
+    /** "allowed" or "denied" — refusals are the entries that matter most. */
+    outcome: text("outcome").notNull(),
+    reason: text("reason"),
+    detail: jsonb("detail"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  },
+  (table) => [index("audit_events_team_created_idx").on(table.teamId, table.createdAt)]
+);
+
+/**
+ * Scheduled suite runs.
+ *
+ * The schedule is stored; firing it is a separate concern. A serverless app has
+ * no long-lived timer, so an external caller advances the clock and this table
+ * is the record of what should have happened and when.
+ */
+export const runSchedules = pgTable(
+  "run_schedules",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    backendId: text("backend_id").notNull(),
+    name: text("name").notNull(),
+    suiteId: text("suite_id"),
+    enabled: boolean("enabled").notNull().default(true),
+    intervalMinutes: integer("interval_minutes").notNull(),
+    /** Alert routing, validated before storage. */
+    notifyUrl: text("notify_url"),
+    notifyOn: text("notify_on").notNull().default("on-failure"),
+    lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+    lastStatus: text("last_status"),
+    consecutiveFailures: integer("consecutive_failures").notNull().default(0),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  },
+  (table) => [index("run_schedules_team_idx").on(table.teamId, table.backendId)]
+);
+
+/**
+ * Work claimed by a self-hosted runner.
+ *
+ * A runner inside a private network cannot be reached from here, so it polls
+ * and claims instead. `claimedAt` plus `claimedBy` is the lease: an abandoned
+ * job becomes claimable again rather than being lost.
+ */
+export const runnerJobs = pgTable(
+  "runner_jobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    backendId: text("backend_id").notNull(),
+    status: text("status").notNull().default("queued"),
+    manifest: jsonb("manifest").notNull(),
+    suiteId: text("suite_id"),
+    claimedBy: text("claimed_by"),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    result: jsonb("result"),
+    error: text("error"),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  },
+  (table) => [index("runner_jobs_team_status_idx").on(table.teamId, table.status)]
+);
+
+/** Runner registrations. The token is stored hashed, never in plain text. */
+export const runners = pgTable("runners", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  teamId: uuid("team_id")
+    .notNull()
+    .references(() => teams.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  tokenHash: text("token_hash").notNull(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+  createdBy: text("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});

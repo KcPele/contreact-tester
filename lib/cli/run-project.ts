@@ -3,6 +3,7 @@ import type { TestingProjectContent } from "@/lib/testing/project-manifest";
 import { runTestBatch } from "@/lib/testing/runner";
 import { createNodeRequestExecutor } from "./node-request-executor";
 import { portableEndpointToConfig } from "./portable-endpoint";
+import type { MutualTlsMaterial } from "@/lib/testing/credential-vault";
 
 export type SelectCasesResult =
   | { ok: true; cases: ApiTestCase[]; suiteName?: string; stopOnFailure: boolean }
@@ -62,6 +63,8 @@ export async function runProject(input: {
   timeoutMs: number;
   signal?: AbortSignal;
   fetchImplementation?: typeof fetch;
+  /** Client certificate material when the target demands mTLS. */
+  mutualTls?: MutualTlsMaterial;
 }): Promise<ApiTestRun> {
   const endpoints = new Map(
     input.content.endpoints.map((definition) => [
@@ -74,6 +77,7 @@ export async function runProject(input: {
     baseUrl: input.baseUrl,
     token: input.token,
     fetchImplementation: input.fetchImplementation,
+    ...(input.mutualTls ? { mutualTls: input.mutualTls } : {}),
     source: (testCase) => {
       const endpoint = endpoints.get(testCase.endpointId);
       if (!endpoint) {

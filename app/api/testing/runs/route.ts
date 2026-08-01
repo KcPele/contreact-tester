@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
 import { jsonError, jsonOk } from "@/lib/api-helpers";
-import { requireSession } from "@/lib/auth/guards";
+import { authorize } from "@/lib/auth/authorize";
+import { recordAudit } from "@/lib/auth/audit";
+import { defineAbilityFor } from "@/lib/auth/abilities";
+import { decideRun, type ProductionApproval } from "@/lib/testing/environment-policy";
+import { readProductionApprovals } from "@/lib/testing/approvals-store";
+import { resolveRuntimeConfig } from "@/lib/cli/runtime-config";
 import {
   controlRunRequestSchema,
   executeControlRun,
   MAX_CONTROL_RUN_CHARS,
 } from "@/lib/testing/control-run";
+import { validateTestingProjectManifest } from "@/lib/testing/project-manifest";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,8 +25,9 @@ export const dynamic = "force-dynamic";
  * credentials.
  */
 export async function POST(request: Request) {
-  const session = await requireSession();
-  if (!session) return jsonError("Not authenticated", 401);
+  const authorized = await authorize("run", "Run");
+  if (!authorized.ok) return authorized.response;
+  const { session } = authorized.context;
 
   const declaredLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(declaredLength) && declaredLength > MAX_CONTROL_RUN_CHARS) {
@@ -43,6 +50,51 @@ export async function POST(request: Request) {
 
   const parsed = controlRunRequestSchema.safeParse(body);
   if (!parsed.success) return jsonError("Invalid control run request", 400);
+
+  // Where the run will actually land is decided before it is sent. A target
+  // nothing identifies as non-production needs an approval naming that exact
+  // host, because the cost of assuming a stray host is safe is unbounded.
+  // An invalid manifest falls through to the executor, which reports the
+  // specific validation errors. Duplicating that here would turn a detailed
+  // rejection into a bare 400.
+  const validation = await validateTestingProjectManifest(parsed.data.manifest);
+  const runtime = validation.ok
+    ? resolveRuntimeConfig(
+        { baseUrlReference: validation.manifest.backend.baseUrlReference, secretAliases: [] },
+        process.env
+      )
+    : undefined;
+  if (validation.ok && runtime?.baseUrl) {
+    const approvals: ProductionApproval[] = await readProductionApprovals(session.teamId);
+    const decision = decideRun({
+      baseUrl: runtime.baseUrl,
+      approvals,
+      backendId: validation.manifest.backend.id,
+      now: new Date(),
+      canApprove: defineAbilityFor({ role: session.role }).can("approve-production", "Run"),
+    });
+    if (!decision.allowed) {
+      await recordAudit(session, {
+        action: "run",
+        subject: "Run",
+        subjectId: validation.manifest.backend.id,
+        outcome: "denied",
+        reason: decision.reason,
+        detail: { baseUrl: runtime.baseUrl },
+      });
+      return NextResponse.json(
+        { ok: false, error: decision.reason, requiresApproval: true },
+        { status: 403 }
+      );
+    }
+    await recordAudit(session, {
+      action: "run",
+      subject: "Run",
+      subjectId: validation.manifest.backend.id,
+      outcome: "allowed",
+      reason: decision.reason,
+    });
+  }
 
   const result = await executeControlRun(parsed.data, process.env, {
     signal: request.signal,
