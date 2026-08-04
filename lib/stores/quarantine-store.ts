@@ -11,6 +11,12 @@ import { safeJSONStorage } from "./safe-storage";
  * the list an accountable record rather than a place failures go to be
  * forgotten.
  */
+/**
+ * One shared empty array for backends with no entries. A fresh `[]` per read
+ * would make every selector return a new reference and re-render forever.
+ */
+const NO_ENTRIES: readonly QuarantineEntry[] = Object.freeze([]);
+
 type QuarantineState = {
   byBackend: Record<string, QuarantineEntry[]>;
   quarantine: (backendId: string, entry: Omit<QuarantineEntry, "quarantinedAt">) => void;
@@ -57,7 +63,7 @@ export const useQuarantineStore = create<QuarantineState>()(
           },
         })),
 
-      entriesFor: (backendId) => get().byBackend[backendId] ?? [],
+      entriesFor: (backendId) => get().byBackend[backendId] ?? (NO_ENTRIES as QuarantineEntry[]),
     }),
     {
       name: "ct-quarantine",
@@ -72,5 +78,5 @@ export function selectQuarantine(
   state: QuarantineState,
   backendId: string
 ): QuarantineEntry[] {
-  return state.byBackend[backendId] ?? [];
+  return state.byBackend[backendId] ?? (NO_ENTRIES as QuarantineEntry[]);
 }

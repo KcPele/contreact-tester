@@ -3,7 +3,7 @@
 import { Activity, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useQuarantineStore } from "@/lib/stores/quarantine-store";
+import { selectQuarantine, useQuarantineStore } from "@/lib/stores/quarantine-store";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { FlakyTestAnalysis } from "@/lib/testing/history-analytics";
 
@@ -17,7 +17,7 @@ export function QualityFlakyTests({
   backendId: string;
 }) {
   const quarantine = useQuarantineStore((state) => state.quarantine);
-  const quarantined = useQuarantineStore((state) => state.byBackend[backendId] ?? []);
+  const quarantined = useQuarantineStore((state) => selectQuarantine(state, backendId));
 
   return (
     <Card>

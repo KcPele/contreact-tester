@@ -17,6 +17,12 @@ export type GatePolicySaveResult =
   | { ok: true; assertion: AggregateAssertion }
   | { ok: false; errors: Array<{ path: string; message: string }> };
 
+/**
+ * One shared empty array for backends with no thresholds. A fresh `[]` per read
+ * would make every selector return a new reference and re-render forever.
+ */
+const NO_ASSERTIONS: readonly AggregateAssertion[] = Object.freeze([]);
+
 type GatePolicyState = {
   byBackend: Record<string, AggregateAssertion[]>;
   save: (backendId: string, assertion: Omit<AggregateAssertion, "id"> & { id?: string }) => GatePolicySaveResult;
@@ -75,7 +81,8 @@ export const useGatePolicyStore = create<GatePolicyState>()(
           },
         })),
 
-      assertionsFor: (backendId) => get().byBackend[backendId] ?? [],
+      assertionsFor: (backendId) =>
+        get().byBackend[backendId] ?? (NO_ASSERTIONS as AggregateAssertion[]),
     }),
     {
       name: "ct-gate-policy",
@@ -103,7 +110,7 @@ export function selectGateAssertions(
   state: GatePolicyState,
   backendId: string
 ): AggregateAssertion[] {
-  return state.byBackend[backendId] ?? [];
+  return state.byBackend[backendId] ?? (NO_ASSERTIONS as AggregateAssertion[]);
 }
 
 /**
