@@ -21,9 +21,14 @@ export function DocsView() {
       </div>
 
       <div className="grid gap-8 pt-8 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12 lg:pt-10">
+        {/*
+          The section list is longer than a viewport, so the sticky rail caps its
+          height and scrolls internally — otherwise the entries and the buttons
+          below them sit past the fold with no way to reach them.
+        */}
         <nav
           aria-label="Documentation sections"
-          className="flex h-fit gap-2 overflow-x-auto pb-2 text-sm lg:sticky lg:top-24 lg:flex-col lg:overflow-visible lg:pb-0"
+          className="flex h-fit gap-2 overflow-x-auto pb-2 text-sm lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:flex-col lg:overflow-y-auto lg:overscroll-contain lg:pr-2 lg:pb-0"
         >
           {DOC_SECTIONS.map((section) => (
             <a

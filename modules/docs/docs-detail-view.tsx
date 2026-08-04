@@ -124,7 +124,7 @@ export function DocsDetailView({
       <div className="grid gap-8 pt-8 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12 lg:pt-10">
         <nav
           aria-label={`${detail.title} sections`}
-          className="flex h-fit gap-2 overflow-x-auto pb-2 text-sm lg:sticky lg:top-24 lg:flex-col lg:overflow-visible lg:pb-0"
+          className="flex h-fit gap-2 overflow-x-auto pb-2 text-sm lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:flex-col lg:overflow-y-auto lg:overscroll-contain lg:pr-2 lg:pb-0"
         >
           {detail.sections.map((section) => (
             <a
