@@ -35,7 +35,7 @@ function resolvedRouteKey(url: string, baseUrl?: string): string {
       : url;
   try {
     const absolute = /^https?:\/\//i.test(resolved);
-    const parsed = new URL(resolved, "https://contract-tester.invalid");
+    const parsed = new URL(resolved, "https://tester.invalid");
     const path = parsed.pathname.replace(/\/$/, "") || "/";
     return absolute ? `${parsed.origin}${path}` : path;
   } catch {
@@ -180,7 +180,7 @@ export function planOpenApiImport(
       (candidate) =>
         candidate.method === operation.method &&
         resolvedRouteKey(candidate.url, options.profileBaseUrl) ===
-          resolvedRouteKey(endpoint.url, options.profileBaseUrl)
+        resolvedRouteKey(endpoint.url, options.profileBaseUrl)
     );
     if (routeMatch) {
       return {

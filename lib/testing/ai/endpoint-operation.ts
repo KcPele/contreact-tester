@@ -7,7 +7,7 @@ import { parseJsonPreserving } from "@/lib/json";
 
 function relativePath(url: string): string {
   try {
-    const parsed = new URL(url, "https://contract-tester.invalid");
+    const parsed = new URL(url, "https://tester.invalid");
     return `${parsed.pathname}${parsed.search}`
       .replace(/%7B/gi, "{")
       .replace(/%7D/gi, "}");
@@ -82,17 +82,17 @@ export function endpointToAiOperation(
       : [],
     requestBody: endpoint.requestBodyDefinition
       ? {
-          contentType: endpoint.requestBodyDefinition.contentType ??
-            endpoint.requestContentType ?? "application/json",
-          schema: endpoint.requestBodyDefinition.schema ?? null,
-          example: endpoint.requestBodyDefinition.example ?? parseExample(endpoint.body),
-        }
+        contentType: endpoint.requestBodyDefinition.contentType ??
+          endpoint.requestContentType ?? "application/json",
+        schema: endpoint.requestBodyDefinition.schema ?? null,
+        example: endpoint.requestBodyDefinition.example ?? parseExample(endpoint.body),
+      }
       : endpoint.body
         ? {
-            contentType: endpoint.requestContentType ?? "application/json",
-            schema: null,
-            example: parseExample(endpoint.body),
-          }
+          contentType: endpoint.requestContentType ?? "application/json",
+          schema: null,
+          example: parseExample(endpoint.body),
+        }
         : null,
     responses: (endpoint.responseDefinitions ?? []).map((response) => ({
       status: response.status,

@@ -8,6 +8,8 @@ import type { Metadata } from "next";
 export const SITE = {
   name: "Tester",
   shortName: "Tester",
+  /** Production origin; overridden by NEXT_PUBLIC_APP_URL / PUBLIC_APP_URL. */
+  url: "https://tester.kcpele.com",
   tagline: "API security audits, testing and automations",
   description:
     "Audit backend APIs and frontend apps for security issues, test endpoints and smart contracts, and automate scans on a schedule or every GitHub push. Export reports as PDF, HTML, SARIF, JUnit, CSV or Markdown.",
@@ -40,13 +42,20 @@ function normalizeUrl(raw: string | undefined): URL | undefined {
   }
 }
 
-/** Public origin used for canonical links, the sitemap and OG image URLs. */
+/**
+ * Public origin used for canonical links, the sitemap and OG image URLs.
+ * Most pages are prerendered during `next build`, so this is read at build
+ * time: production builds fall back to SITE.url rather than localhost, which
+ * social crawlers can't reach.
+ */
 export function siteUrl(): URL {
   return (
     normalizeUrl(process.env.NEXT_PUBLIC_APP_URL) ??
     normalizeUrl(process.env.PUBLIC_APP_URL) ??
     normalizeUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL) ??
-    new URL(`http://localhost:${process.env.PORT ?? 3000}`)
+    (process.env.NODE_ENV === "production"
+      ? new URL(SITE.url)
+      : new URL(`http://localhost:${process.env.PORT ?? 3000}`))
   );
 }
 

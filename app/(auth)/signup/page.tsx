@@ -44,7 +44,7 @@ export default function SignupPage() {
         return;
       }
 
-      window.location.assign("/dashboard");
+      window.location.assign("/backends");
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {

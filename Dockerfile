@@ -12,6 +12,9 @@ RUN corepack enable
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
+# Baked into prerendered pages (canonical links, sitemap, Open Graph image URLs).
+ARG NEXT_PUBLIC_APP_URL=https://tester.kcpele.com
+ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 RUN pnpm build
 
 # --- run: minimal runtime image -------------------------------------------

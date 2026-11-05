@@ -9,12 +9,23 @@ describe("siteUrl", () => {
     expect(siteUrl().origin).toBe("https://audits.example.com");
   });
 
-  it("falls back to localhost when nothing is configured", () => {
+  function clearUrlEnv() {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
     vi.stubEnv("PUBLIC_APP_URL", "");
     vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
+  }
+
+  it("falls back to localhost in development", () => {
+    clearUrlEnv();
+    vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("PORT", "4000");
     expect(siteUrl().origin).toBe("http://localhost:4000");
+  });
+
+  it("falls back to the production domain in production builds", () => {
+    clearUrlEnv();
+    vi.stubEnv("NODE_ENV", "production");
+    expect(siteUrl().origin).toBe("https://tester.kcpele.com");
   });
 });
 

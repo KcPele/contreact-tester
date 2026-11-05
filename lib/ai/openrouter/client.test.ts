@@ -10,7 +10,7 @@ const config = {
   apiKey: "test-openrouter-key",
   baseUrl: "https://openrouter.example/api/v1",
   appName: "Contract Tester Tests",
-  appUrl: "https://contract-tester.example",
+  appUrl: "https://tester.example",
   timeoutMs: 5_000,
 };
 
@@ -68,7 +68,7 @@ describe("OpenRouterClient", () => {
       "Bearer test-openrouter-key"
     );
     expect(new Headers(init?.headers).get("http-referer")).toBe(
-      "https://contract-tester.example/"
+      "https://tester.example/"
     );
     expect(new Headers(init?.headers).get("x-openrouter-title")).toBe(
       "Contract Tester Tests"

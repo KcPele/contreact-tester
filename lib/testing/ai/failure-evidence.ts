@@ -46,7 +46,7 @@ export type FailureAnalysisEvidence = {
 function relativePath(value: string): string {
   let path: string;
   try {
-    const parsed = new URL(value, "https://contract-tester.invalid");
+    const parsed = new URL(value, "https://tester.invalid");
     path = parsed.pathname;
   } catch {
     const withoutQuery = value.split(/[?#]/, 1)[0];

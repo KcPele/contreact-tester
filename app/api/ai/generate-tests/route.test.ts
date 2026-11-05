@@ -73,7 +73,7 @@ beforeEach(() => {
       apiKey: "server-secret",
       baseUrl: "https://openrouter.ai/api/v1",
       appName: "Contract Tester",
-      appUrl: "https://contract-tester.example",
+      appUrl: "https://tester.example",
       timeoutMs: 30_000,
     },
   });

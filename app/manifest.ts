@@ -9,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: SITE.name,
     short_name: SITE.shortName,
     description: SITE.description,
-    start_url: "/dashboard",
+    start_url: "/backends",
     display: "standalone",
     background_color: FALLBACK_PALETTE.surface,
     theme_color: FALLBACK_PALETTE.surface,

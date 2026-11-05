@@ -62,7 +62,7 @@ describe("GET /api/ai/models", () => {
       config: {
         apiKey,
         baseUrl: "https://openrouter.ai/api/v1",
-        appUrl: "https://contract-tester.example",
+        appUrl: "https://tester.example",
         appName: "Contract Tester",
         timeoutMs: 30_000,
       },

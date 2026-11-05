@@ -35,7 +35,7 @@ export default function LoginPage() {
 
       // Full reload so the auth hydrator + store sync re-bootstrap with the
       // new session cookie.
-      window.location.assign("/dashboard");
+      window.location.assign("/backends");
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {

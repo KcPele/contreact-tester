@@ -39,7 +39,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (AUTH_PAGES.some((p) => pathname.startsWith(p)) && isAuthenticated) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return NextResponse.redirect(new URL("/backends", request.url));
   }
 
   // Team settings is the one page with no guest mode — it's meaningless
