@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { AssertionBulkDialog } from "./assertion-bulk-dialog";
 import { TestCaseEndpointSection } from "./test-case-endpoint-section";
+import { TestCaseToolbar } from "./test-case-toolbar";
 import { useTestCaseManager } from "./test-case-manager-hook";
 
 export function TestCaseManager({ backendId }: { backendId: string }) {
@@ -41,13 +42,33 @@ export function TestCaseManager({ backendId }: { backendId: string }) {
           </EmptyHeader>
         </Empty>
       ) : (
-        manager.endpoints.map((endpoint) => (
-          <TestCaseEndpointSection
-            key={endpoint.id}
-            endpoint={endpoint}
-            hasAuthentication={manager.hasAuthentication}
+        <>
+          <TestCaseToolbar
+            query={manager.filter.query}
+            onQuery={manager.filter.setQuery}
+            method={manager.filter.method}
+            onMethod={manager.filter.setMethod}
+            coverage={manager.coverage}
+            onCoverage={manager.setCoverage}
+            shown={manager.visible.length}
+            total={manager.endpoints.length}
+            covered={manager.covered}
+            cases={manager.testCases.length}
           />
-        ))
+          <div className="max-h-[70vh] overflow-y-auto overscroll-contain rounded-xl border bg-card">
+            {manager.visible.length === 0 ? (
+              <p className="p-6 text-center text-sm text-muted-foreground">No endpoints match these filters.</p>
+            ) : (
+              manager.visible.map((endpoint) => (
+                <TestCaseEndpointSection
+                  key={endpoint.id}
+                  endpoint={endpoint}
+                  hasAuthentication={manager.hasAuthentication}
+                />
+              ))
+            )}
+          </div>
+        </>
       )}
 
       <AssertionBulkDialog

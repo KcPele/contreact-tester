@@ -21,16 +21,20 @@ export function useTestCaseEndpoint(
   const [adding, setAdding] = useState(false);
   const [generationOpen, setGenerationOpen] = useState(false);
   const [skipped, setSkipped] = useState<ComprehensiveCaseSkip[]>([]);
+  const [open, setOpen] = useState(false);
 
   function applyGeneration(result: ComprehensiveGenerationResult) {
     upsertGeneratedCases(endpoint.id, result.cases);
     setSkipped(result.skipped);
+    setOpen(true);
     toast.success(
       `${result.cases.length} comprehensive ${result.cases.length === 1 ? "case" : "cases"} ready`
     );
   }
 
   return {
+    open,
+    setOpen,
     testCases,
     adding,
     setAdding,

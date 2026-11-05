@@ -1,24 +1,19 @@
 "use client";
 
-import { AlertCircle, Plus, WandSparkles } from "lucide-react";
+import { AlertCircle, ChevronRight, Plus, WandSparkles } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { EndpointConfig } from "@/lib/endpoints/types";
+import { cn } from "@/lib/utils";
 import { TestCaseCard } from "./test-case-card";
+import { endpointDisplayName } from "./test-case-coverage";
 import { TestCaseEditorDialog } from "./test-case-editor-dialog";
 import { TestGenerationDialog } from "./test-generation-dialog";
 import { useTestCaseEndpoint } from "./test-case-endpoint-hook";
 
+/** One endpoint as a compact row that expands to show and author its cases. */
 export function TestCaseEndpointSection({
   endpoint,
   hasAuthentication,
@@ -27,27 +22,37 @@ export function TestCaseEndpointSection({
   hasAuthentication: boolean;
 }) {
   const authoring = useTestCaseEndpoint(endpoint);
+  const name = endpointDisplayName(endpoint);
+  const count = authoring.testCases.length;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex min-w-0 flex-wrap items-center gap-2">
-          <Badge variant="outline" className="font-mono">{endpoint.method}</Badge>
-          <span className="truncate">{endpoint.name}</span>
-        </CardTitle>
-        <CardDescription className="truncate font-mono">{endpoint.url}</CardDescription>
-        <CardAction className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" size="xs" onClick={() => authoring.setGenerationOpen(true)}>
-            <WandSparkles data-icon="inline-start" />
-            Generate
-          </Button>
-          <Button variant="outline" size="xs" onClick={() => authoring.setAdding(true)}>
-            <Plus data-icon="inline-start" />
-            Add
-          </Button>
-        </CardAction>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <Collapsible open={authoring.open} onOpenChange={authoring.setOpen} className="border-b last:border-b-0">
+      <div className="flex items-center gap-2 px-3 py-2 sm:px-4">
+        <CollapsibleTrigger className="group flex min-w-0 flex-1 items-center gap-2 rounded-md py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-90" />
+          <Badge variant="outline" className="w-16 shrink-0 justify-center font-mono">{endpoint.method}</Badge>
+          <span className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2">
+            <span className="truncate font-mono text-sm">{endpoint.url}</span>
+            {name ? <span className="truncate text-xs text-muted-foreground">{name}</span> : null}
+          </span>
+        </CollapsibleTrigger>
+        <span
+          className={cn(
+            "hidden shrink-0 text-xs tabular-nums sm:inline",
+            count > 0 ? "text-foreground" : "text-muted-foreground"
+          )}
+        >
+          {count > 0 ? `${count} ${count === 1 ? "case" : "cases"}` : "No tests"}
+        </span>
+        <Button variant="ghost" size="icon-xs" aria-label={`Generate cases for ${endpoint.method} ${endpoint.url}`} title="Generate cases" onClick={() => authoring.setGenerationOpen(true)}>
+          <WandSparkles />
+        </Button>
+        <Button variant="ghost" size="icon-xs" aria-label={`Add a case for ${endpoint.method} ${endpoint.url}`} title="Add case" onClick={() => authoring.setAdding(true)}>
+          <Plus />
+        </Button>
+      </div>
+
+      <CollapsibleContent className="flex flex-col gap-3 px-3 pb-4 sm:px-4 sm:pl-10">
         {authoring.skipped.length > 0 ? (
           <Alert>
             <AlertCircle />
@@ -64,21 +69,14 @@ export function TestCaseEndpointSection({
           </Alert>
         ) : null}
 
-        {authoring.testCases.length === 0 ? (
-          <Empty className="border">
-            <EmptyHeader>
-              <EmptyTitle>No test cases yet</EmptyTitle>
-              <EmptyDescription>
-                Generate a baseline from endpoint metadata or add a custom case.
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <Button size="sm" onClick={() => authoring.setGenerationOpen(true)}>
-                <WandSparkles data-icon="inline-start" />
-                Generate recommended cases
-              </Button>
-            </EmptyContent>
-          </Empty>
+        {count === 0 ? (
+          <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed p-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <span>No cases yet. Generate a baseline from the endpoint&apos;s metadata or add your own.</span>
+            <Button size="xs" onClick={() => authoring.setGenerationOpen(true)}>
+              <WandSparkles data-icon="inline-start" />
+              Generate cases
+            </Button>
+          </div>
         ) : (
           <div className="grid gap-3 lg:grid-cols-2">
             {authoring.testCases.map((testCase) => (
@@ -86,7 +84,7 @@ export function TestCaseEndpointSection({
             ))}
           </div>
         )}
-      </CardContent>
+      </CollapsibleContent>
 
       {authoring.adding ? (
         <TestCaseEditorDialog
@@ -104,6 +102,6 @@ export function TestCaseEndpointSection({
           onGenerate={authoring.applyGeneration}
         />
       ) : null}
-    </Card>
+    </Collapsible>
   );
 }

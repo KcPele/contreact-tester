@@ -87,8 +87,8 @@ export function BackendsView() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-[minmax(240px,300px)_1fr] items-start gap-8 pt-8">
-          <aside className="sticky top-24 flex max-h-[calc(100vh-7rem)] flex-col gap-2 self-start overflow-y-auto">
+        <div className="grid grid-cols-1 items-start gap-8 pt-8 lg:grid-cols-[minmax(240px,300px)_minmax(0,1fr)]">
+          <aside className="flex flex-col gap-2 self-start lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
             {profileList.map((profile) => {
               const count = endpointsOf(profile.id).length;
               return (

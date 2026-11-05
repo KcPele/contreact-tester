@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { useApiTestsStore } from "@/lib/stores/api-tests-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { useEndpointsStore } from "@/lib/stores/endpoints-store";
+import { useEndpointFilter } from "@/modules/backend-panel/hooks/use-endpoint-filter";
+import { countCasesByEndpoint, filterByCoverage, type CoverageFilter } from "./test-case-coverage";
 
 export function useTestCaseManager(backendId: string) {
   const defaultProfileId = useAuthStore((state) => state.defaultProfileId);
@@ -25,5 +27,29 @@ export function useTestCaseManager(backendId: string) {
     return allCases.filter((testCase) => endpointIds.has(testCase.endpointId));
   }, [allCases, endpoints]);
 
-  return { endpoints, hasAuthentication, testCases, bulkOpen, setBulkOpen };
+  const caseCounts = useMemo(() => countCasesByEndpoint(testCases), [testCases]);
+  const covered = useMemo(
+    () => endpoints.filter((endpoint) => (caseCounts.get(endpoint.id) ?? 0) > 0).length,
+    [endpoints, caseCounts]
+  );
+  const filter = useEndpointFilter(endpoints);
+  const [coverage, setCoverage] = useState<CoverageFilter>("all");
+  const visible = useMemo(
+    () => filterByCoverage(filter.visible, caseCounts, coverage),
+    [filter.visible, caseCounts, coverage]
+  );
+
+  return {
+    endpoints,
+    visible,
+    caseCounts,
+    covered,
+    filter,
+    coverage,
+    setCoverage,
+    hasAuthentication,
+    testCases,
+    bulkOpen,
+    setBulkOpen,
+  };
 }
