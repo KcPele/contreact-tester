@@ -67,6 +67,24 @@ describe("runSpecAudit", () => {
   });
 });
 
+describe("public auth endpoints", () => {
+  it("does not flag login, refresh or password reset as missing security", () => {
+    const spec = parseOpenApiText(JSON.stringify({
+      openapi: "3.0.3", info: { title: "Auth" }, servers: [{ url: "https://a.dev" }],
+      components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } } },
+      paths: {
+        "/auth/login": { post: { responses: { "200": { description: "ok" } } } },
+        "/auth/password-reset-requests": { post: { responses: { "202": { description: "ok" } } } },
+        "/auth/refresh": { post: { responses: { "200": { description: "ok" } } } },
+        "/orders": { post: { responses: { "201": { description: "ok" } } } },
+      },
+    }));
+    const auth = runSpecAudit(spec).findings.filter((finding) => finding.checkId === "spec-auth");
+    expect(auth.filter((finding) => finding.severity === "high").map((finding) => finding.target)).toEqual(["POST /orders"]);
+    expect(auth.filter((finding) => finding.title === "Public authentication endpoint")).toHaveLength(3);
+  });
+});
+
 describe("walkSchema", () => {
   it("accepts bounded formats and recurses into compositions", () => {
     expect(walkSchema({ type: "string", format: "uuid" })).toEqual([]);

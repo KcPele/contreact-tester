@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/ui/spinner";
 import { SPEC_RULE_CATALOGUE } from "@/lib/audit/spec/spec-audit";
 import { useSpecAudit } from "../hooks/use-spec-audit";
-import { TextSourceField } from "../shared/text-source-field";
+import { TextSourceField } from "@/components/shared/text-source-field";
 
 export function SpecAuditView() {
   const state = useSpecAudit();

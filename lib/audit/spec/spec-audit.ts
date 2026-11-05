@@ -9,6 +9,8 @@ type SpecRule = { id: string; label: string; run: (operation: ParsedOperation, s
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const PRIVATE_PATH = /\/(admin|internal|me|account|accounts|users?\/\{|orders?\/\{|billing|settings)/i;
+/** Endpoints that must work without a session: sign-in, sign-up, recovery, token exchange, inbound webhooks. */
+const PUBLIC_BY_DESIGN = /\/(auth|oauth|login|logout|signin|sign-in|signup|sign-up|register|token|refresh|password|forgot|reset|verify|verification|confirm|otp|magic-link|callback|webhooks?|security-questions)(\/|-|$)/i;
 const SENSITIVE_QUERY = /^(token|access_?token|api_?key|apikey|password|passwd|secret|session|auth)$/i;
 const API8 = "API8:2023 Security Misconfiguration";
 
@@ -17,6 +19,13 @@ const ruleAuth: SpecRule = {
   label: "Authentication declared",
   run: (operation) => {
     if (operation.auth.length > 0) return [];
+    if (PUBLIC_BY_DESIGN.test(operation.path)) {
+      return MUTATING.has(operation.method)
+        ? [{ title: "Public authentication endpoint", severity: "info", confidence: "review", owasp: "API2:2023 Broken Authentication", cwe: "CWE-307",
+            detail: "Expected to be unauthenticated. Make sure it is rate limited and does not reveal whether an account exists.",
+            remediation: "Rate limit per IP and per account, return identical responses for unknown users, and document 429." }]
+        : [];
+    }
     if (MUTATING.has(operation.method)) {
       return [{ title: "State-changing operation declares no security", severity: "high", confidence: "likely", owasp: "API2:2023 Broken Authentication", cwe: "CWE-306",
         detail: `${operation.method} has no security requirement, so the contract allows anonymous writes.`,

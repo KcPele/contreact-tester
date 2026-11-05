@@ -35,7 +35,7 @@ export function FindingsList({ findings, newIds }: { findings: readonly AuditFin
       <p className="text-xs text-muted-foreground">
         Showing {filter.visible.length} of {findings.length}
       </p>
-      <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-2">
         {filter.visible.map((finding) => (
           <FindingCard key={finding.id} finding={finding} isNew={newIds?.has(finding.id)} />
         ))}

@@ -6,7 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { AuditReport } from "@/lib/audit/types";
 import { useAuditReportsStore } from "@/lib/stores/audit-reports-store";
-import { useFileText } from "./use-file-text";
+import { useFileText } from "@/components/hooks/use-file-text";
 
 /** Sends a lockfile to the server, which checks each package against OSV.dev. */
 export function useDependencyAudit() {

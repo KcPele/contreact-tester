@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useDependencyAudit } from "../hooks/use-dependency-audit";
-import { TextSourceField } from "../shared/text-source-field";
+import { TextSourceField } from "@/components/shared/text-source-field";
 
 export function DependencyAuditView() {
   const state = useDependencyAudit();

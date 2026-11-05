@@ -156,6 +156,15 @@ export const OPENAPI_IMPORT_DETAIL: DocDetail = {
       ],
     },
     {
+      id: "postman-har",
+      title: "Import from Postman or a HAR recording",
+      paragraphs: [
+        "Postman / HAR, next to Import OpenAPI, accepts a Postman collection export (v2.0 or v2.1) or a HAR file saved from the browser's DevTools Network tab. Folders are flattened, collection variables such as {{baseUrl}} are resolved, :id path variables and concrete ids (numbers, UUIDs, ObjectIds) become {param} templates, and recorded calls to /orders/41 and /orders/42 collapse into one endpoint.",
+        "Requests whose method and route already exist are marked \"exists · update\" and left unselected. When responses were saved or recorded, the import can create a status test per endpoint from the first successful response and group them in an \"Imported: …\" suite.",
+      ],
+      note: "Authorization, Cookie and API-key headers, Postman auth settings, scripts, and HAR page/asset/preflight requests are never imported. Configure authentication on the backend profile instead.",
+    },
+    {
       id: "reimport",
       title: "Re-import after a contract change",
       paragraphs: [

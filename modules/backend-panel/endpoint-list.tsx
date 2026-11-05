@@ -17,6 +17,8 @@ import { useEndpointsStore } from "@/lib/stores/endpoints-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { usePanelsStore } from "@/lib/stores/panels-store";
 import { EndpointCard } from "./endpoint-card";
+import { EndpointFilterBar } from "./endpoint-filter-bar";
+import { useEndpointFilter } from "./hooks/use-endpoint-filter";
 
 export function EndpointList({
   profileId,
@@ -40,6 +42,7 @@ export function EndpointList({
   const panels = usePanelsStore((s) => s.panels);
   const closePanel = usePanelsStore((s) => s.closePanel);
   const [confirmRemoveAll, setConfirmRemoveAll] = useState(false);
+  const filter = useEndpointFilter(endpoints);
 
   function removeAll() {
     // Drop only this backend's endpoints; keep every other backend's intact.
@@ -56,9 +59,11 @@ export function EndpointList({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <h3 className="font-heading text-base font-semibold">Endpoints</h3>
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-heading text-base font-semibold">
+          Endpoints <span className="text-sm font-normal text-muted-foreground">({endpoints.length})</span>
+        </h3>
+        <div className="flex flex-wrap items-center gap-2">
           {headerAction}
           {endpoints.length > 0 ? (
             <Button
@@ -109,7 +114,23 @@ export function EndpointList({
           </p>
         </div>
       ) : (
-        endpoints.map((endpoint) => {
+        <>
+        {endpoints.length > 5 ? (
+          <EndpointFilterBar
+            query={filter.query}
+            onQuery={filter.setQuery}
+            method={filter.method}
+            onMethod={filter.setMethod}
+            shown={filter.visible.length}
+            total={endpoints.length}
+          />
+        ) : null}
+        {/* Long imported specs scroll inside the card instead of stretching the page. */}
+        <div className="-mx-1 flex max-h-[70vh] flex-col gap-3 overflow-y-auto overscroll-contain px-1 py-1">
+        {filter.visible.length === 0 ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">No endpoints match this filter.</p>
+        ) : null}
+        {filter.visible.map((endpoint) => {
           const floating = panels[`endpoint:${endpoint.id}`]?.open ?? false;
           if (floating) {
             return (
@@ -140,7 +161,9 @@ export function EndpointList({
             );
           }
           return <EndpointCard key={endpoint.id} endpoint={endpoint} />;
-        })
+        })}
+        </div>
+        </>
       )}
     </div>
   );

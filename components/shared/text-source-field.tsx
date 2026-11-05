@@ -3,7 +3,7 @@
 import { FileUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { useFileText } from "../hooks/use-file-text";
+import type { useFileText } from "@/components/hooks/use-file-text";
 
 type Props = {
   source: ReturnType<typeof useFileText>;

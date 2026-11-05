@@ -9,7 +9,7 @@ import { useAuditReportsStore } from "@/lib/stores/audit-reports-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { parseAnySpecText } from "@/lib/swagger/parse-any-spec";
 import { fetchOpenApiDocument } from "@/modules/backends/openapi-url-import";
-import { useFileText } from "./use-file-text";
+import { useFileText } from "@/components/hooks/use-file-text";
 
 /** Static audit of an OpenAPI document from a backend, URL, file or paste. Runs in the browser. */
 export function useSpecAudit() {

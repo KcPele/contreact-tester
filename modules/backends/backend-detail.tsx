@@ -10,6 +10,7 @@ import { useAuthStore, type AuthType } from "@/lib/stores/auth-store";
 import { AuthChainForm } from "@/modules/backend-panel/auth-chain-form";
 import { EndpointList } from "@/modules/backend-panel/endpoint-list";
 import { TestCaseManager } from "@/modules/backend-tests/test-case-manager";
+import { CollectionImportDialog } from "./collection-import-dialog";
 import { SwaggerImportDialog } from "./swagger-import-dialog";
 
 const AUTH_LABELS: Record<AuthType, string> = {
@@ -124,6 +125,7 @@ export function BackendDetail({ profileId }: { profileId: string }) {
                 </>
               ) : null}
               <SwaggerImportDialog profileId={profile.id} />
+              <CollectionImportDialog profileId={profile.id} />
             </div>
           }
         />
