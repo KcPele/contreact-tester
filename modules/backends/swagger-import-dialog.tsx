@@ -2,10 +2,9 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
-import { AlertTriangle, FileJson, Link2, Upload } from "lucide-react";
+import { AlertTriangle, FileJson, Link2, RefreshCw, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,7 +15,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -35,41 +33,23 @@ import {
   type ImportAction,
 } from "@/lib/swagger/plan";
 import type { ParsedSpec } from "@/lib/swagger/types";
-import { cn } from "@/lib/utils";
 import { fetchOpenApiDocument } from "./openapi-url-import";
+import { ImportActionList, SelectionBox } from "./import-action-list";
+import { SpecRefreshSummaryBanner } from "./spec-refresh-summary";
+import { summarizeSpecRefresh } from "@/lib/swagger/refresh";
 import { SwaggerQualitySummary } from "./swagger-quality-summary";
 
-const ACTION_LABELS = {
-  create: "new",
-  update: "safe update",
-  conflict: "conflict",
-} as const;
-
-function SelectionBox({
-  checked,
-  label,
-  onChange,
-}: {
-  checked: boolean;
-  label: string;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <Switch
-      size="sm"
-      checked={checked}
-      aria-label={label}
-      onCheckedChange={onChange}
-    />
-  );
-}
-
-export function SwaggerImportDialog({ profileId }: { profileId: string }) {
+/**
+ * Imports a spec, or — in refresh mode — re-fetches the URL it was last
+ * imported from and shows what changed upstream.
+ */
+export function SwaggerImportDialog({ profileId, mode = "import" }: { profileId: string; mode?: "import" | "refresh" }) {
   const profile = useAuthStore((state) => state.profiles[profileId]);
   const defaultProfileId = useAuthStore((state) => state.defaultProfileId);
   const updateProfile = useAuthStore((state) => state.updateProfile);
   const endpoints = useEndpointsStore((state) => state.endpoints);
   const replaceEndpoints = useEndpointsStore((state) => state.replaceEndpoints);
+  const [removeStale, setRemoveStale] = useState(false);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
@@ -118,6 +98,14 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
     [defaultProfileId, endpoints, profile?.baseUrl, profileId, serverUrl, spec]
   );
 
+  const refreshSummary = useMemo(
+    () => (plan ? summarizeSpecRefresh(plan, endpoints, defaultProfileId) : null),
+    [plan, endpoints, defaultProfileId]
+  );
+  const hasPriorImport = Boolean(
+    refreshSummary && refreshSummary.changed.length + refreshSummary.unchanged.length + refreshSummary.conflicts.length + refreshSummary.removed.length > 0
+  );
+
   const grouped = useMemo(() => {
     const groups = new Map<string, ImportAction[]>();
     for (const action of plan?.actions ?? []) {
@@ -144,6 +132,7 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
     setTagFilter("");
     setSelected(new Set());
     setExplicitConflicts(new Set());
+    setRemoveStale(false);
     urlImport.reset();
   }
 
@@ -236,7 +225,13 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
       selected,
       explicitConflicts
     );
-    replaceEndpoints(result.endpoints);
+    const staleIds = new Set(
+      removeStale ? summarizeSpecRefresh(freshPlan, endpoints, defaultProfileId).removed.map((endpoint) => endpoint.id) : []
+    );
+    replaceEndpoints(result.endpoints.filter((endpoint) => !staleIds.has(endpoint.id)));
+    if (sourceUrl.trim()) {
+      updateProfile(profileId, { specSourceUrl: sourceUrl.trim(), specSyncedAt: Date.now() });
+    }
     if (applyBaseUrl && /^https?:\/\//i.test(serverUrl)) {
       updateProfile(profileId, { baseUrl: serverUrl });
     }
@@ -246,6 +241,7 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
     toast.success(
       `Imported ${result.created + result.updated} endpoints — ${result.created} new, ${result.updated} updated.`
     );
+    if (staleIds.size > 0) toast.info(`Removed ${staleIds.size} endpoints no longer in the spec.`);
     if (result.skipped > 0) {
       toast.warning(`${result.skipped} conflicting endpoints were kept unchanged.`);
     }
@@ -281,10 +277,28 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
 
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        <Upload data-icon="inline-start" />
-        Import OpenAPI
-      </Button>
+      {mode === "refresh" ? (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!profile?.specSourceUrl || urlImport.isPending}
+          title={profile?.specSourceUrl ? `Re-fetch ${profile.specSourceUrl}` : undefined}
+          onClick={() => {
+            if (!profile?.specSourceUrl) return;
+            setOpen(true);
+            setSourceUrl(profile.specSourceUrl);
+            urlImport.mutate(profile.specSourceUrl);
+          }}
+        >
+          <RefreshCw data-icon="inline-start" className={urlImport.isPending ? "animate-spin" : undefined} />
+          Refresh spec
+        </Button>
+      ) : (
+        <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+          <Upload data-icon="inline-start" />
+          Import OpenAPI
+        </Button>
+      )}
       <Dialog
         open={open}
         onOpenChange={(next) => {
@@ -294,7 +308,7 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
       >
         <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-4xl">
           <DialogHeader>
-            <DialogTitle className="font-heading">Import Swagger / OpenAPI</DialogTitle>
+            <DialogTitle className="font-heading">{mode === "refresh" ? "Refresh specification" : "Import Swagger / OpenAPI"}</DialogTitle>
             <DialogDescription>
               Preview routes before adding them to {profile?.name ?? "this backend"}. Import JSON
               from a file, a public URL, or pasted text; local references are supported.
@@ -445,6 +459,10 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
                 </p>
               ) : null}
 
+              {refreshSummary && hasPriorImport ? (
+                <SpecRefreshSummaryBanner summary={refreshSummary} removeStale={removeStale} onRemoveStaleChange={setRemoveStale} />
+              ) : null}
+
               <SwaggerQualitySummary endpoints={plannedEndpoints} />
 
               {spec.warnings.length > 0 || authHints.length > 0 ? (
@@ -489,76 +507,12 @@ export function SwaggerImportDialog({ profileId }: { profileId: string }) {
                 </div>
               </div>
 
-              <div className="max-h-[55vh] min-h-0 flex-1 overflow-y-auto rounded-lg border">
-                <div className="flex flex-col gap-4 p-3">
-                  {grouped.map(([tag, actions]) => {
-                    const safe = actions.filter((action) => action.kind !== "conflict");
-                    const checked = safe.length > 0 && safe.every((action) => selected.has(action.key));
-                    return (
-                      <section key={tag} className="flex flex-col gap-2">
-                        <div className="flex items-center justify-between border-b pb-1.5">
-                          <label className="flex items-center gap-2 text-sm font-semibold">
-                            <SelectionBox
-                              checked={checked}
-                              label={`Select tag ${tag}`}
-                              onChange={(next) => toggleMany(actions, next)}
-                            />
-                            {tag}
-                          </label>
-                          <span className="text-xs text-muted-foreground">{actions.length}</span>
-                        </div>
-                        {actions.map((action) => (
-                          <label
-                            key={action.key}
-                            className={cn(
-                              " cursor-pointer flex items-start gap-2 rounded-md border p-2.5",
-                              action.kind === "conflict" && "border-amber-500/40 bg-amber-500/5"
-                            )}
-                          >
-                          <div className="flex w-fit gap-1 items-center">
-                              <SelectionBox
-                              checked={selected.has(action.key)}
-                              label={`Import ${action.key}`}
-                              onChange={(next) => toggleAction(action, next)}
-                            />
-                            <Badge variant="outline" className="font-mono text-[10px]">
-                              {action.operation.method}
-                            </Badge>
-                          </div>
-                           <div className="flex-1 flex justify-between w-full">
-                             <span className="min-w-0">
-                              <span className="block truncate font-mono text-xs">
-                                {action.operation.path}
-                              </span>
-                              <span className="block truncate text-xs text-muted-foreground">
-                                {action.operation.summary}
-                              </span>
-                              {action.reason ? (
-                                <span className="block text-[10px] text-amber-700">{action.reason}</span>
-                              ) : null}
-                              {action.operation.warnings.length > 0 ? (
-                                <span className="block text-[10px] text-muted-foreground">
-                                  {action.operation.warnings.join(" ")}
-                                </span>
-                              ) : null}
-                            </span>
-                            <Badge
-                              variant="outline"
-                              className={cn(
-                                "text-[10px]",
-                                action.kind === "conflict" && "border-amber-500 text-amber-700"
-                              )}
-                            >
-                              {ACTION_LABELS[action.kind]}
-                            </Badge>
-                           </div>
-                          </label>
-                        ))}
-                      </section>
-                    );
-                  })}
-                </div>
-              </div>
+              <ImportActionList
+                grouped={grouped}
+                selected={selected}
+                onToggleAction={toggleAction}
+                onToggleMany={toggleMany}
+              />
             </div>
           )}
 

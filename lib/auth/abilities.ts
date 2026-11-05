@@ -25,6 +25,8 @@ export type AppSubject =
   | "Deprecation"
   | "GatePolicy"
   | "Team"
+  | "Automation"
+  | "Audit"
   | "all";
 
 export type AppAction =
@@ -62,6 +64,8 @@ export function defineAbilityFor(actor: AbilityActor): AppAbility {
   can(["create", "update", "delete"], "Suite");
   can(["create", "update", "delete"], "Workflow");
   can("run", "Run");
+  can(["create", "update", "delete", "run"], "Automation");
+  can("run", "Audit");
 
   if (actor.role === "admin") {
     can(["create", "update", "delete"], "ApiContract");

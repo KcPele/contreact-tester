@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { WagmiProvider, type Config } from "wagmi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ConnectKitProvider } from "connectkit";
+import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthHydrator } from "@/modules/auth/auth-hydrator";
 import { MigrateDialog } from "@/modules/auth/migrate-dialog";
@@ -63,6 +64,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
   );
 
   return (
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
     <WagmiProvider config={config}>
       <QueryClientProvider client={queryClient}>
         <ConnectKitProvider theme="soft">
@@ -77,5 +79,6 @@ export function AppProviders({ children }: { children: ReactNode }) {
         </ConnectKitProvider>
       </QueryClientProvider>
     </WagmiProvider>
+    </ThemeProvider>
   );
 }

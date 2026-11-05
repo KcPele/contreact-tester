@@ -113,9 +113,9 @@ export function BackendsView() {
                         </span>
                       </span>
                       {profile.tokenExpired ? (
-                        <ShieldAlert className="size-3.5 shrink-0 text-amber-500" />
+                        <ShieldAlert className="size-3.5 shrink-0 text-warning" />
                       ) : profile.token ? (
-                        <ShieldCheck className="size-3.5 shrink-0 text-emerald-500" />
+                        <ShieldCheck className="size-3.5 shrink-0 text-success" />
                       ) : null}
                     </div>
                     <div className="flex items-center gap-2 pl-5">

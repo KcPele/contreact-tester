@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+@custom-variant dark (&:is(.dark *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -43,6 +45,18 @@
   --color-brass: var(--brass);
   --color-brass-foreground: var(--brass-foreground);
   --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-online: var(--online);
+  --color-overlay: var(--overlay);
+  --color-severity-critical: var(--severity-critical);
+  --color-severity-high: var(--severity-high);
+  --color-severity-medium: var(--severity-medium);
+  --color-severity-low: var(--severity-low);
+  --color-severity-info: var(--severity-info);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -75,6 +89,20 @@
   --brass: oklch(0.64 0.095 80);
   --brass-foreground: oklch(0.985 0.01 92);
   --success: oklch(0.56 0.12 150);
+  --success-foreground: oklch(0.985 0.01 92);
+  --warning: oklch(0.66 0.14 70);
+  --warning-foreground: oklch(0.24 0.015 65);
+  --info: oklch(0.52 0.1 235);
+  --info-foreground: oklch(0.985 0.01 92);
+  --online: oklch(0.65 0.15 155);
+  --overlay: oklch(0.2 0.01 65 / 12%);
+  --dot-grid: oklch(0.27 0.018 65 / 2.5%);
+  /* Audit severities — one token per level so reports, badges and charts agree. */
+  --severity-critical: oklch(0.48 0.2 25);
+  --severity-high: oklch(0.58 0.19 35);
+  --severity-medium: oklch(0.68 0.15 70);
+  --severity-low: oklch(0.55 0.09 235);
+  --severity-info: oklch(0.55 0.02 70);
   --chart-1: oklch(0.64 0.095 80);
   --chart-2: oklch(0.5 0.06 60);
   --chart-3: oklch(0.42 0.04 50);
@@ -96,16 +124,71 @@
   --sidebar-ring: oklch(0.64 0.095 80);
 }
 
+/*
+ * Dark theme. Every component reads tokens, so switching or re-skinning the
+ * app means editing only this file.
+ */
+.dark {
+  --background: oklch(0.18 0.01 65);
+  --foreground: oklch(0.93 0.012 90);
+  --card: oklch(0.215 0.012 65);
+  --card-foreground: oklch(0.93 0.012 90);
+  --popover: oklch(0.215 0.012 65);
+  --popover-foreground: oklch(0.93 0.012 90);
+  --primary: oklch(0.92 0.014 90);
+  --primary-foreground: oklch(0.2 0.012 65);
+  --secondary: oklch(0.27 0.014 65);
+  --secondary-foreground: oklch(0.93 0.012 90);
+  --muted: oklch(0.26 0.012 65);
+  --muted-foreground: oklch(0.7 0.018 80);
+  --accent: oklch(0.3 0.02 70);
+  --accent-foreground: oklch(0.93 0.012 90);
+  --destructive: oklch(0.65 0.19 25);
+  --border: oklch(0.93 0.012 90 / 12%);
+  --input: oklch(0.93 0.012 90 / 16%);
+  --ring: oklch(0.72 0.1 80);
+  --brass: oklch(0.74 0.1 80);
+  --brass-foreground: oklch(0.2 0.012 65);
+  --success: oklch(0.68 0.13 150);
+  --success-foreground: oklch(0.18 0.01 65);
+  --warning: oklch(0.76 0.14 75);
+  --warning-foreground: oklch(0.18 0.01 65);
+  --info: oklch(0.7 0.11 235);
+  --info-foreground: oklch(0.18 0.01 65);
+  --online: oklch(0.72 0.15 155);
+  --overlay: oklch(0 0 0 / 45%);
+  --dot-grid: oklch(0.93 0.012 90 / 3%);
+  --severity-critical: oklch(0.66 0.2 25);
+  --severity-high: oklch(0.7 0.17 40);
+  --severity-medium: oklch(0.78 0.14 75);
+  --severity-low: oklch(0.7 0.1 235);
+  --severity-info: oklch(0.68 0.02 80);
+  --chart-1: oklch(0.74 0.1 80);
+  --chart-2: oklch(0.66 0.07 60);
+  --chart-3: oklch(0.58 0.05 50);
+  --chart-4: oklch(0.5 0.03 60);
+  --chart-5: oklch(0.42 0.02 65);
+  --series-primary: #e09a3a;
+  --series-secondary: #4aa6d6;
+  --chart-grid: oklch(0.93 0.012 90 / 0.1);
+  --sidebar: oklch(0.2 0.011 65);
+  --sidebar-foreground: oklch(0.93 0.012 90);
+  --sidebar-primary: oklch(0.92 0.014 90);
+  --sidebar-primary-foreground: oklch(0.2 0.012 65);
+  --sidebar-accent: oklch(0.3 0.02 70);
+  --sidebar-accent-foreground: oklch(0.93 0.012 90);
+  --sidebar-border: oklch(0.93 0.012 90 / 12%);
+  --sidebar-ring: oklch(0.72 0.1 80);
+}
+
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   body {
     @apply bg-background text-foreground;
-    background-image: radial-gradient(
-      oklch(0.27 0.018 65 / 2.5%) 1px,
-      transparent 1px
-    );
+    background-image: radial-gradient(var(--dot-grid) 1px, transparent 1px);
     background-size: 22px 22px;
   }
   html {

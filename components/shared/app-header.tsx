@@ -3,6 +3,7 @@ import { FlaskConical } from "lucide-react";
 import { ToolsMenu } from "./tools-menu";
 import { WalletManager } from "./wallet-manager";
 import { PrimaryNav } from "./primary-nav";
+import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "@/modules/auth/user-menu";
 import { OnlineMembersDropdown } from "@/components/live/online-members-dropdown";
 
@@ -15,7 +16,7 @@ export function AppHeader() {
             <span className="flex size-9 items-center justify-center rounded-md border bg-card">
               <FlaskConical className="size-4 text-brass" />
             </span>
-            <span className="hidden font-heading text-xl font-semibold tracking-tight sm:inline">
+            <span className="hidden font-heading text-xl font-semibold tracking-tight whitespace-nowrap xl:inline">
               Contract Tester
             </span>
           </Link>
@@ -23,6 +24,7 @@ export function AppHeader() {
         </div>
         <div className="flex items-center gap-2">
           <OnlineMembersDropdown />
+          <ThemeToggle className="hidden md:inline-flex" />
           <ToolsMenu />
           <WalletManager />
           <UserMenu />

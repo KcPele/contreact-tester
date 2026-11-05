@@ -521,6 +521,23 @@ export const DOC_SECTIONS: DocSection[] = [
     code: "pnpm dlx contract-tester-cli unpack project.json testing/\npnpm dlx contract-tester-cli run testing/\npnpm dlx contract-tester-cli mock testing/ --port 4010",
   },
   {
+    id: "security-audits",
+    title: "Security audits",
+    detailSlug: "security-audits",
+    paragraphs: [
+      "The Audits area scans backend endpoints and deployed frontends for security weaknesses — broken authentication, permissive CORS, injection signals, leaked secrets, missing headers, exposed source maps and files — and grades the result A to F.",
+      "Scans are non-destructive: mutating endpoints are only probed with OPTIONS, every scan needs an authorisation confirmation, and requests are capped. Reports compare against the previous scan and export as PDF, HTML, Markdown, CSV, JSON, SARIF or JUnit.",
+    ],
+  },
+  {
+    id: "automations",
+    title: "Automations",
+    detailSlug: "automations",
+    paragraphs: [
+      "Automations run security scans, frontend audits, uptime and latency checks, TLS expiry checks, header-drift watches and API test suites on a schedule or on every GitHub push, and notify Slack-compatible webhooks.",
+    ],
+  },
+  {
     id: "reference",
     title: "Reference",
     detailSlug: "glossary",

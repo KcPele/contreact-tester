@@ -51,7 +51,7 @@ export function OnlineMembersDropdown() {
           {inSession ? (
             <span className="absolute top-1 right-1 size-2 animate-pulse rounded-full bg-brass" />
           ) : others.length > 0 ? (
-            <span className="absolute top-1 right-1 size-2 rounded-full bg-emerald-500" />
+            <span className="absolute top-1 right-1 size-2 rounded-full bg-online" />
           ) : null}
         </Button>
       </PopoverTrigger>
@@ -128,7 +128,7 @@ export function OnlineMembersDropdown() {
                   >
                     <div className="flex min-w-0 flex-col">
                       <span className="flex items-center gap-1.5 truncate text-sm">
-                        <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
+                        <span className="size-1.5 shrink-0 rounded-full bg-online" />
                         {member.name}
                         {inMySession ? (
                           <Badge variant="outline" className="text-brass border-brass">

@@ -41,6 +41,10 @@ export type BackendProfile = {
   token: string | null;
   tokenSetAt: number | null;
   tokenExpired: boolean;
+  /** URL the OpenAPI spec was last imported from, for one-click refresh. */
+  specSourceUrl?: string;
+  /** When the spec was last imported or refreshed (epoch ms). */
+  specSyncedAt?: number;
 };
 
 function defaultSiwe(): AuthChainConfig {
@@ -122,7 +126,7 @@ type AuthState = {
   removeProfile: (id: string) => void;
   updateProfile: (
     id: string,
-    patch: Partial<Pick<BackendProfile, "baseUrl" | "authType">>
+    patch: Partial<Pick<BackendProfile, "baseUrl" | "authType" | "specSourceUrl" | "specSyncedAt">>
   ) => void;
   setFlow: (
     profileId: string,

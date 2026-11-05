@@ -254,3 +254,55 @@ export const runners = pgTable("runners", {
   createdBy: text("created_by").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
+
+/**
+ * User-defined automations (security scans, frontend audits, uptime, TLS,
+ * header drift, suite runs). Triggered by schedule, manually, or by a GitHub
+ * push. The GitHub secret is derived from the server key and
+ * `secretVersion`, never stored.
+ */
+export const automations = pgTable(
+  "automations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    type: text("type").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    config: jsonb("config").notNull(),
+    triggers: jsonb("triggers").notNull(),
+    notify: jsonb("notify").notNull(),
+    state: jsonb("state").notNull().default({}),
+    secretVersion: integer("secret_version").notNull().default(1),
+    lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+    lastStatus: text("last_status"),
+    consecutiveFailures: integer("consecutive_failures").notNull().default(0),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  },
+  (table) => [index("automations_team_idx").on(table.teamId)]
+);
+
+/** Bounded run history per automation (pruned to the newest 50). */
+export const automationRuns = pgTable(
+  "automation_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    automationId: uuid("automation_id")
+      .notNull()
+      .references(() => automations.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").notNull(),
+    trigger: text("trigger").notNull(),
+    status: text("status").notNull(),
+    summary: text("summary").notNull(),
+    metrics: jsonb("metrics").notNull().default({}),
+    commit: jsonb("commit"),
+    report: jsonb("report"),
+    durationMs: integer("duration_ms").notNull().default(0),
+    startedAt: timestamp("started_at", { withTimezone: true }).defaultNow(),
+  },
+  (table) => [index("automation_runs_automation_idx").on(table.automationId, table.startedAt)]
+);

@@ -37,11 +37,11 @@ export function BackendDetail({ profileId }: { profileId: string }) {
   }
 
   const tokenBadge = profile.tokenExpired ? (
-    <Badge variant="outline" className="border-amber-500 text-amber-600">
+    <Badge variant="outline" className="border-warning text-warning">
       <ShieldAlert className="size-3" /> token expired
     </Badge>
   ) : profile.token ? (
-    <Badge variant="outline" className="border-emerald-500 text-emerald-600">
+    <Badge variant="outline" className="border-success text-success">
       <ShieldCheck className="size-3" /> authenticated
     </Badge>
   ) : (
@@ -113,7 +113,19 @@ export function BackendDetail({ profileId }: { profileId: string }) {
       <div className="rounded-xl border bg-card p-5">
         <EndpointList
           profileId={profile.id}
-          headerAction={<SwaggerImportDialog profileId={profile.id} />}
+          headerAction={
+            <div className="flex flex-wrap items-center gap-2">
+              {profile.specSourceUrl ? (
+                <>
+                  <span className="hidden text-xs text-muted-foreground lg:inline" title={profile.specSourceUrl}>
+                    Spec synced {profile.specSyncedAt ? new Date(profile.specSyncedAt).toLocaleString() : "—"}
+                  </span>
+                  <SwaggerImportDialog profileId={profile.id} mode="refresh" />
+                </>
+              ) : null}
+              <SwaggerImportDialog profileId={profile.id} />
+            </div>
+          }
         />
       </div>
 

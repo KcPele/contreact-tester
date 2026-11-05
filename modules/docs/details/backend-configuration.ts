@@ -160,6 +160,7 @@ export const OPENAPI_IMPORT_DETAIL: DocDetail = {
       title: "Re-import after a contract change",
       paragraphs: [
         "Preview the new specification against the same backend. Updates preserve endpoint identity and expose changed contract metadata for review. Generated cases can then be refreshed from the new evidence without duplicating untouched generated definitions.",
+        "When a spec was imported from a URL, the backend remembers it and shows Refresh spec next to Import OpenAPI. Refresh re-fetches the URL and summarises what changed upstream — new, changed, unchanged, conflicting, and removed operations — before anything is applied. Endpoints the spec no longer describes are kept unless you choose to remove them.",
       ],
       note: "Keep manual samples and environment-specific values under review. The importer updates contract evidence; it should not be treated as a credential or production-data source.",
     },
