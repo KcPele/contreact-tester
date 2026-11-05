@@ -11,7 +11,7 @@ export function DocsView() {
           Documentation
         </p>
         <h1 className="font-heading text-4xl font-semibold sm:text-5xl">
-          How Contract Tester works
+          How Tester works
         </h1>
         <p className="max-w-2xl text-muted-foreground">
           From importing an ABI or OpenAPI document to contract writes,

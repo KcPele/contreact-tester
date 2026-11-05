@@ -81,7 +81,7 @@ export const ASSERTIONS_DETAIL: DocDetail = {
   slug: "assertions",
   overviewSectionId: "assertions",
   title: "Assertions and reusable templates",
-  description: "Configure every deterministic assertion supported by Contract Tester and understand exactly what each result means.",
+  description: "Configure every deterministic assertion supported by Tester and understand exactly what each result means.",
   intro: [
     "Assertions are the only authority that decides whether a completed API request passed or failed. A case passes when every enabled assertion passes; disabled assertions are retained but ignored.",
     "Open Testing → Tests, expand a case, and use Add assertion. Give each rule a useful label, choose its assertion type, configure the displayed fields, then save the case. The editor validates unsafe paths, invalid ranges, unsupported regex patterns, timestamps, schemas, and malformed JSON before the case can run.",

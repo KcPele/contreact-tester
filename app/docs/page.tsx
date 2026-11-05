@@ -1,11 +1,12 @@
-import type { Metadata } from "next";
 import { DocsView } from "@/modules/docs/docs-view";
+import { pageMetadata } from "@/lib/seo/site";
 
-export const metadata: Metadata = {
-  title: "Documentation — Contract Tester",
+export const metadata = pageMetadata({
+  title: "Documentation",
   description:
-    "How to register contracts, wire backend signatures, and use floating panels, bindings and debug tools.",
-};
+    "Guides for API security audits, backend scans, OpenAPI, Postman and HAR import, automated tests, automations, GitHub triggers and smart-contract testing.",
+  path: "/docs",
+});
 
 export default function DocsPage() {
   return <DocsView />;

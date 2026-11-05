@@ -19,11 +19,11 @@ import { cn } from "@/lib/utils";
 import { THEMES } from "./theme-toggle";
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "Workbench", matches: ["/dashboard", "/contract"] },
   { href: "/backends", label: "Backends", matches: ["/backends"] },
   { href: "/testing", label: "Testing", matches: ["/testing"] },
   { href: "/audits", label: "Audits", matches: ["/audits"] },
   { href: "/automations", label: "Automations", matches: ["/automations"] },
+  { href: "/dashboard", label: "Workbench", matches: ["/dashboard", "/contract"] },
   { href: "/docs", label: "Docs", matches: ["/docs"] },
 ] as const;
 

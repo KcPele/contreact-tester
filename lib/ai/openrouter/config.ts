@@ -8,7 +8,7 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 
 const openRouterEnvironmentSchema = z.object({
   OPENROUTER_API_KEY: z.string().trim().min(1),
-  OPENROUTER_APP_NAME: z.string().trim().min(1).max(100).default("Contract Tester"),
+  OPENROUTER_APP_NAME: z.string().trim().min(1).max(100).default("Tester"),
   OPENROUTER_APP_URL: z.url(),
   OPENROUTER_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000)
     .default(DEFAULT_TIMEOUT_MS),

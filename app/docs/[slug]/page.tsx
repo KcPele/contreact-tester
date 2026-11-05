@@ -6,6 +6,7 @@ import {
   nextDocDetail,
 } from "@/modules/docs/detail-content";
 import { DocsDetailView } from "@/modules/docs/docs-detail-view";
+import { pageMetadata } from "@/lib/seo/site";
 
 type DocsDetailPageProps = {
   params: Promise<{ slug: string }>;
@@ -24,10 +25,11 @@ export async function generateMetadata({
   const detail = getDocDetail(slug);
   if (!detail) notFound();
 
-  return {
-    title: `${detail.title} — Contract Tester documentation`,
+  return pageMetadata({
+    title: `${detail.title} · Docs`,
     description: detail.description,
-  };
+    path: `/docs/${detail.slug}`,
+  });
 }
 
 export default async function DocsDetailPage({ params }: DocsDetailPageProps) {

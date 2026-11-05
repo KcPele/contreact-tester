@@ -15,7 +15,7 @@ export const DOC_SECTIONS: DocSection[] = [
     title: "Getting started",
     detailSlug: "first-steps",
     paragraphs: [
-      "Contract Tester generates an Etherscan-style interaction page from any contract ABI, and wires your backend's signature endpoints straight into write calls. Open the Workbench, click Add Contract, and paste a name, the deployed address, the chain, and the full ABI JSON array. Generate takes you to the contract page.",
+      "Tester's Workbench generates an Etherscan-style interaction page from any contract ABI, and wires your backend's signature endpoints straight into write calls. Open the Workbench, click Add Contract, and paste a name, the deployed address, the chain, and the full ABI JSON array. Generate takes you to the contract page.",
       "Everything you configure — contracts, endpoints, auth settings, panel layout, drag bindings — persists in your browser. Nothing leaves your machine except the requests you fire.",
     ],
   },

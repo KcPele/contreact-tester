@@ -17,7 +17,7 @@ export function AppHeader() {
               <FlaskConical className="size-4 text-brass" />
             </span>
             <span className="hidden font-heading text-xl font-semibold tracking-tight whitespace-nowrap xl:inline">
-              Contract Tester
+              Tester
             </span>
           </Link>
           <PrimaryNav />
